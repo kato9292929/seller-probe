@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-09T13:07:53.953Z",
+ "generated_at": "2026-12-01T19:40:51.588Z",
  "source": "https://raw.githubusercontent.com/kato9292929/endpoint/main/data/services.json",
  "operators": [
   {
@@ -27,18 +27,6 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0xf732ea490c5766071785a2310523f7fa2cebb829",
-   "slug": "agentic-portal",
-   "name": "Agentic Portal",
-   "party": "1P",
-   "via": [],
-   "domain": "pocket.network",
-   "category": "compute",
-   "official_slug": "agentic-portal",
-   "logo": "/logos/agentic-portal.svg",
-   "logo_source": "official"
-  },
-  {
    "operator": "payto:0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
    "slug": "agent402",
    "name": "Agent402",
@@ -51,40 +39,28 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
-   "slug": "halowerk-medienwerk",
-   "name": "HALOWERK medienwerk",
+   "operator": "payto:0xf732ea490c5766071785a2310523f7fa2cebb829",
+   "slug": "agentic-portal",
+   "name": "Agentic Portal",
    "party": "1P",
    "via": [],
-   "domain": "halowerk.com",
-   "category": "other",
-   "official_slug": "halowerk-medienwerk",
-   "logo": "/logos/halowerk-medienwerk.svg",
-   "logo_source": "official"
-  },
-  {
-   "operator": "payto:0xe9030014f5dae217d0a152f02a043567b16c1abf",
-   "slug": "blockrun",
-   "name": "BlockRun",
-   "party": "1P",
-   "via": [],
-   "domain": "blockrun.ai",
+   "domain": "pocket.network",
    "category": "compute",
-   "official_slug": "blockrun",
-   "logo": "/logos/blockrun.png",
+   "official_slug": "agentic-portal",
+   "logo": "/logos/agentic-portal.svg",
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
-   "slug": "x-pay",
-   "name": "X Pay",
+   "operator": "payto:0x2588c78ddb0015f033fba8485beeae8e9a05db63",
+   "slug": "clash-of-coins",
+   "name": "Clash of Coins",
    "party": "1P",
    "via": [],
-   "domain": "api-xpay.com",
-   "category": "data",
-   "official_slug": "x-pay",
-   "logo": "/logos/x-pay.ico",
-   "logo_source": "domain"
+   "domain": "clashofcoins.com",
+   "category": "other",
+   "official_slug": "clash-of-coins",
+   "logo": "/logos/clash-of-coins.ico",
+   "logo_source": "official"
   },
   {
    "operator": "payto:0x9fb365e4e9385e2a39febad70368267e6f571d9a",
@@ -96,6 +72,66 @@
    "category": "search",
    "official_slug": "oneshot-agent-api",
    "logo": "/logos/oneshot-agent-api.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+   "slug": "x-pay",
+   "name": "X Pay",
+   "party": "1P",
+   "via": [],
+   "domain": "api-xpay.com",
+   "category": "data",
+   "official_slug": "x-pay",
+   "logo": "/logos/x-pay.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+   "slug": "stableenrich",
+   "name": "StableEnrich",
+   "party": "1P",
+   "via": [],
+   "domain": "stableenrich.dev",
+   "category": "search",
+   "official_slug": "stableenrich",
+   "logo": "/logos/stableenrich.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
+   "slug": "sniperx-fun",
+   "name": "sniperx.fun",
+   "party": "1P",
+   "via": [],
+   "domain": "sniperx.fun",
+   "category": "trading",
+   "official_slug": "sniperx-fun",
+   "logo": "/logos/sniperx-fun.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x17cd53c04d707ef0dd615ef56c633f02915a7905",
+   "slug": "keyring-agent",
+   "name": "KEYRING AGENT",
+   "party": "1P",
+   "via": [],
+   "domain": "blockchhub.link",
+   "category": "trading",
+   "official_slug": "keyring-agent",
+   "logo": "/logos/keyring-agent.ico",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x75ddd3c42eace13c59ea0cd1141b886a1c70d2a5",
+   "slug": "messari",
+   "name": "Messari",
+   "party": "1P",
+   "via": [],
+   "domain": "messari.io",
+   "category": "media",
+   "official_slug": "messari",
+   "logo": "/logos/messari.svg",
    "logo_source": "official"
   },
   {
@@ -111,52 +147,16 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x159be9e316bc5fac8ce05aec4eaae46e8f8a4908",
-   "slug": "botpay",
-   "name": "BotPay",
+   "operator": "payto:0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+   "slug": "zx10r-x402-api-onrender-com",
+   "name": "zx10r x402 scraper API",
    "party": "1P",
    "via": [],
-   "domain": "botpay.network",
-   "category": "compute",
-   "official_slug": "botpay",
-   "logo": "/logos/botpay.png",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:bd2xs189uhhnxuebevf3jfxrg8zqgrvqztpqh8hgkceq",
-   "slug": "sniperx-fun",
-   "name": "sniperx.fun",
-   "party": "1P",
-   "via": [],
-   "domain": "sniperx.fun",
-   "category": "trading",
-   "official_slug": "sniperx-fun",
-   "logo": "/logos/sniperx-fun.png",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x17cd53c04d707ef0dd615ef56c633f02915a7905",
-   "slug": "keyring-agent",
-   "name": "KEYRING AGENT",
-   "party": "1P",
-   "via": [],
-   "domain": "blockchhub.link",
-   "category": "trading",
-   "official_slug": "keyring-agent",
-   "logo": "/logos/keyring-agent.ico",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
-   "slug": "stableenrich",
-   "name": "StableEnrich",
-   "party": "1P",
-   "via": [],
-   "domain": "stableenrich.dev",
+   "domain": "zx10r-x402-api.onrender.com",
    "category": "search",
-   "official_slug": "stableenrich",
-   "logo": "/logos/stableenrich.svg",
-   "logo_source": "domain"
+   "official_slug": null,
+   "logo": null,
+   "logo_source": "initials"
   },
   {
    "operator": "payto:0x47d3394c7234714e4b9e9b74827c12be847f9dda",
@@ -165,33 +165,9 @@
    "party": "1P",
    "via": [],
    "domain": "dtelecom.org",
-   "category": "media",
+   "category": "compute",
    "official_slug": "dtelecom-x402-gateway",
    "logo": "/logos/dtelecom-x402-gateway.svg",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x75ddd3c42eace13c59ea0cd1141b886a1c70d2a5",
-   "slug": "messari",
-   "name": "Messari",
-   "party": "1P",
-   "via": [],
-   "domain": "messari.io",
-   "category": "media",
-   "official_slug": "messari",
-   "logo": "/logos/messari.svg",
-   "logo_source": "official"
-  },
-  {
-   "operator": "payto:0xc751344ee09b5159160173f77d4a1169bcd386a1",
-   "slug": "glim-sh",
-   "name": "glim.sh",
-   "party": "1P",
-   "via": [],
-   "domain": "glim.sh",
-   "category": "search",
-   "official_slug": "glim-sh",
-   "logo": "/logos/glim-sh.ico",
    "logo_source": "official"
   },
   {
@@ -204,67 +180,19 @@
    "category": "search",
    "official_slug": "twit-sh",
    "logo": "/logos/twit-sh.ico",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x3e7c9ca818f713f19e126e3b7b37b47dc1411570",
-   "slug": "openweb-ninja",
-   "name": "OpenWeb Ninja",
-   "party": "1P",
-   "via": [],
-   "domain": "openwebninja.com",
-   "category": "search",
-   "official_slug": "openweb-ninja",
-   "logo": "/logos/openweb-ninja.png",
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x96368628b679a459fe69815bacca5cb0232ac397",
-   "slug": "agents-trust",
-   "name": "Agents Trust",
+   "operator": "payto:0x110cdbba7fe6434ec4ce3464cc523942ad6fb784",
+   "slug": "coingecko",
+   "name": "CoinGecko",
    "party": "1P",
    "via": [],
-   "domain": "agents-trust.com",
+   "domain": "coingecko.com",
    "category": "search",
-   "official_slug": "agents-trust",
-   "logo": "/logos/agents-trust.png",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0xc23d1dc0f5fce1abffb051e06cb93f0329968b4e",
-   "slug": "singit-ask",
-   "name": "SingIt Ask",
-   "party": "1P",
-   "via": [],
-   "domain": "singitai.app",
-   "category": "compute",
-   "official_slug": "singit-ask",
-   "logo": "/logos/singit-ask.svg",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0xd441d9f4c59cb26253e2f0a7a62ac9ce7823b4b4",
-   "slug": "blockscout-com",
-   "name": "blockscout.com",
-   "party": "1P",
-   "via": [],
-   "domain": "blockscout.com",
-   "category": "search",
-   "official_slug": "blockscout-com",
-   "logo": "/logos/blockscout-com.ico",
+   "official_slug": "coingecko",
+   "logo": "/logos/coingecko.ico",
    "logo_source": "official"
-  },
-  {
-   "operator": "payto:0xd5ba9711a3d052846a3695c70e7fcb8b3168fe7d",
-   "slug": "losbeto-production-dd7c-up-railway-app",
-   "name": "Losbeto",
-   "party": "1P",
-   "via": [],
-   "domain": "losbeto-production-dd7c.up.railway.app",
-   "category": "media",
-   "official_slug": null,
-   "logo": "/logos/losbeto-production-dd7c-up-railway-app.svg",
-   "logo_source": "domain"
   },
   {
    "operator": "payto:0x2670b922ef37c7df47158725c0cc407b5382293f",
@@ -276,6 +204,18 @@
    "category": "media",
    "official_slug": "venice-ai",
    "logo": "/logos/venice-ai.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0xcc1984e79726e7a0ae2b9df2ac9e79fb4983930e",
+   "slug": "botpay",
+   "name": "BotPay",
+   "party": "1P",
+   "via": [],
+   "domain": "botpay.network",
+   "category": "compute",
+   "official_slug": "botpay",
+   "logo": "/logos/botpay.png",
    "logo_source": "official"
   },
   {
@@ -291,15 +231,51 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
-   "slug": "nansen",
-   "name": "Nansen",
+   "operator": "payto:0xc751344ee09b5159160173f77d4a1169bcd386a1",
+   "slug": "glim-sh",
+   "name": "glim.sh",
    "party": "1P",
    "via": [],
-   "domain": "nansen.ai",
-   "category": "trading",
-   "official_slug": "nansen",
-   "logo": "/logos/nansen.png",
+   "domain": "glim.sh",
+   "category": "search",
+   "official_slug": "glim-sh",
+   "logo": "/logos/glim-sh.ico",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x66d7c2f952362bfb24fd7f02a9bec9c754ea83bc",
+   "slug": "strale-api",
+   "name": "Strale API",
+   "party": "1P",
+   "via": [],
+   "domain": "strale.io",
+   "category": "data",
+   "official_slug": "strale-api",
+   "logo": "/logos/strale-api.ico",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0xc23d1dc0f5fce1abffb051e06cb93f0329968b4e",
+   "slug": "singit",
+   "name": "SingIt",
+   "party": "1P",
+   "via": [],
+   "domain": "singitai.app",
+   "category": "compute",
+   "official_slug": "singit",
+   "logo": "/logos/singit.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:7r4e5dwns68mdaxbw7n8jbzhq7rcmbp9z6smhfh4nxww",
+   "slug": "agentmail",
+   "name": "AgentMail",
+   "party": "1P",
+   "via": [],
+   "domain": "agentmail.to",
+   "category": "messaging",
+   "official_slug": "agentmail",
+   "logo": "/logos/agentmail.ico",
    "logo_source": "official"
   },
   {
@@ -315,64 +291,52 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
-   "slug": "otto-ai-x402",
-   "name": "Otto AI x402",
+   "operator": "payto:0x593857a4a4f619543ea12394137c3004ce841720",
+   "slug": "tanod",
+   "name": "Tanod",
    "party": "1P",
    "via": [],
-   "domain": "ottoai.services",
+   "domain": "tanod.dev",
+   "category": "compute",
+   "official_slug": "tanod",
+   "logo": "/logos/tanod.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x942bd3e3073543c674efc0c378d5bce20f9120c1",
+   "slug": "arkham-api",
+   "name": "Arkham API",
+   "party": "1P",
+   "via": [],
+   "domain": "arkm.com",
+   "category": "data",
+   "official_slug": "arkham-api",
+   "logo": "/logos/arkham-api.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
+   "slug": "tbs-digital-com",
+   "name": "tbs-digital.com",
+   "party": "1P",
+   "via": [],
+   "domain": "tbs-digital.com",
+   "category": "search",
+   "official_slug": "tbs-digital-com",
+   "logo": "/logos/tbs-digital-com.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
+   "slug": "nansen",
+   "name": "Nansen",
+   "party": "1P",
+   "via": [],
+   "domain": "nansen.ai",
    "category": "trading",
-   "official_slug": "otto-ai-x402",
-   "logo": "/logos/otto-ai-x402.png",
+   "official_slug": "nansen",
+   "logo": "/logos/nansen.png",
    "logo_source": "official"
-  },
-  {
-   "operator": "payto:0x7dd5be069f2d2ead75ec7c3423b116ff043c2629",
-   "slug": "x402engine",
-   "name": "x402engine",
-   "party": "1P",
-   "via": [],
-   "domain": "x402engine.app",
-   "category": "messaging",
-   "official_slug": "x402engine",
-   "logo": "/logos/x402engine.svg",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x2ec4545f96a24876764bf2b04d54e66a1351be71",
-   "slug": "x402scan",
-   "name": "x402scan",
-   "party": "1P",
-   "via": [],
-   "domain": "x402scan.com",
-   "category": "search",
-   "official_slug": "x402scan",
-   "logo": "/logos/x402scan.ico",
-   "logo_source": "domain"
-  },
-  {
-   "operator": "payto:0x110cdbba7fe6434ec4ce3464cc523942ad6fb784",
-   "slug": "coingecko",
-   "name": "CoinGecko",
-   "party": "1P",
-   "via": [],
-   "domain": "coingecko.com",
-   "category": "search",
-   "official_slug": "coingecko",
-   "logo": "/logos/coingecko.ico",
-   "logo_source": "official"
-  },
-  {
-   "operator": "payto:0x525f6ddce9af7a7179d7696aabfcd5fcd15a21e6",
-   "slug": "massive-x402-api",
-   "name": "Massive x402 API",
-   "party": "1P",
-   "via": [],
-   "domain": "massive.com",
-   "category": "search",
-   "official_slug": "massive-x402-api",
-   "logo": "/logos/massive-x402-api.png",
-   "logo_source": "domain"
   },
   {
    "operator": "payto:0x4466d4a84b7c49a6a094ec6eef4a0712d6dd125e",
@@ -385,6 +349,42 @@
    "official_slug": "x402node",
    "logo": "/logos/x402node.ico",
    "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x96368628b679a459fe69815bacca5cb0232ac397",
+   "slug": "agents-trust",
+   "name": "Agents Trust",
+   "party": "1P",
+   "via": [],
+   "domain": "agents-trust.com",
+   "category": "search",
+   "official_slug": "agents-trust",
+   "logo": "/logos/agents-trust.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "host:api.ssh.autos",
+   "slug": "automatic",
+   "name": "Automatic",
+   "party": "1P",
+   "via": [],
+   "domain": "ssh.autos",
+   "category": "messaging",
+   "official_slug": "automatic",
+   "logo": "/logos/automatic.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "host:api.techswitch.ca",
+   "slug": "api-wild",
+   "name": "API WILD",
+   "party": "1P",
+   "via": [],
+   "domain": "techswitch.ca",
+   "category": "search",
+   "official_slug": "api-wild",
+   "logo": null,
+   "logo_source": "initials"
   }
  ]
 }
