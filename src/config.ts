@@ -33,12 +33,12 @@ export function chainOf(network: string | undefined): Chain | null {
 
 /** USDC base units (6 decimals). */
 export const LIMITS = {
-  /** $0.01 per call. */
-  perCall: 10_000n,
+  /** $0.05 per call (from 2026-12-02; $0.01 before). */
+  perCall: 50_000n,
   /** $25 per rolling 7 days (whole-catalog purchases from 2026-11-02; $5 before). */
   perWeek: 25_000_000n,
   /** Catalog price ceiling for paid targets, in USD. */
-  catalogMaxPriceUsd: 0.01,
+  catalogMaxPriceUsd: 0.05,
 } as const;
 
 export const ENDPOINT_REPO = "https://github.com/kato9292929/endpoint";

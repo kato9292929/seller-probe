@@ -1,0 +1,1048 @@
+{
+"_note": "Output shapes (top-level required fields) of every endpoint ever curated, from the Bazaar output in targets/curated.json at each curation (git history). Used only to tell which inputs a published schema requires back in the output (criteria v2 echo rule) when re-reading old rows.",
+"shapes": {
+"u_312c5edc": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_b4106cc2": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_310c94ea": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"08879bfc9fc4f4ee": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_b289feb1": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-12-01"
+},
+"u_b50c0e0b": {
+"type": "json",
+"required": [
+"picks"
+],
+"curated_on": "2026-11-08"
+},
+"u_9754760e": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-08"
+},
+"u_ea244dde": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-08"
+},
+"u_ab4b5594": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_1df18861": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_981ebd10": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_5dd8ea56": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-11-08"
+},
+"u_5b7f1f21": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-11-08"
+},
+"u_16dfb8b9": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"f283020160f0386a": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"537fadaae3617cc5": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_d3b66246": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"1e6656bde358fcf2": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_bae28c13": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_3f6e0eba": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_ab933edd": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_fc04a8bb": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_59797bb3": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_035a6e85": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_1388ef0d": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-08"
+},
+"u_696c345a": {
+"type": "json",
+"required": [
+"audio",
+"format"
+],
+"curated_on": "2026-11-08"
+},
+"u_85704ac6": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_20ac3d7b": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_8fd4a788": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"52b297e66f127c22": {
+"type": "json",
+"required": [
+"rows",
+"rowCount",
+"maxRows",
+"returned",
+"matched",
+"complete",
+"truncated"
+],
+"curated_on": "2026-11-08"
+},
+"u_f9d93118": {
+"type": "json",
+"required": [
+"pagination",
+"data"
+],
+"curated_on": "2026-12-01"
+},
+"e795d0b7a40f83e7": {
+"type": "json",
+"required": [
+"source",
+"coin",
+"markPx",
+"current",
+"history",
+"stats",
+"fetchedAt"
+],
+"curated_on": "2026-12-01"
+},
+"u_69ffae96": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_e42445f0": {
+"type": "json",
+"required": [
+"status",
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"243c63cc1ad4c4cb": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"u_b9a43b48": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"u_bc28528d": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"u_40e4b95b": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_3a051edc": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"u_b4a193fe": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"u_244db935": {
+"type": "json",
+"required": [
+"data",
+"pagination"
+],
+"curated_on": "2026-12-01"
+},
+"u_13bd7de7": {
+"type": "json",
+"required": [
+"data",
+"pagination"
+],
+"curated_on": "2026-11-08"
+},
+"u_fe19b862": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_ed6700a9": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_9461e5a5": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"515a5e8e9bde8621": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"691bbe39ccea26f0": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_8f805897": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-08"
+},
+"u_8aeb78b8": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_68b046bb": {
+"type": "json",
+"required": [
+"token",
+"remainingBalanceUsd",
+"expiresAt"
+],
+"curated_on": "2026-11-08"
+},
+"u_8c333aa3": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_e5acae4d": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_eea34660": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_ce47b5ee": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_fb3cf4a8": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_f29a1c06": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_dccda717": {
+"type": "json",
+"required": [
+"data"
+],
+"curated_on": "2026-12-01"
+},
+"u_56418c90": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_b52220de": {
+"type": "json",
+"required": [
+"status",
+"data",
+"meta"
+],
+"curated_on": "2026-11-08"
+},
+"u_4d7f3c15": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"111a85223b9e840a": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"ef951e02853dea53": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"50c294706aa74391": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_a208e7cc": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_455e9045": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_336d2687": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_3bf0cd80": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_665a4be9": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_ea1fce76": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_1ec619f7": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_a56f2fba": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"60baf33c6897539a": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"24dc7817e6b1f05f": {
+"type": "json",
+"required": [
+"choices",
+"billing"
+],
+"curated_on": "2026-11-09"
+},
+"66cea93a763704a8": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"ceaca5e5a5796675": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_d8473cf4": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_6fad4969": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_55cb33b3": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_42cd0868": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-08"
+},
+"u_9e340dbe": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-08"
+},
+"d8ef840924738136": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"d1a9d0b34a2f1783": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"175ffc1faf56814e": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"08f46a64fb0dc0bb": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"ee0849497eb49caf": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"b991061d53f7b1b5": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"2e1a28a1ba306029": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-11-09"
+},
+"56c6cdde7c5187ad": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-12-01"
+},
+"9d25f270cdc8a442": {
+"type": "json",
+"required": [
+"algo",
+"hex",
+"base64"
+],
+"curated_on": "2026-12-01"
+},
+"20d5b001ed31fdbe": {
+"type": "json",
+"required": [
+"operation",
+"result",
+"upstream",
+"runtime_ms"
+],
+"curated_on": "2026-11-09"
+},
+"c02578114d3272ba": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"e0d4ad4b96143fd7": {
+"type": "json",
+"required": [
+"operation",
+"result",
+"upstream",
+"runtime_ms"
+],
+"curated_on": "2026-11-09"
+},
+"f90dce9ed4a4b174": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"32daee79112c0f4a": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"c5de5e719973be53": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"41f4c0f0c03a6ca1": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"16ef8d096fad141a": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"f0f6c7887e2096ec": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"5e78c72ef84a727b": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-12-01"
+},
+"2fb259826ce02610": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-12-01"
+},
+"fc5b81a0f9b105b8": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-12-01"
+},
+"58ff96f9c6996dc4": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"8b997a95f4d05b05": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"5fd985c1543ebecb": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"813201224555dbc7": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"b1b6ad6cac2c0232": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-09"
+},
+"68a3bc52f80b8146": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"ebe3df2a189010ed": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"358b9fe8d3c7a7c3": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"863ef7d05fa5be0f": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"9cea3856574f132f": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"98957f0daf0b6b05": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"9cd9b18e35dcecc7": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"3c3998c2c8231a34": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"a0108d4b0054a3d5": {
+"type": "json",
+"required": [
+"data",
+"meta"
+],
+"curated_on": "2026-12-01"
+},
+"088f101fa2068213": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"8b5918356e6645e8": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"df6d2b92b7ccf38f": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"e19ebe5ca201a630": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"22e2bc06f63d2169": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"41f2811253dbbf23": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"33326d95b4956ada": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"d44dc5a224122384": {
+"type": "json",
+"required": [
+"picks"
+],
+"curated_on": "2026-12-01"
+},
+"e9ec85263bebc41f": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"51205f1734e28fd0": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"b038296fa27c2611": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"2c076cb72f4844ec": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"f8675df1ed70f12c": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"7468a5c516da823d": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"d966d592eb048985": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"4cb0af459f7620e1": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"u_6086588c": {
+"type": "json",
+"required": [
+"data"
+],
+"curated_on": "2026-11-09"
+},
+"b139b9bf8f07e4f6": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"32594a363e9d0680": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"798d6748a1446939": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"f8993a24ee70988e": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-11-09"
+},
+"431b7e606b276d3a": {
+"type": "json",
+"required": [
+"status",
+"data",
+"meta"
+],
+"curated_on": "2026-11-09"
+},
+"31a976d0b0f4eebb": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"ebaa5e5f4ac1e67b": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"1e677dd312f21adf": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"5445343098e1b8e1": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"2418af84f6e61152": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"b7c54e27b8d4ef22": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"12e81e3a8b931fed": {
+"type": null,
+"required": [],
+"curated_on": "2026-11-09"
+},
+"7dbd1623c29af0b0": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"89f30cd9ffaceb16": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"6e3160bbad9217dc": {
+"type": "json",
+"required": [],
+"curated_on": "2026-11-09"
+},
+"c58b630780c38d4e": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"c306f225cf909fa7": {
+"type": "json",
+"required": [
+"peg",
+"count",
+"coins",
+"credit"
+],
+"curated_on": "2026-12-01"
+},
+"u_00404fc7": {
+"type": "json",
+"required": [
+"portal",
+"data"
+],
+"curated_on": "2026-12-01"
+},
+"f1c4622f7cf72f0f": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"2fe93f1982cd75af": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"99e8259455a5febe": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"17b03dc834cb5db1": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"4f18fe0c761d3546": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"904a5737ad23b8c5": {
+"type": "json",
+"required": [
+"status"
+],
+"curated_on": "2026-12-01"
+},
+"bef0cf80ccf3c770": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"51450e5bdaf0f977": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"fa73823622508e1e": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"be57ec242ef4b92f": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"aa74ecc28685151d": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"a0d4fa24c21a22fc": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_9231c77e": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_da449c8a": {
+"type": "json",
+"required": [],
+"curated_on": "2026-12-01"
+},
+"c0c6a4d4904a5653": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"f3635f48a5d931f4": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"cca6dc5dc7713894": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"5725a98668c779a9": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"a8aecd2a359547b2": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"04d06be52012878c": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"eb3ba7bd10f6c9f8": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"44352abba3b8223a": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"96be5a312e90dfc2": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"a6c65ecaf8804126": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"747173ccfc09dbb7": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"u_fe146579": {
+"type": "json",
+"required": [
+"data",
+"pagination"
+],
+"curated_on": "2026-12-01"
+},
+"54652c35f21def5b": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"31e80bef1fc91efe": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"4b0bbe343b982328": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"df3e9564b668de33": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"842b0cf240d197f2": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+},
+"dd1b0899b51adb8c": {
+"type": null,
+"required": [],
+"curated_on": "2026-12-01"
+}
+}
+}

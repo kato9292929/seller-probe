@@ -5,7 +5,8 @@ import { errMsg, timedRequest } from "../http.js";
 import { type PaidRun, probePaid, toRecord } from "../probe-paid.js";
 import { parse402 } from "../x402.js";
 import type { CuratedItem } from "./curate.js";
-import { type Check, categorize, contentChecks } from "./judge.js";
+import type { Check } from "./judge.js";
+import { type Judgment, type ShapeCheck, bodySkeleton, classify, fromProbeRow, shapeCheck } from "../verdict.js";
 import { type BuiltRequest, type Definition, buildRequest, fetchDocs, fromBazaarShape, fromPaymentRequired } from "./request.js";
 import { ENDPOINT_SITE } from "./sources.js";
 
@@ -30,12 +31,24 @@ export type CuratedRecord = ReturnType<typeof toRecord> & {
   pick: "curated"; curated_id: string; operator: string; operator_name: string;
   request: (Omit<BuiltRequest, "values"> & { values: BuiltRequest["values"] }) | null;
   request_tried: string[];
+  /** Criteria v1's per-check results; null from v2 on (kept on old rows). */
   checks: Check[] | null;
-  /** First 500 characters of the body, kept when a check failed. */
+  /** First 500 characters of the body (any status). */
   body_head: string | null;
-  category: string | null;
-  category_reason: string | null;
+  /** v2: the body against the output shape the seller published, and the body's keys/types (no values). */
+  shape_check: ShapeCheck | null;
+  body_skeleton: unknown;
+  verdict: Judgment["verdict"];
+  criteria_version: Judgment["criteria_version"];
+  verdict_reason: string;
 };
+
+/** The verdict, decided by the one shared function (criteria v2) from the row's own facts. */
+function judged<T extends Record<string, any>>(rec: T): T & Pick<CuratedRecord, "verdict" | "criteria_version" | "verdict_reason"> {
+  const p = fromProbeRow(rec);
+  const v = p ? classify(p) : { verdict: null, criteria_version: "v2" as const, reason: "not a purchase row" };
+  return { ...rec, verdict: v.verdict, criteria_version: v.criteria_version, verdict_reason: v.reason };
+}
 
 export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Promise<CuratedRecord> {
   const tried: string[] = [];
@@ -67,10 +80,9 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
   if (!built.ok) {
     const rec: any = {
       kind: "paid", host: item.host, url: item.url, skipped: `no_usage: ${built.tried.join(" | ")}`, ...base,
-      request: null, request_tried: [...tried, ...built.tried], checks: null, body_head: null,
+      request: null, request_tried: [...tried, ...built.tried], checks: null, body_head: null, shape_check: null, body_skeleton: null,
     };
-    const c = categorize(rec);
-    return { ...rec, category: c?.category ?? null, category_reason: c?.reason ?? null };
+    return judged(rec);
   }
   const req = built.request;
 
@@ -79,16 +91,25 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
     { host: item.host, url: req.url, endpoint_id: item.id, price_usd: item.price_usd ?? 0, networks: [] } as any,
     { ...ctx, request: { method: req.method, url: req.url, body: req.body, content_type: req.content_type }, extra: { pick: "curated", curated_id: item.id } },
   );
-  let checks: Check[] | null = null;
-  let body_head: string | null = null;
-  if (run.http_status === 200 && run._body && run._body.length) {
-    checks = contentChecks({
-      body: run._body, contentType: run.response_content_type ?? null, description: item.description, output: built.definition.output ?? bazaarDef?.output ?? null,
+  // v2 shape check on a 2xx body, while the body is at hand (the body itself is not kept).
+  let shape_check: ShapeCheck | null = null;
+  let body_skeleton: unknown = null;
+  const body = run._body ?? null;
+  const ok2xx = run.http_status !== null && run.http_status >= 200 && run.http_status < 300;
+  if (ok2xx && body && body.length) {
+    const output = built.definition.output ?? bazaarDef?.output ?? null;
+    shape_check = shapeCheck({
+      body, contentType: run.response_content_type ?? null, output,
+      source: built.definition.output ? built.definition.source_detail : bazaarDef?.output ? "CDP Bazaar output" : null,
       values: req.values.map((v) => ({ name: v.name, value: v.value })),
     });
-    if (checks.some((c) => c.result === "fail")) body_head = run._body.toString("utf8").slice(0, 500);
+    try {
+      body_skeleton = bodySkeleton(JSON.parse(body.toString("utf8")));
+    } catch {
+      body_skeleton = null;
+    }
   }
-  const rec: any = { ...toRecord(run), ...base, request: req, request_tried: tried, checks, body_head };
-  const c = categorize(rec);
-  return { ...rec, category: c?.category ?? null, category_reason: c?.reason ?? null };
+  const body_head = body && body.length ? body.toString("utf8").slice(0, 500) : (run.error_body ?? null);
+  const rec: any = { ...toRecord(run), ...base, request: req, request_tried: tried, checks: null, body_head, shape_check, body_skeleton };
+  return judged(rec);
 }

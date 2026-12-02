@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { LOG_DIR, SELF_CHECK_DIR, readRecords } from "../log.js";
-import { curatedReport } from "../curated/publish.js";
+import { curatedReport, judgeRow } from "../curated/publish.js";
+import type { ShapeMap } from "../verdict.js";
 import { existsSync } from "node:fs";
 import { refreshRfqSnapshot, rfqForHost } from "../rfq.js";
 import { reportSummary } from "../reports.js";
@@ -119,14 +120,38 @@ writeFileSync(
     scores: list,
   }) + "\n",
 );
-// Curated purchases (§3 categories with evidence), old "paid, not delivered" re-read, JIN/OSD apart.
+// Curated purchases (criteria v2 verdicts with evidence), old "paid, not delivered" re-read, JIN/OSD apart.
+const shapesFile = resolve(ROOT, "targets/output-shapes.json");
+const shapes: ShapeMap = new Map(
+  Object.entries<any>(existsSync(shapesFile) ? JSON.parse(readFileSync(shapesFile, "utf8")).shapes : {}).map(([k, v]) => [k, { schema: { required: v.required }, type: v.type }]),
+);
+const criteria = {
+  versions: JSON.parse(readFileSync(resolve(ROOT, "config/criteria-versions.json"), "utf8")),
+  published_figures: JSON.parse(readFileSync(resolve(ROOT, "config/published-figures.json"), "utf8")).figures,
+};
+const curatedRecords = applyReconciliations(readRecords(LOG_DIR(), 400, now));
+// Every purchase ever made by the Probe, judged with the current criteria (v1 kept beside it), plus
+// the rows from records/purchases.jsonl (npm run wallet): /data/verdicts.json.
+const ingestedFile = resolve(ROOT, "targets/ingested.json");
+writeFileSync(
+  resolve(OUT, "verdicts.json"),
+  JSON.stringify({
+    generated_at: now.toISOString(), criteria,
+    probe: curatedRecords.filter((r: any) => r.kind === "paid" && !r.dry_run).map((r: any) => ({
+      ts: r.ts, host: r.host, url: r.request?.url ?? r.url, curated_id: r.curated_id ?? null, tx: r.tx ?? null, ...judgeRow(r, shapes),
+    })),
+    other: existsSync(ingestedFile) ? JSON.parse(readFileSync(ingestedFile, "utf8")).rows.map((r: any) => ({
+      ts: r.attempted_at, source: r.source, url: r.endpoint?.url ?? null, seller: r.seller ?? null, tx: r.tx, verdict: r.verdict, reason: r.verdict_reason, criteria_version: r.criteria_version,
+    })) : [],
+  }) + "\n",
+);
 const curatedFile = resolve(ROOT, "targets/curated.json");
 const walletPaymentsFile = resolve(ROOT, "targets/wallet-payments.json");
 const walletPayments = existsSync(walletPaymentsFile) ? JSON.parse(readFileSync(walletPaymentsFile, "utf8")) : null;
 writeFileSync(
   resolve(OUT, "curated.json"),
   JSON.stringify(curatedReport({
-    records: applyReconciliations(readRecords(LOG_DIR(), 60, now)) as any,
+    records: curatedRecords as any, shapes, criteria,
     selfChecks: readRecords(SELF_CHECK_DIR(), 60, now) as any,
     curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null,
     operators: existsSync(resolve(ROOT, "targets/operators.json")) ? JSON.parse(readFileSync(resolve(ROOT, "targets/operators.json"), "utf8")).operators : [],
@@ -135,5 +160,6 @@ writeFileSync(
 );
 // Successful wallet payments (npm run wallet): published as is; no failed attempt, no payer address.
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");
+if (existsSync(ingestedFile)) writeFileSync(resolve(OUT, "ingested.json"), readFileSync(ingestedFile, "utf8"));
 writeFileSync(resolve(OUT, "weights.json"), JSON.stringify(weights, null, 1) + "\n");
 console.log(`scored ${list.length} hosts (${list.filter((s) => s.coverage === "full").length} full, rest free_only) from ${records.length} records → ${OUT}`);

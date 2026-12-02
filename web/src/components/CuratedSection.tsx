@@ -12,6 +12,8 @@ type Evidence = {
   request_tried: string[] | null; http_status: number | null; response_sha256: string | null; response_bytes: number | null;
   tx: string | null; chain: string | null; amount: string | null; onchain_ok: boolean | null; checks: Check[] | null; body_head: string | null;
   error_body: string | null; skipped: string | null;
+  criteria_version?: string; v1_category?: string | null;
+  shape_check?: { published: boolean; source: string | null; checked: string[]; problems: string[] } | null;
 };
 export type Item = {
   id: string; operator: string; host: string; url: string; description: string | null; price_usd: number | null;
@@ -20,9 +22,11 @@ export type Item = {
 };
 export type Category = { key: string; label: string; label_en?: string; label_zh?: string; definition: string; definition_en?: string; definition_zh?: string; count: number };
 type ByReason = { key: string; label: string; label_en?: string; label_zh?: string; count: number };
+export type Run = { date: string; criteria_version: string; endpoints: number; counts: Record<string, number> };
 export type Curated = {
   generated_at: string; last_run: string | null;
   categories: Category[];
+  criteria_version?: string; runs?: Run[]; not_measured?: number;
   curation: {
     generated_at: string; rules: string[]; rules_i18n?: Record<Lang, string[]>; candidates: { operators: number; endpoints: number }; kept: number; operators_kept: number;
     excluded_by_reason: ByReason[]; excluded_operators: { host: string; name: string; reason: string; reason_key?: string; detail: string }[];
@@ -32,9 +36,10 @@ export type Curated = {
   own_sellers: { target: string; host: string; date: string; url: string | null; category: string | null; category_key?: string | null; reason: string | null; http_status: number | null; tx: string | null; chain: string | null; response_sha256: string | null; receipt_ok: boolean | null }[];
 };
 
+/** Criteria v2 verdicts: C3 green, C1/C2 filled, the rest outlined (the code is always shown with the word). */
 export const TONE: Record<string, "accent" | "outline" | "default"> = {
-  as_described: "accent", not_as_described: "default", paid_then_rejected: "default", paid_not_delivered: "default",
-  delivered_without_payment: "outline", input_mismatch: "outline", input_rejected_unpaid: "outline", no_usage: "outline", over_price: "outline", not_settled: "outline", not_bought: "outline",
+  C3: "accent", C2: "default", C1: "default",
+  C4: "outline", B1: "outline", B2: "outline", B3: "outline", B4: "outline", A1: "outline", A2: "outline", A3: "outline",
 };
 export const txLink = (chain: string | null, tx: string) => (chain === "solana" ? `https://solscan.io/tx/${tx}` : `https://basescan.org/tx/${tx}`);
 export const short = (s: string, n = 10) => (s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-6)}` : s);
@@ -44,8 +49,10 @@ export const pick = (x: { label: string; label_en?: string; label_zh?: string } 
   !x ? fallback : lang === "en" ? (x.label_en ?? x.label) : lang === "zh" ? (x.label_zh ?? x.label) : x.label;
 const defOf = (c: Category, lang: Lang) => (lang === "en" ? (c.definition_en ?? c.definition) : lang === "zh" ? (c.definition_zh ?? c.definition) : c.definition);
 /** Category key → label in the current language, from the categories the data carries. */
-export const categoryLabel = (cats: Category[] | undefined, key: string | null | undefined, lang: Lang, fallback: string) =>
-  pick(cats?.find((c) => c.key === key), lang, fallback);
+export const categoryLabel = (cats: Category[] | undefined, key: string | null | undefined, lang: Lang, fallback: string) => {
+  const c = cats?.find((x) => x.key === key);
+  return c ? `${c.key} ${pick(c, lang)}` : fallback;
+};
 
 export function CuratedSection() {
   const { t, lang } = useLang();
@@ -68,9 +75,9 @@ export function CuratedSection() {
       >
         <p>
           {t({
-            ja: "実際に複数の買い手に使われているエンドポイントを選び、売り手が公開している呼び方（402 の定義・x402 Endpoint・Bazaar・llms.txt / OpenAPI）どおりの要求を組み立て、支払いなしで 402 が返ることを確かめてから 1 回だけ買っています。届いたかに加え、中身が説明どおりか（出力の型・空や誤りでない・入力の反映・鮮度・データの種類）を確かめます。毎週月曜に購入、選び直しは毎月。1コール $0.01・7日 $25 の上限はコードで固定です。",
-            en: "We pick endpoints that several buyers actually use, build each request the way the seller documents it (the 402's definition, x402 Endpoint, the Bazaar, llms.txt / OpenAPI), confirm that the request unpaid answers 402, and then buy once. Besides whether it arrived, we check that the content is as described (output shape, not empty or an error, input reflected, freshness, kind of data). Purchases run every Monday and the list is re-chosen monthly. The $0.01 per call and $25 per 7 days caps are fixed in code.",
-            zh: "我们挑选确实有多个买家在使用的端点，按卖家公开的调用方式（402 定义、x402 Endpoint、Bazaar、llms.txt / OpenAPI）构造请求，先确认不付款时返回 402，再购买一次。除了是否送达，还检查内容是否与说明一致（输出格式、非空且非错误、输入是否反映、时效、数据种类）。每周一购买，每月重选。每次调用 $0.01、7 天 $25 的上限由代码固定。",
+            ja: "実際に複数の買い手に使われているエンドポイントを選び、売り手が公開している呼び方（402 の定義・x402 Endpoint・Bazaar・llms.txt / OpenAPI）どおりの要求を組み立て、支払いなしで 402 が返ることを確かめてから 1 回だけ買っています。区分は判定基準 v2 で、観測できる事実だけから機械的に決めます：チェーン上の送金、HTTP の応答、売り手が公開している出力の形（必須の項目・型・content-type）。どちらに原因があるかは判定しません。毎週月曜に購入、選び直しは毎月。1コール $0.05・7日 $25 の上限はコードで固定です。",
+            en: "We pick endpoints that several buyers actually use, build each request the way the seller documents it (the 402's definition, x402 Endpoint, the Bazaar, llms.txt / OpenAPI), confirm that the request unpaid answers 402, and then buy once. Results follow judgment criteria v2 and are decided mechanically from observable facts only: the transfer on chain, the HTTP response, and the output shape the seller published (required fields, types, content-type). Whose fault a failure was is not judged. Purchases run every Monday and the list is re-chosen monthly. The $0.05 per call and $25 per 7 days caps are fixed in code.",
+            zh: "我们挑选确实有多个买家在使用的端点，按卖家公开的调用方式（402 定义、x402 Endpoint、Bazaar、llms.txt / OpenAPI）构造请求，先确认不付款时返回 402，再购买一次。分类依据判定标准 v2，只根据可观察的事实机械地决定：链上转账、HTTP 响应、卖家公开的输出格式（必填项、类型、content-type）。不判定原因在哪一方。每周一购买，每月重选。每次调用 $0.05、7 天 $25 的上限由代码固定。",
           })}
         </p>
       </SectionTitle>
@@ -90,7 +97,7 @@ export function CuratedSection() {
             {(d?.categories ?? []).map((c) => (
               <TableRow key={c.key} className="cursor-pointer" onClick={() => setCat(cat === c.key ? "" : c.key)}>
                 <TableCell className="whitespace-nowrap">
-                  <Badge variant={TONE[c.key] ?? "outline"}>{pick(c, lang)}</Badge>
+                  <Badge variant={TONE[c.key] ?? "outline"}>{`${c.key} ${pick(c, lang)}`}</Badge>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{defOf(c, lang)}</TableCell>
                 <TableCell className="text-right tabular-nums">{d?.last_run ? c.count : "—"}</TableCell>
@@ -99,6 +106,44 @@ export function CuratedSection() {
           </TableBody>
         </Table>
       </div>
+
+      {!!d?.runs?.length && (
+        <>
+          <h3 className="mb-3 text-lg">
+            {t({ ja: "週ごとの件数", en: "Counts per week", zh: "每周数量" })}
+            <span className="ml-2 text-sm text-muted-foreground">{t({ ja: `判定基準 ${d.criteria_version}`, en: `criteria ${d.criteria_version}`, zh: `判定标准 ${d.criteria_version}` })}</span>
+          </h3>
+          <p className="mb-3 text-xs text-muted-foreground">
+            {t({
+              ja: "過去の購入も含めて、すべて同じ版の判定基準で判定し直した件数です。基準を変えたときは版を上げ、全履歴を判定し直します。公開済みの記事の数字は書き換えません（どの版の数字かは /data/verdicts.json の criteria に記録）。",
+              en: "Every purchase, past ones included, judged again with one version of the criteria. When the criteria change, the version goes up and the whole history is judged again. Numbers already published in articles are not rewritten (which version produced them is recorded under criteria in /data/verdicts.json).",
+              zh: "包括过去的购买在内，全部用同一版本的判定标准重新判定的数量。标准变更时提升版本并重新判定全部历史。已发布文章中的数字不改写（由哪个版本得出记录在 /data/verdicts.json 的 criteria 中）。",
+            })}
+          </p>
+          <div className="mb-10 overflow-x-auto rounded-xl border bg-card/60">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t({ ja: "区分", en: "Result", zh: "分类" })}</TableHead>
+                  {d.runs.slice(-6).map((r) => (
+                    <TableHead key={r.date} className="text-right tabular-nums">{r.date.slice(5)}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(d.categories ?? []).map((c) => (
+                  <TableRow key={c.key}>
+                    <TableCell className="whitespace-nowrap text-sm">{`${c.key} ${pick(c, lang)}`}</TableCell>
+                    {d.runs!.slice(-6).map((r) => (
+                      <TableCell key={r.date} className="text-right tabular-nums">{r.counts[c.key] ?? 0}</TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
 
       <h3 className="mb-3 text-lg">
         {t({ ja: "エンドポイントごとの結果", en: "Results per endpoint", zh: "各端点的结果" })}{" "}
@@ -311,6 +356,14 @@ export function EndpointDetail({ i }: { i: Item }) {
               </>
             )}
           </p>
+          {i.last.shape_check && (
+            <p className="text-xs">
+              {t({ ja: "出力の形：", en: "Output shape: ", zh: "输出格式：" })}
+              {i.last.shape_check.published
+                ? `${i.last.shape_check.checked.join(", ")}（${i.last.shape_check.source ?? "—"}）${i.last.shape_check.problems.length ? ` ✗ ${i.last.shape_check.problems.join(" / ")}` : " ✓"}`
+                : t({ ja: "公開されていない", en: "not published", zh: "未公开" })}
+            </p>
+          )}
           {i.last.checks && (
             <ul className="text-xs">
               {i.last.checks.map((c) => (

@@ -42,9 +42,9 @@ const ITEMS: { t: L; d: { ja: ReactNode; en: ReactNode; zh: ReactNode } }[] = [
   {
     t: { ja: "支払いの上限", en: "Payment caps", zh: "付款上限" },
     d: {
-      ja: "1 コール $0.01、7 日間で $25。コードで強制し、超える購入は署名の前に止めます。",
-      en: "$0.01 per call and $25 per 7 days, enforced in code; a purchase above them is stopped before anything is signed.",
-      zh: "每次调用 $0.01，7 天内共 $25。由代码强制执行，超出的购买在签名之前就会被阻止。",
+      ja: "1 コール $0.05（2026-12-01 までは $0.01）、7 日間で $25。コードで強制し、超える購入は署名の前に止めます。",
+      en: "$0.05 per call ($0.01 until 2026-12-01) and $25 per 7 days, enforced in code; a purchase above them is stopped before anything is signed.",
+      zh: "每次调用 $0.05（2026-12-01 之前为 $0.01），7 天内共 $25。由代码强制执行，超出的购买在签名之前就会被阻止。",
     },
   },
   {

@@ -1,0 +1,221 @@
+{
+ "generated_at": "2026-12-02T08:34:26.785Z",
+ "rows": [
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": "https://api.nansen.ai/"
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "5J7VaDxG25LesWaDo5WbKCdwVB8pdi5FasSvvMa5TjXBz696sVgMDCUgbwaob3ZYVxbxVPq7fHXydtvguXYvRmkg",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-24T18:46:59Z",
+   "seller": "Nansen",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.05,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": "https://docs.tanod.dev/"
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "2Jbn6jBqwAGjywmoQYMfR9Z7HfaSmS6rPSbQcR7RngNtPxkKhZhzqB78qLEHfYRvkK1JubdFut2VFaUUZYbDWtMF",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T03:38:01Z",
+   "seller": "Tanod",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.005,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": "https://citable.run/"
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "3auH8ZzywTQFpgNNq3B4VCadKAC9yYHSAh3KHPNfMVsnZogzCMzLR4VAA67NqL6KM2eShSp6HLVJLCERmqS6ntgF",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T04:05:53Z",
+   "seller": "citable.run",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.008,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": null
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "4LdXkP2H4gaMnTME1F7RD8Xs8GttMb6Gw3ZTJ6c8Hy5fYaPHE3uGQjaZ47XY3UnZ3dZ7V6SHunzpfG9gQazfdHo2",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T04:06:14Z",
+   "seller": "solpulsedata",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.005,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": "https://losbeto-production-dd7c.up.railway.app/"
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "3GAKNzJcLKQNbzxu79jfC32euYJnmABTkay9fkRLcfCBcVKzTY8Bkgx3nyCagMFsk26Qet83xi8rRhiCFrDxm2kQ",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T04:16:22Z",
+   "seller": "Losbeto",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.05,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": "https://api.xynaptic.io/"
+   },
+   "request": null,
+   "network": "solana",
+   "tx": "4PAEhUrao79BjC5n6Y7riKkqoXudxVRjX1jF16bnpdX2erAv1SJuXZYWMh2b8d53nCZz51nuqx3bAzNDVvUMUyaJ",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T04:16:49Z",
+   "seller": "Xynaptic",
+   "wallet": "Phantom",
+   "wallet_account": null,
+   "amount_usd": 0.01,
+   "transfer": {
+    "confirmed": true,
+    "how": "Solana signature finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": null
+   },
+   "request": null,
+   "network": "base",
+   "tx": "0xe9baa1000060c93d79ebacc35a3db894f52e2671ba93e78222e846652042372f",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T05:41:13Z",
+   "seller": "Agent Data",
+   "wallet": "Rabby",
+   "wallet_account": "eoa",
+   "amount_usd": 0.01,
+   "transfer": {
+    "confirmed": true,
+    "how": "Base tx receipt status 1, finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  },
+  {
+   "source": "agentpay",
+   "endpoint": {
+    "method": null,
+    "url": null
+   },
+   "request": null,
+   "network": "base",
+   "tx": "0xd51cc1a2c54250718530493ee4875316b7725f4b3bbcb5ddab82a6beb05b64c6",
+   "http_status": 200,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-11-26T05:41:36Z",
+   "seller": "NZ Data",
+   "wallet": "Rabby",
+   "wallet_account": "eoa",
+   "amount_usd": 0.002,
+   "transfer": {
+    "confirmed": true,
+    "how": "Base tx receipt status 1, finalized"
+   },
+   "legacy": true,
+   "verdict": "C4",
+   "criteria_version": "v2",
+   "verdict_reason": "no output shape kept in the record"
+  }
+ ]
+}

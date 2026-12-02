@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BudgetError, assertWithinBudget, spentFrom } from "../src/budget.js";
 
-test("per-call cap is $0.01", () => {
-  assert.doesNotThrow(() => assertWithinBudget(10_000n, 0n));
-  assert.throws(() => assertWithinBudget(10_001n, 0n), BudgetError);
+test("per-call cap is $0.05", () => {
+  assert.doesNotThrow(() => assertWithinBudget(50_000n, 0n));
+  assert.throws(() => assertWithinBudget(50_001n, 0n), BudgetError);
   assert.throws(() => assertWithinBudget(0n, 0n), BudgetError);
 });
 

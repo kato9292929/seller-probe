@@ -27,7 +27,7 @@ export function spentLast7Days(now = new Date()): bigint {
 /** Throws unless `amount` fits both the per-call and the rolling 7-day cap. */
 export function assertWithinBudget(amount: bigint, spent: bigint): void {
   if (amount <= 0n) throw new BudgetError(`refusing non-positive amount ${amount}`);
-  if (amount > LIMITS.perCall) throw new BudgetError(`amount ${amount} > per-call cap ${LIMITS.perCall} ($0.01)`);
+  if (amount > LIMITS.perCall) throw new BudgetError(`amount ${amount} > per-call cap ${LIMITS.perCall} ($${Number(LIMITS.perCall) / 1e6})`);
   if (spent + amount > LIMITS.perWeek)
     throw new BudgetError(`weekly cap: spent ${spent} + ${amount} > ${LIMITS.perWeek} ($25 per 7 days)`);
 }

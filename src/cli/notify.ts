@@ -7,6 +7,7 @@ import { LOG_DIR, readRecords } from "../log.js";
 import { type MonitorState, changes, deliver, listMonitors } from "../monitor.js";
 import { outcomeOf, rejectionText } from "../outcome.js";
 import { probeFree } from "../probe-free.js";
+import { classify, fromProbeRow } from "../verdict.js";
 
 const kv = upstash();
 if (!kv) {
@@ -21,8 +22,10 @@ if (process.argv.includes("--paid")) {
   for (const m of monitors) {
     const [last] = (await kv.pipeline([["GET", `monitor:paid_sent:${m.id}`]])) as [string | null];
     for (const r of rows.filter((x) => x.host === m.host && (!last || x.ts > last))) {
+      const pr = fromProbeRow(r);
+      const v = pr ? classify(pr) : null;
       const res = await deliver(m, {
-        type: "paid_result", ts: r.ts, outcome: outcomeOf(r), http_status: r.http_status ?? null, reason: rejectionText(r) ?? (r.error as string | null) ?? null,
+        type: "paid_result", ts: r.ts, verdict: v?.verdict ?? null, criteria_version: v?.criteria_version ?? null, verdict_reason: v?.reason ?? null, outcome: outcomeOf(r), http_status: r.http_status ?? null, reason: rejectionText(r) ?? (r.error as string | null) ?? null,
         tx: r.tx ?? null, network: r.network ?? null, amount: r.amount ?? null, response_sha256: r.response_sha256 ?? null, price_check: r.price_check ?? null,
       });
       console.log(`${m.host} paid_result ${outcomeOf(r)} → ${res.ok ? "sent" : `failed (${res.status ?? res.error})`}`);

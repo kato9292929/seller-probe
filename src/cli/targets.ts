@@ -23,7 +23,7 @@ const exclusions = loadExclusions();
 // they stay out for OBSERVED_TTL_DAYS after that answer, then are measured again.
 const observed = observedRequirements(readRecords(LOG_DIR(), OBSERVED_TTL_DAYS + 1));
 // Whole-catalog purchases (paid runs only, PROBE_CATALOG=1): hosts whose latest free measurement
-// offered a payable 402 — exact, official USDC on Solana/Base, 0 < amount <= $0.01. PROBE_ROTATION
+// offered a payable 402 — exact, official USDC on Solana/Base, 0 < amount <= the per-call cap. PROBE_ROTATION
 // = "all" takes every rotation group (the first full run); otherwise this week's group.
 let payable: Set<string> | undefined;
 if (process.env.PROBE_CATALOG === "1") {

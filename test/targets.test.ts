@@ -7,9 +7,9 @@ const ep = (id: string, url: string, amount: number, networks = ["Base"], curren
   ({ id, url, price: { amount, currency, unit: "per-call" }, networks, protocols: ["x402"] }) as any;
 
 const endpoints = [
-  ep("1", "https://a.example/expensive", 0.05),
+  ep("1", "https://a.example/expensive", 0.06),
   ep("2", "https://a.example/cheap", 0.001),
-  ep("3", "https://www.b.example/x", 0.02, ["Solana"]),
+  ep("3", "https://www.b.example/x", 0.06, ["Solana"]),
   ep("4", "https://c.example/{id}", 0.001),
   ep("4b", "https://c2.example/url/:domain", 0.001),
   ep("5", "https://d.example/x", 0.001, ["Polygon"]),
@@ -27,7 +27,7 @@ test("one cheapest endpoint per host; only https, USDC, Solana/Base, concrete UR
   for (const h of ["c.example", "c2.example", "d.example", "e.example", "f.example"]) assert.ok(!reps.find((t) => t.host === h), h);
 });
 
-test("paid: popular hosts within $0.01, then a reproducible random draw", () => {
+test("paid: popular hosts within the per-call cap ($0.05), then a reproducible random draw", () => {
   const pop = { metric: "m", fetched_at: "", status: "ok" as const, rows: [{ host: "b.example", tx_count: 99 }, { host: "a.example", tx_count: 50 }, { host: "zzz", tx_count: 1 }] };
   const cfg = { paid: { phase: "full", top_n: 50, random_n: 20 } };
   const t1 = buildTargets("2026-10-13", catalog, pop, cfg);

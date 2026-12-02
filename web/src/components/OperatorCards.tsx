@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getJson } from "@/lib/data";
 import { type L, type Lang, fmtDate, useLang } from "@/lib/i18n";
-import { type Category, type Curated, EndpointDetail, type Item, TONE, categoryLabel } from "./CuratedSection";
+import { type Category, type Curated, EndpointDetail, type Item, categoryLabel } from "./CuratedSection";
 
 
 // The cards follow x402jp.com's "x402 Endpoint" section: logo, name and 1P/3P badge, host ·
@@ -12,7 +12,7 @@ import { type Category, type Curated, EndpointDetail, type Item, TONE, categoryL
 type Card = {
   operator: string; slug: string; name: string; party: "1P" | "3P"; via: string | null; host: string; domain: string | null; category: string | null;
   logo: string | null; logo_source: string; initials: string;
-  badge: "as_described" | "not_as_described" | "not_delivered" | "not_bought"; badge_label: string;
+  badge: string; badge_label: string; badge_runs?: number;
   endpoints: number; bought: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
   delivered_without_payment: number; not_bought_reason: string | null; not_bought_codes?: { code: string; price?: number }[];
   item_ids: string[];
@@ -20,40 +20,41 @@ type Card = {
 type Data = Curated & { summary: { operators: number; endpoints: number; purchased_on: string | null }; cards: Card[] };
 
 // Green / yellow / red / grey, always with the word in the badge (not colour alone).
-const BADGE_STYLE: Record<Card["badge"], string> = {
-  as_described: "border-emerald-400/40 bg-emerald-400/15 text-emerald-300",
-  not_as_described: "border-amber-400/40 bg-amber-400/15 text-amber-300",
-  not_delivered: "border-rose-400/40 bg-rose-400/15 text-rose-300",
-  not_bought: "border-white/20 bg-white/10 text-white/60",
+const STYLE = {
+  green: "border-emerald-400/40 bg-emerald-400/15 text-emerald-300",
+  teal: "border-teal-300/30 bg-teal-300/10 text-teal-200",
+  amber: "border-amber-400/40 bg-amber-400/15 text-amber-300",
+  red: "border-rose-400/40 bg-rose-400/15 text-rose-300",
+  violet: "border-violet-300/40 bg-violet-300/10 text-violet-200",
+  grey: "border-white/20 bg-white/10 text-white/60",
 };
-const BADGE_LABEL: Record<Card["badge"], L> = {
-  as_described: { ja: "説明どおり", en: "As described", zh: "与说明一致" },
-  not_as_described: { ja: "説明と違う", en: "Not as described", zh: "与说明不符" },
-  not_delivered: { ja: "届かなかった", en: "Not delivered", zh: "未送达" },
-  not_bought: { ja: "未購入", en: "Not bought", zh: "未购买" },
-};
-const NOT_BOUGHT: Record<string, L> = {
-  no_usage: { ja: "使い方の公開なし", en: "No published usage", zh: "未公开调用方式" },
-  input_mismatch: { ja: "入力が合わない", en: "Input did not fit", zh: "输入不符" },
-  input_rejected_unpaid: { ja: "Probeの入力不足", en: "Probe's input short", zh: "Probe 输入不足" },
-  not_bought: { ja: "残高・上限で見送り", en: "Skipped (balance or cap)", zh: "因余额或上限跳过" },
-  not_yet: { ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" },
-};
+const badgeStyle = (b: string) =>
+  b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : STYLE.grey;
+const VARIES: L = { ja: "結果が週ごとに変わる", en: "Varies week to week", zh: "每周结果不同" };
+const NONE: L = { ja: "未購入", en: "Not bought", zh: "未购买" };
 
-function notBoughtText(c: Card, lang: Lang): string {
-  if (!c.not_bought_codes?.length) return c.not_bought_reason ?? BADGE_LABEL.not_bought[lang];
+/** The badge word: the verdict (code + label from the data), "varies", and "記録N回" under three runs. */
+function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
+  const base = c.badge === "varies" ? VARIES[lang] : c.badge === "none" ? NONE[lang] : categoryLabel(cats, c.badge, lang, c.badge_label);
+  const n = c.badge_runs ?? 0;
+  const runs = c.badge !== "none" && n > 0 && n < 3 ? { ja: `（記録${n}回）`, en: ` (${n} run${n > 1 ? "s" : ""} on record)`, zh: `（记录 ${n} 次）` }[lang] : "";
+  return base + runs;
+}
+
+function notBoughtText(c: Card, cats: Category[] | undefined, lang: Lang): string {
+  if (!c.not_bought_codes?.length) return c.not_bought_reason ?? NONE[lang];
   return c.not_bought_codes
     .map((x) =>
-      x.code === "over_price"
-        ? ({ ja: "$0.01 超", en: "Above $0.01", zh: "超过 $0.01" } as L)[lang] + (x.price !== undefined ? `（$${x.price}）` : "")
-        : (NOT_BOUGHT[x.code]?.[lang] ?? x.code),
+      x.code === "not_yet"
+        ? ({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" } as L)[lang]
+        : categoryLabel(cats, x.code, lang, x.code) + (x.price !== undefined ? `（$${x.price}）` : ""),
     )
     .join(lang === "en" ? " · " : "・");
 }
 
 function countText(c: Card, lang: Lang): string {
   const extra = c.delivered_without_payment
-    ? { ja: `＋送金なし${c.delivered_without_payment}件`, en: ` + ${c.delivered_without_payment} without payment`, zh: `＋未付款 ${c.delivered_without_payment} 个` }[lang]
+    ? { ja: `＋送金なしで届いた${c.delivered_without_payment}件`, en: ` + ${c.delivered_without_payment} delivered without a transfer`, zh: `＋未转账即交付 ${c.delivered_without_payment} 个` }[lang]
     : "";
   return { ja: `${c.bought}件中${c.as_described}件`, en: `${c.as_described} of ${c.bought}`, zh: `${c.bought} 个中 ${c.as_described} 个` }[lang] + extra;
 }
@@ -65,7 +66,7 @@ function Logo({ c }: { c: Card }) {
   return <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e9e7fb] text-[11px] font-bold text-[#3b2f9e]">{c.initials}</span>;
 }
 
-function CardRow({ c, onOpen, dup }: { c: Card; onOpen: () => void; dup: boolean }) {
+function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: boolean; cats: Category[] | undefined }) {
   const { t, lang } = useLang();
   // Two operators under one brand (e.g. BlockRun on Base and on Solana) are told apart by their host.
   const sub = c.party === "3P" && c.via ? `via ${c.via}` : dup ? c.host : (c.domain ?? c.host);
@@ -88,9 +89,9 @@ function CardRow({ c, onOpen, dup }: { c: Card; onOpen: () => void; dup: boolean
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${BADGE_STYLE[c.badge]}`}>{t(BADGE_LABEL[c.badge])}</span>
+          <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(c.badge)}`}>{badgeText(c, cats, lang)}</span>
           <p className="mt-1 text-[11px] text-white/45">
-            {c.bought ? countText(c, lang) : notBoughtText(c, lang)}
+            {c.bought ? countText(c, lang) : notBoughtText(c, cats, lang)}
             {c.bought ? ` · ${price(c.price_min, lang)}` : ""}
           </p>
         </div>
@@ -100,7 +101,7 @@ function CardRow({ c, onOpen, dup }: { c: Card; onOpen: () => void; dup: boolean
 }
 
 /** The cards in two columns (one on a phone), split like the official section: left half, right half. */
-function CardGrid({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void }) {
+function CardGrid({ cards, onOpen, cats }: { cards: Card[]; onOpen: (c: Card) => void; cats: Category[] | undefined }) {
   const half = Math.ceil(cards.length / 2);
   const names = cards.reduce<Record<string, number>>((a, c) => ((a[c.name] = (a[c.name] ?? 0) + 1), a), {});
   return (
@@ -108,7 +109,7 @@ function CardGrid({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void 
       {[cards.slice(0, half), cards.slice(half)].map((col, k) => (
         <ul key={k} className={`divide-y divide-white/10 ${k === 1 ? "border-t border-white/10 md:border-t-0" : ""}`}>
           {col.map((c) => (
-            <CardRow key={c.operator} c={c} dup={names[c.name] > 1} onOpen={() => onOpen(c)} />
+            <CardRow key={c.operator} c={c} dup={names[c.name] > 1} cats={cats} onOpen={() => onOpen(c)} />
           ))}
         </ul>
       ))}
@@ -126,13 +127,13 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
             <DialogTitle className="flex items-center gap-3">
               <Logo c={card} />
               <span>{card.name}</span>
-              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${BADGE_STYLE[card.badge]}`}>{t(BADGE_LABEL[card.badge])}</span>
+              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(card.badge)}`}>{badgeText(card, categories, lang)}</span>
             </DialogTitle>
             <DialogDescription>
               {t({
-                ja: `${card.host} · x402 Endpoint の tx ${card.tx?.toLocaleString() ?? "—"}・buyer ${card.buyers?.toLocaleString() ?? "—"} · 買ったエンドポイント ${card.bought} 件中、説明どおり ${card.as_described} 件`,
-                en: `${card.host} · x402 Endpoint tx ${card.tx?.toLocaleString() ?? "—"}, buyers ${card.buyers?.toLocaleString() ?? "—"} · ${card.as_described} of ${card.bought} endpoints bought were as described`,
-                zh: `${card.host} · x402 Endpoint 的 tx ${card.tx?.toLocaleString() ?? "—"}、买家 ${card.buyers?.toLocaleString() ?? "—"} · 已购买的 ${card.bought} 个端点中，与说明一致的有 ${card.as_described} 个`,
+                ja: `${card.host} · x402 Endpoint の tx ${card.tx?.toLocaleString() ?? "—"}・buyer ${card.buyers?.toLocaleString() ?? "—"} · 決済まで進んだエンドポイント ${card.bought} 件中、C3 届いた・説明どおり ${card.as_described} 件`,
+                en: `${card.host} · x402 Endpoint tx ${card.tx?.toLocaleString() ?? "—"}, buyers ${card.buyers?.toLocaleString() ?? "—"} · ${card.as_described} of ${card.bought} endpoints that reached payment were C3, delivered as published`,
+                zh: `${card.host} · x402 Endpoint 的 tx ${card.tx?.toLocaleString() ?? "—"}、买家 ${card.buyers?.toLocaleString() ?? "—"} · 进入付款阶段的 ${card.bought} 个端点中，C3 已交付・与说明一致的有 ${card.as_described} 个`,
               })}
             </DialogDescription>
             <div className="mt-2 space-y-3">
@@ -140,9 +141,9 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                 <div key={i.id} className="rounded-lg border bg-card/60 px-4 py-3">
                   <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] ${TONE[i.last?.category ?? ""] === "accent" ? BADGE_STYLE.as_described : "border-white/20 text-white/70"}`}
+                      className={`rounded-full border px-2 py-0.5 text-[11px] ${i.last?.category ? badgeStyle(i.last.category) : "border-white/20 text-white/70"}`}
                     >
-                      {categoryLabel(categories, i.last?.category, lang, t(BADGE_LABEL.not_bought))}
+                      {categoryLabel(categories, i.last?.category, lang, t({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" }))}
                     </span>
                     <span className="break-all text-white/80">
                       {i.last?.request?.method ?? ""} {new URL(i.url).pathname}
@@ -213,7 +214,7 @@ export function OperatorCards({ limit, full = false }: { limit?: number; full?: 
             </a>
           )}
         </div>
-        {shown.length > 0 && <CardGrid cards={shown} onOpen={setOpen} />}
+        {shown.length > 0 && <CardGrid cards={shown} onOpen={setOpen} cats={d?.categories} />}
         <p className="mt-3 text-[11px] text-white/40">
           {t({
             ja: "1P は自社ドメインでの提供、3P は決済ゲートウェイ経由の提供です。",
@@ -223,9 +224,9 @@ export function OperatorCards({ limit, full = false }: { limit?: number; full?: 
         </p>
         <p className="mt-1 text-[11px] text-white/40">
           {t({
-            ja: "バッジは事業者ごとに、買ったエンドポイントのうち一番悪い結果です（説明どおり・説明と違う・届かなかった）。「N件中M件」は買った件数と、そのうち説明どおりに届いた件数。「送金なし」は送金が起きないまま届いたもので、失敗には数えていません。払わなかったもの（$0.01 超・使い方の公開なし・入力が合わない・Probe の入力不足）だけの事業者は未購入とし、理由をカードに出して後ろに並べます。カードを押すとエンドポイントごとの要求・応答・確認・tx を開きます。",
-            en: "Each seller's badge is the worst result among the endpoints bought (as described, not as described, not delivered). “M of N” is how many of the N endpoints bought arrived as described. “Without payment” means it arrived with no transfer; it is not counted as a failure. Sellers where nothing was paid (above $0.01, no published usage, input did not fit, the Probe's input short) are marked not bought, with the reason on the card, and listed last. Open a card for each endpoint's request, response, checks and tx.",
-            zh: "徽章表示每个卖家已购买端点中最差的结果（与说明一致、与说明不符、未送达）。“N 个中 M 个”表示已购买的数量及其中与说明一致送达的数量。“未付款”表示未发生转账却送达，不计为失败。只有未付款项（超过 $0.01、未公开调用方式、输入不符、Probe 输入不足）的卖家标为未购买，原因显示在卡片上并排在后面。点击卡片可查看各端点的请求、响应、检查和 tx。",
+            ja: "バッジは判定基準 v2 で、事業者ごとの直近3回の購入から機械的に出します。各回はその回に買ったエンドポイントのうち一番悪い区分で、3回のうち2回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」とします。購入が3回に満たない事業者は直近1回の区分に「記録N回」を付けます。「N件中M件」は決済まで進んだ件数と、そのうち C3（届いた・説明どおり）の件数。決済の前に止めたもの（A1〜A3）だけの事業者は未購入とし、理由をカードに出して後ろに並べます。カードを押すとエンドポイントごとの要求・応答・確認・tx を開きます。",
+            en: "Badges follow criteria v2 and come mechanically from each seller's last three runs. Each run counts as the worst result among the endpoints bought that run; the badge is a result two or more of the three runs share, or “Varies week to week” when none does. A seller with fewer than three runs shows its latest result with the number of runs on record. “M of N” is how many of the N endpoints that reached payment were C3 (delivered as published). Sellers stopped before payment only (A1–A3) are marked not bought, with the reason on the card, and listed last. Open a card for each endpoint's request, response, checks and tx.",
+            zh: "徽章依据判定标准 v2，由每个卖家最近 3 次购买机械地得出。每次取当次所购端点中最差的分类；3 次中有 2 次以上相同则显示该分类，否则显示“每周结果不同”。购买不足 3 次的卖家显示最近一次的分类并注明“记录 N 次”。“N 个中 M 个”表示进入付款阶段的数量及其中 C3（已交付・与说明一致）的数量。只有付款前停止（A1–A3）的卖家标为未购买，原因显示在卡片上并排在后面。点击卡片可查看各端点的请求、响应、检查和 tx。",
           })}
         </p>
       </div>

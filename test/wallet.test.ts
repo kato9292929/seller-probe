@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { curatedReport } from "../src/curated/publish.js";
-import { type TxCheck, type WalletRecord, publicRecords, settledBy, tallyDelivered } from "../src/curated/wallet.js";
+import { type WalletRecord, publicRecords, settledBy, tallyDelivered } from "../src/curated/wallet.js";
+import { type IngestRow, type TxCheck, withTransfer } from "../src/ingest.js";
 
 const map = { PAYAI_FP: "PayAI", CB_FP: "Coinbase" };
-const rec = (over: Partial<WalletRecord>): WalletRecord => ({
-  seller: "s", host: "h", endpoint: null, network: "solana", wallet: "Phantom", fee_payer: "PAYAI_FP", amount_usd: 0.01,
-  outcome: "delivered", reason: null, tx: "sig1", attempted_at: null, source: "owner_verification", ...over,
+const rec = (over: Partial<IngestRow>): IngestRow => ({
+  source: "agentpay", endpoint: { method: "GET", url: "https://h/x" }, request: { values: [], source: "402" }, network: "solana", tx: "sig1",
+  http_status: 200, body_head: "{}", body_sha256: null, content_type: "application/json", attempted_at: "2026-11-26T04:00:00Z",
+  seller: "s", wallet: "Phantom", fee_payer: "PAYAI_FP", amount_usd: 0.01, ...over,
 });
 const final: TxCheck = { finalized: true, error: null, block_time: "2026-11-26T04:00:00.000Z" };
 
@@ -18,18 +20,19 @@ test("who settled: PayAI named (its /supported), others shortened; Base shows th
   assert.equal(settledBy({ network: "base", fee_payer: null, settle_sender: "0xB87E1A2cc2B4643F2892768e80e41167F17C5860" }, map, ["PayAI"]), "0xB87E…");
 });
 
-test("only delivered payments with a tx final on chain are published; failures and unconfirmed are left out", () => {
-  const records = [
+test("wallet payments go through the same verdict (v2): only rows whose data arrived after a transfer on chain are shown", () => {
+  const rows = [
     rec({}),
     rec({ tx: "sig2" }),
-    rec({ outcome: "facilitator_rejected", reason: "fee_payer_transferring_funds", tx: null, fee_payer: "CB_FP" }),
-    rec({ outcome: "seller_error", reason: "503", tx: null }),
+    rec({ tx: null, http_status: 402, fee_payer: "CB_FP" }),
+    rec({ tx: "sig3", http_status: 503 }),
     rec({ network: "base", wallet: "Rabby", wallet_account: "eoa", fee_payer: null, settle_sender: "0xa32cCda98ba7529705a059Bd2d213Da8de10d101", tx: "0xbase" }),
   ];
-  const checks = new Map<string, TxCheck>([["sig1", final], ["sig2", { finalized: false, error: "not found", block_time: null }], ["0xbase", final]]);
-  const out = publicRecords(records, checks, map, ["PayAI"], "2026-11-26T06:00:00Z");
-  assert.deepEqual(out.map((r) => r.tx), ["sig1", "0xbase"]);
-  assert.equal(out[0].attempted_at, "2026-11-26T04:00:00.000Z", "time from the chain when the record has none");
+  const checks = new Map<string, TxCheck>([["sig1", final], ["sig2", { finalized: false, error: "not found", block_time: null }], ["sig3", final], ["0xbase", final]]);
+  const judged = rows.map((r) => withTransfer(r, r.tx ? checks.get(r.tx) : undefined));
+  const out = publicRecords(judged, map, ["PayAI"], "2026-11-26T06:00:00Z");
+  assert.deepEqual(out.map((r) => r.tx), ["sig1", "0xbase"], "unconfirmed (B4), refused (B2) and paid-not-delivered (C1) are not shown");
+  assert.deepEqual(out.map((r) => r.verdict), ["C4", "C4"]);
   assert.deepEqual([out[1].wallet_account, out[1].facilitator], ["eoa", "0xa32c…"]);
   assert.deepEqual(tallyDelivered(out).map((t) => [t.facilitator, t.delivered]), [["0xa32c…", 1], ["PayAI", 1]]);
   for (const r of out) for (const k of Object.keys(r)) assert.ok(!/reason|outcome|payer|authority|^from$|request_id|approve|header|precheck|outlook/i.test(k), k);

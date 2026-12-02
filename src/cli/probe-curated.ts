@@ -65,8 +65,8 @@ await Promise.all(
       for (const item of queues[next++]) {
         const rec = await buyCurated(item, { payer, logDir: LOG_DIR(), attemptKind: "paid_attempt", resultKind: "paid", dryRun, reserve, tracker }, today);
         append(LOG_DIR(), { ...rec, curated_date: file.generated_at.slice(0, 10) } as any);
-        counts[rec.category ?? "-"] = (counts[rec.category ?? "-"] ?? 0) + 1;
-        console.log(`${item.host} ${rec.request?.method ?? "-"} ${item.url.slice(0, 80)} → ${rec.category ?? (rec.skipped ?? "-")}${rec.tx ? ` tx=${rec.tx}` : ""}${rec.category_reason ? ` (${rec.category_reason.slice(0, 120)})` : ""}`);
+        counts[rec.verdict ?? "-"] = (counts[rec.verdict ?? "-"] ?? 0) + 1;
+        console.log(`${item.host} ${rec.request?.method ?? "-"} ${item.url.slice(0, 80)} → ${rec.verdict ?? (rec.skipped ?? "-")}${rec.tx ? ` tx=${rec.tx}` : ""}${rec.verdict_reason ? ` (${rec.verdict_reason.slice(0, 120)})` : ""}`);
       }
     }
   }),

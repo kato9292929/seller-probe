@@ -2,16 +2,22 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { curatedReport } from "../src/curated/publish.js";
-import { badgeOf, initials, matchOfficial, operatorCards, registrable } from "../src/curated/operators.js";
+import { initials, matchOfficial, operatorCards, registrable } from "../src/curated/operators.js";
+import { badgeFromRuns, worstOf } from "../src/verdict.js";
 
-test("badge: the worst result among what was bought; only unbought → 未購入", () => {
-  assert.equal(badgeOf(["as_described", "as_described"]), "as_described");
-  assert.equal(badgeOf(["as_described", "over_price"]), "as_described", "an unbought endpoint does not count");
-  assert.equal(badgeOf(["as_described", "not_as_described"]), "not_as_described");
-  for (const c of ["paid_not_delivered", "paid_then_rejected", "not_settled"]) assert.equal(badgeOf(["not_as_described", c]), "not_delivered");
-  assert.equal(badgeOf(["over_price", "no_usage", "input_mismatch"]), "not_bought");
-  assert.equal(badgeOf(["as_described", "input_rejected_unpaid"]), "as_described", "the Probe's input fault is not the seller's failure");
-  assert.equal(badgeOf([null]), "not_bought");
+test("badge (criteria v2): each run is the worst among its endpoints; the badge is what 2 of the last 3 runs share", () => {
+  assert.equal(worstOf(["C3", "C3"]), "C3");
+  assert.equal(worstOf(["C3", "A2"]), "C3", "an endpoint stopped before payment does not count when others reached payment");
+  assert.equal(worstOf(["C3", "C2"]), "C2");
+  assert.equal(worstOf(["C2", "C1"]), "C1");
+  assert.equal(worstOf(["C3", "B1"]), "B1");
+  assert.equal(worstOf(["A2", "A1"]), "A2");
+  assert.equal(worstOf([null]), null);
+  assert.deepEqual(badgeFromRuns(["C1", "C3", "C3"]), { badge: "C3", runs: 3 });
+  assert.deepEqual(badgeFromRuns(["C3", "C1", "B3"]), { badge: "varies", runs: 3 });
+  assert.deepEqual(badgeFromRuns(["B3", "C3", "C1", "C1"]), { badge: "C1", runs: 3 }, "only the last three");
+  assert.deepEqual(badgeFromRuns(["C3", "C1"]), { badge: "C1", runs: 2 }, "under three runs: the latest, with the count");
+  assert.deepEqual(badgeFromRuns([null]), { badge: null, runs: 0 });
 });
 
 test("cards: one per operator, ordered by x402 Endpoint tx; counts and lowest price; initials like 'OP'", () => {
@@ -20,21 +26,22 @@ test("cards: one per operator, ordered by x402 Endpoint tx; counts and lowest pr
     reasons: { operator_tx: tx, operator_buyers: 5 }, last: { category: cat },
   });
   const cards = operatorCards(
-    [it("a1", "small", 10, "as_described", 0.002), it("b1", "big", 900, "as_described", 0.01), it("b2", "big", 900, "over_price", 0.05), it("b3", "big", 900, "as_described", 0.001)],
+    [it("a1", "small", 10, "C3", 0.002), it("b1", "big", 900, "C3", 0.01), it("b2", "big", 900, "A2", 0.08), it("b3", "big", 900, "C3", 0.001)],
     [{ operator: "big", slug: "big", name: "Big API", party: "3P", via: ["gw.example"], domain: "big.io", category: "media", official_slug: "big-via", logo: "/logos/big.png", logo_source: "official" }],
   );
   assert.deepEqual(cards.map((c) => c.operator), ["big", "small"]);
-  assert.deepEqual([cards[0].endpoints, cards[0].bought, cards[0].as_described, cards[0].price_min, cards[0].badge_label], [3, 2, 2, 0.001, "説明どおり"]);
+  assert.deepEqual([cards[0].endpoints, cards[0].bought, cards[0].as_described, cards[0].price_min, cards[0].badge_label], [3, 2, 2, 0.001, "届いた・説明どおり"]);
   assert.deepEqual([cards[0].party, cards[0].via, cards[0].category], ["3P", "gw.example", "Media"]);
   assert.equal(cards[1].logo_source, "initials");
   // operators bought from come first; an unbought one says why; delivered-without-payment is counted apart
   const more = operatorCards(
-    [it("m1", "messari", 5000, "over_price", 0.75), it("a1", "agent", 10, "as_described", 0.002), it("a2", "agent", 10, "delivered_without_payment", 0.002)],
+    [it("m1", "messari", 5000, "A2", 0.75), it("a1", "agent", 10, "C3", 0.002), it("a2", "agent", 10, "B4", 0.002)],
     [],
+    new Map([["agent", [{ date: "2026-11-23", verdict: "C3" }, { date: "2026-11-30", verdict: "B4" }, { date: "2026-12-07", verdict: "C3" }]]]),
   );
   assert.deepEqual(more.map((c) => c.operator), ["agent", "messari"]);
-  assert.equal(more[1].not_bought_reason, "$0.01 超（$0.75）");
-  assert.deepEqual([more[0].bought, more[0].as_described, more[0].delivered_without_payment, more[0].badge], [2, 1, 1, "as_described"]);
+  assert.equal(more[1].not_bought_reason, "価格超過（$0.75）");
+  assert.deepEqual([more[0].bought, more[0].as_described, more[0].delivered_without_payment, more[0].badge, more[0].badge_runs], [2, 1, 1, "C3", 3]);
   assert.equal(initials("OpenAI"), "OP");
   assert.equal(registrable("agent-kiosk.vercel.app"), "agent-kiosk.vercel.app", "a hosting subdomain is its own domain");
   assert.equal(registrable("api.nansen.ai"), "nansen.ai");
@@ -55,9 +62,9 @@ test("the header's numbers come from the data: operators, endpoints and the purc
 });
 
 test("every label the page shows from the data has English and Chinese", async () => {
-  const { CATEGORIES, CATEGORIES_EN, CATEGORIES_ZH, DEFINITIONS_EN, DEFINITIONS_ZH } = await import("../src/curated/judge.js");
+  const { VERDICTS, VERDICT_LABEL, VERDICT_DEFINITION } = await import("../src/verdict.js");
   const { REASONS, REASONS_EN, REASONS_ZH, rulesFor } = await import("../src/curated/curate.js");
-  for (const k of Object.keys(CATEGORIES)) for (const m of [CATEGORIES_EN, CATEGORIES_ZH, DEFINITIONS_EN, DEFINITIONS_ZH] as Record<string, string>[]) assert.ok(m[k], k);
+  for (const k of VERDICTS) for (const m of [VERDICT_LABEL[k], VERDICT_DEFINITION[k]]) assert.ok(m.ja && m.en && m.zh, k);
   for (const k of Object.keys(REASONS)) for (const m of [REASONS_EN, REASONS_ZH] as Record<string, string>[]) assert.ok(m[k], k);
   assert.equal(rulesFor("en").length, rulesFor("ja").length);
   assert.equal(rulesFor("zh").length, rulesFor("ja").length);
