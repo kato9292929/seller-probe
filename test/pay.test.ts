@@ -16,10 +16,10 @@ const doc = (amount: string, extra: Record<string, unknown> = { name: "USD Coin"
 });
 const parsedOf = (d: unknown) => parse402((n) => (n === "payment-required" ? Buffer.from(JSON.stringify(d)).toString("base64") : null), "");
 
-test("refuses above $0.01, non-USDC, non-exact, Permit2, or a chain without a wallet", () => {
+test("refuses above $0.05, non-USDC, non-exact, Permit2, or a chain without a wallet", () => {
   const addr = { solana: null, base: "0xabc" };
-  assert.equal(refuseReason(primaryAccept(parsedOf(doc("10000"))), addr), null);
-  assert.match(refuseReason(primaryAccept(parsedOf(doc("10001"))), addr)!, /per-call cap/);
+  assert.equal(refuseReason(primaryAccept(parsedOf(doc("50000"))), addr), null);
+  assert.match(refuseReason(primaryAccept(parsedOf(doc("50001"))), addr)!, /per-call cap/);
   assert.match(refuseReason(primaryAccept(parsedOf(doc("10", { assetTransferMethod: "permit2" }))), addr)!, /EIP-3009/);
   assert.match(refuseReason(primaryAccept(parsedOf(doc("10"))), { solana: "x", base: null })!, /no base probe wallet/);
   const d = doc("10");

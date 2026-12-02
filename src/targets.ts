@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { resolve } from "node:path";
 import type { Catalog, Target } from "./catalog.js";
 import { paidEligible, representatives } from "./catalog.js";
-import { ROOT } from "./config.js";
+import { LIMITS, ROOT } from "./config.js";
 import type { Popularity } from "./popularity.js";
 
 /** `top_n: "all"`: every ranked host that passes screening (the whole ranking is scanned). */
@@ -43,7 +43,7 @@ export type TargetsFile = {
     random: Target[];
     /**
      * Beyond the ranking: every catalog host whose latest free measurement offered a payable 402
-     * (exact, official USDC, ≤ $0.01), in `rotation_groups` groups by host hash; one group a week
+     * (exact, official USDC, ≤ the per-call cap), in `rotation_groups` groups by host hash; one group a week
      * (`group`), or all of them ("all"). Screened like the ranking.
      */
     catalog?: Target[];
@@ -99,7 +99,7 @@ export function buildTargets(
     if (top.length >= n + CANDIDATE_SLACK) return;
     const t = byHost.get(row.host);
     if (!t) return void skipped.push({ host: row.host, rank: i + 1, reason: "no Solana/Base USDC endpoint in catalog" });
-    if (!paidEligible(t)) return void skipped.push({ host: row.host, rank: i + 1, reason: `cheapest price $${t.price_usd} > $0.01` });
+    if (!paidEligible(t)) return void skipped.push({ host: row.host, rank: i + 1, reason: `cheapest price $${t.price_usd} > $${LIMITS.catalogMaxPriceUsd}` });
     top.push({ ...t, tx_count: row.tx_count, rank: i + 1 });
   });
   const taken = new Set(top.map((t) => t.host));

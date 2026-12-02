@@ -39,7 +39,7 @@ jobs:
         env:
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
-      - name: Curated purchase (caps $0.01/call, $25/7 days, enforced in code)
+      - name: Curated purchase (caps $0.05/call, $25/7 days, enforced in code)
         run: npm run probe:curated
         env:
           PROBE_DRY_RUN: ${{ (vars.PROBE_PAID_ENABLED != 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && '1' || '0' }}

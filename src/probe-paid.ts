@@ -1,4 +1,4 @@
-// §3.2 Paid probe: buy one call at the seller's price (≤ $0.01) and check settlement,
+// §3.2 Paid probe: buy one call at the seller's price (≤ the per-call cap, config.ts) and check settlement,
 // the on-chain transfer and delivery. Also the building block for §3.3 self-checks.
 import { BudgetError, type SpendTracker, assertWithinBudget, spentLast7Days } from "./budget.js";
 import type { Target } from "./catalog.js";

@@ -3,6 +3,8 @@
 // Failed attempts stay in config/wallet-payments.json as records but are not shown, because their
 // causes are many (facilitator, receiving account, seller, delegation) and are not one seller's fault.
 // Nothing here pays or signs. The paying wallet's address is never stored or shown.
+import type { IngestRow } from "../ingest.js";
+import { type Verdict, classify } from "../verdict.js";
 
 export const OUTCOMES = ["delivered", "facilitator_rejected", "wallet_simulation_stopped", "seller_error", "agentpay_mismatch", "signature_check_failed"] as const;
 export type WalletOutcome = (typeof OUTCOMES)[number];
@@ -91,25 +93,28 @@ export async function verifyBaseTx(hash: string): Promise<TxCheck> {
   }
 }
 
-/** The public form of a successful payment: who settled, the tx and its check; never the payer's address. */
+/** The public form of a successful wallet payment: who settled, the tx, its v2 verdict; never the payer's address. */
 export type PublicWalletRecord = {
   seller: string | null; network: "solana" | "base"; wallet: string; wallet_account: "eoa" | null; facilitator: string | null;
   amount_usd: number | null; tx: string; attempted_at: string | null; verified_onchain: { finalized: true; checked_at: string };
+  verdict: Verdict; criteria_version: string;
 };
 
-/** Pure: the published records — delivered, with a tx confirmed final on chain; nothing else. */
-export function publicRecords(
-  records: WalletRecord[], checks: Map<string, TxCheck>, map: Record<string, string>, named: string[], checkedAt: string,
-): PublicWalletRecord[] {
+/**
+ * Pure: the published wallet payments: AgentPay402 rows from records/purchases.jsonl whose transfer
+ * is confirmed on chain and whose v2 verdict says the data arrived (C3, or C4 when no shape was kept).
+ */
+export function publicRecords(rows: IngestRow[], map: Record<string, string>, named: string[], checkedAt: string): PublicWalletRecord[] {
   const out: PublicWalletRecord[] = [];
-  for (const r of records) {
-    if (r.outcome !== "delivered" || !r.tx) continue;
-    const c = checks.get(r.tx);
-    if (!c?.finalized) continue;
+  for (const r of rows) {
+    if (r.source !== "agentpay" || !r.tx || !r.network || !r.wallet) continue;
+    const v = classify(r);
+    if (v.verdict !== "C3" && v.verdict !== "C4") continue;
     out.push({
-      seller: r.seller, network: r.network, wallet: r.wallet, wallet_account: r.network === "base" ? (r.wallet_account === "eoa" ? "eoa" : null) : null,
-      facilitator: settledBy(r, map, named), amount_usd: r.amount_usd, tx: r.tx, attempted_at: r.attempted_at ?? c.block_time,
-      verified_onchain: { finalized: true, checked_at: checkedAt },
+      seller: r.seller ?? null, network: r.network, wallet: r.wallet, wallet_account: r.network === "base" && r.wallet_account === "eoa" ? "eoa" : null,
+      facilitator: settledBy({ network: r.network, fee_payer: r.fee_payer ?? null, settle_sender: r.settle_sender ?? null }, map, named),
+      amount_usd: r.amount_usd ?? null, tx: r.tx, attempted_at: r.attempted_at,
+      verified_onchain: { finalized: true, checked_at: checkedAt }, verdict: v.verdict, criteria_version: v.criteria_version,
     });
   }
   return out;

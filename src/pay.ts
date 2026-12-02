@@ -21,7 +21,7 @@ export async function makePayer(): Promise<Payer> {
   const client = x402Client.fromConfig({
     schemes: [],
     // Library-side cap as a second fence; the probe's own check (budget.ts) runs first.
-    spendControls: { maxAmountPerPayment: "$0.01" },
+    spendControls: { maxAmountPerPayment: "$0.05" },
   });
   let sol: string | null = null;
   let evm: string | null = null;

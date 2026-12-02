@@ -8,7 +8,7 @@ import { SectionTitle } from "./SectionTitle";
 
 type Rec = {
   seller: string | null; network: "solana" | "base"; wallet: string; wallet_account: "eoa" | null;
-  facilitator: string | null; amount_usd: number | null; tx: string; attempted_at: string | null;
+  facilitator: string | null; amount_usd: number | null; tx: string; attempted_at: string | null; verdict?: string; criteria_version?: string;
 };
 type Tally = { facilitator: string; network: string; delivered: number };
 type Data = { generated_at: string; records: Rec[]; by_facilitator: Tally[] };
@@ -27,6 +27,11 @@ function walletText(r: Rec, lang: Lang) {
   return r.wallet_account === "eoa" ? `${r.wallet}${{ ja: "（委任なし）", en: " (not delegated)", zh: "（无委托）" }[lang]}` : r.wallet;
 }
 
+const VERDICT: Record<string, L> = {
+  C3: { ja: "届いた・説明どおり", en: "Delivered as published", zh: "已交付・与说明一致" },
+  C4: { ja: "届いた・形は確認できない", en: "Delivered, shape not published", zh: "已交付・无法确认格式" },
+};
+
 const H: L[] = [
   { ja: "seller", en: "Seller", zh: "卖家" },
   { ja: "network", en: "Network", zh: "网络" },
@@ -35,6 +40,7 @@ const H: L[] = [
   { ja: "金額", en: "Amount", zh: "金额" },
   { ja: "tx", en: "tx", zh: "tx" },
   { ja: "日時（UTC）", en: "Time (UTC)", zh: "时间（UTC）" },
+  { ja: "判定", en: "Result", zh: "判定" },
 ];
 
 export function WalletSection() {
@@ -51,9 +57,9 @@ export function WalletSection() {
         <SectionTitle eyebrow="Wallet" title={t({ ja: "ウォレットで払う場合", en: "Paying with a wallet", zh: "用钱包付款时" })}>
           <p>
             {t({
-              ja: "上の購入記録は、Probe 自身の鍵による支払いです。ここには、運営者が AgentPay402 から人の操作するウォレット（Phantom・Rabby）で署名して払い、tx がチェーン上で確定し、seller がデータを返した支払いを載せています。",
-              en: "The purchases above were paid with the Probe's own key. Listed here are payments the operator signed in a person's wallet (Phantom, Rabby) through AgentPay402, where the tx is final on chain and the seller returned the data.",
-              zh: "上面的购买记录是用 Probe 自己的密钥付款的。这里列出的是运营者通过 AgentPay402 在人操作的钱包（Phantom、Rabby）中签名付款、tx 已在链上确认且卖家返回了数据的付款。",
+              ja: "上の購入記録は、Probe 自身の鍵による支払いです。ここには、運営者が AgentPay402 から人の操作するウォレット（Phantom・Rabby）で署名して払い、tx がチェーン上で確定し、seller がデータを返した支払いを載せています。判定は Probe と同じ判定基準 v2 で、自動で決めています（2026-11-26 までの分は応答の本文を残していないため C4）。",
+              en: "The purchases above were paid with the Probe's own key. Listed here are payments the operator signed in a person's wallet (Phantom, Rabby) through AgentPay402, where the tx is final on chain and the seller returned the data. They are judged automatically with the same criteria v2 as the Probe (those up to 2026-11-26 are C4: the response bodies were not kept).",
+              zh: "上面的购买记录是用 Probe 自己的密钥付款的。这里列出的是运营者通过 AgentPay402 在人操作的钱包（Phantom、Rabby）中签名付款、tx 已在链上确认且卖家返回了数据的付款。判定与 Probe 相同，依据判定标准 v2 自动决定（2026-11-26 之前的付款未保留响应正文，因此为 C4）。",
             })}
           </p>
         </SectionTitle>
@@ -85,11 +91,12 @@ export function WalletSection() {
                     </a>
                   </td>
                   <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.attempted_at ? r.attempted_at.slice(0, 16).replace("T", " ") : "—"}</td>
+                  <td className="px-3 py-2">{r.verdict ? `${r.verdict} ${t(VERDICT[r.verdict] ?? { ja: "", en: "", zh: "" })}` : "—"}</td>
                 </tr>
               ))}
               {!d && !err && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
+                  <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
                     {t({ ja: "読み込み中…", en: "Loading…", zh: "加载中…" })}
                   </td>
                 </tr>

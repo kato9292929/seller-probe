@@ -84,11 +84,11 @@ test("dry-run: fetches the 402, passes the cap, signs, sends nothing, logs no he
   assert.equal(r._payment_headers, undefined);
 });
 
-test("dry-run: an offer above $0.01 is rejected by the cap and not signed", async () => {
-  const { r, requests } = await dryRunAgainst("10001");
+test("dry-run: an offer above $0.05 is rejected by the cap and not signed", async () => {
+  const { r, requests } = await dryRunAgainst("50001");
   assert.equal(requests, 1);
   assert.equal(r.cap_check?.pass, false);
   assert.match(r.cap_check!.reason!, /per-call cap/);
   assert.equal(r.payer_key, null);
-  assert.equal(r.amount, "10001");
+  assert.equal(r.amount, "50001");
 });

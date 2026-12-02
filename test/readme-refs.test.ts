@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-// README cites these file:line locations for the $0.01 per-call cap. If code moves,
+// README cites these file:line locations for the $0.05 per-call cap. If code moves,
 // this fails so the README is updated with it.
 const REFS: [string, number, string][] = [
-  ["src/config.ts", 37, "perCall: 10_000n"],
+  ["src/config.ts", 37, "perCall: 50_000n"],
   ["src/config.ts", 39, "perWeek: 25_000_000n"],
-  ["src/config.ts", 41, "catalogMaxPriceUsd: 0.01"],
-  ["src/pay.ts", 24, 'maxAmountPerPayment: "$0.01"'],
+  ["src/config.ts", 41, "catalogMaxPriceUsd: 0.05"],
+  ["src/pay.ts", 24, 'maxAmountPerPayment: "$0.05"'],
   ["src/pay.ts", 56, "BigInt(a.amount) > LIMITS.perCall"],
   ["src/budget.ts", 30, "amount > LIMITS.perCall"],
   ["src/budget.ts", 31, "spent + amount > LIMITS.perWeek"],

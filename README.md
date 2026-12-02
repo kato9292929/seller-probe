@@ -21,8 +21,10 @@ src/
   probe-free.ts      §3.1 無料の測定
   probe-paid.ts      §3.2 有料の測定（not_delivered の判定を含む）
   outcome.ts         有料の測定の区分（delivered / not_delivered / request_rejected / failed）。古いログも同じ規則で読む
+  verdict.ts         判定基準 v2：どこで発生した購入にも同じ区分を付ける classify（A1〜C4）と、古いログ行の読み方
+  ingest.ts          records/purchases.jsonl（ほかの作業からの購入）の検査とチェーン上の送金の反映
   pay.ts             支払いクライアント（@x402/* 2.28、exact・公式 USDC・Solana/Base 本番のみ）
-  budget.ts          1 コール $0.01・7 日間 $25 の強制
+  budget.ts          1 コール $0.05・7 日間 $25 の強制
   chains/solana.ts   自分の署名の抽出、tx の照会、USDC 送金の照合
   chains/base.ts     EIP-3009 の nonce、receipt の照会、USDC Transfer の照合
   facilitator.ts     402 の extra からファシリテーターを判定
@@ -48,20 +50,20 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 1. `kato9292929/endpoint` の `main` を `git ls-remote` で解決し、そのコミットの `data/endpoints_full.json.gz` を読む（`targets/*.json` の `catalog.commit` に記録）。
 2. x402・USDC 建て・Solana か Base・https・パラメータのテンプレート（`{id}`）を含まない URL を抽出。
 3. **無料**：ホストごとに価格が最小のエンドポイントを 1 つ。
-4. **有料**：直近 7 日のコール数上位から、代表エンドポイントの価格が $0.01 以下のホストを `top_n` 件 ＋ 残りから無作為に `random_n` 件（乱数の種は日付。再現可能）。`top_n: "all"` ならランキング全件（約 190 ホスト）を候補にし、次の 5 の判定を通ったものをすべて買う（判定は 8 件ずつ並行）。外したホストと理由は `paid.skipped_popular` に残す。
+4. **有料**：直近 7 日のコール数上位から、代表エンドポイントの価格が 1 コールの上限以下のホストを `top_n` 件 ＋ 残りから無作為に `random_n` 件（乱数の種は日付。再現可能）。`top_n: "all"` ならランキング全件（約 190 ホスト）を候補にし、次の 5 の判定を通ったものをすべて買う（判定は 8 件ずつ並行）。外したホストと理由は `paid.skipped_popular` に残す。
 5. **実際に買える売り手だけで枠を埋める**：候補を上から順に見て、次のどれかに当たる売り手は理由付きで外し（`paid.screened.dropped` と `paid.skipped_popular`）、次点を繰り上げて `top_n` 件（無作為枠は `random_n` 件）にする。
    - `excluded: <category>`：`config/exclusions.json` の除外リストに載っている、またはホスト名・URL が除外の語（lottery・casino など）に当たる。**くじなどの賭博は買わない**（実際のお金で賭けをしたことになりうる＝刑法の賭博罪。当たり外れが結果そのものなので「届いたか」の判定も成り立たない）。理由は一覧に書く。有料の測定は買う直前にも同じ判定をし、targets に入っていても買わない（`skipped: "excluded: …"`）。無料の測定（支払いなしの GET）は対象のまま。
    - `no_402: …`：入力なしの GET で 402 が返らない（200・405・404・接続できない等）。
-   - `not_payable: …`：402 は返るが、買う側の条件（exact・Solana/Base の公式 USDC・金額が 1 以上かつ $0.01 以下）を満たす提示がない（例：金額 0）。買うときと同じ `refuseReason` で判定する。
+   - `not_payable: …`：402 は返るが、買う側の条件（exact・Solana/Base の公式 USDC・金額が 1 以上かつ 1 コールの上限以下）を満たす提示がない（例：金額 0）。買うときと同じ `refuseReason` で判定する。
    - `requires_input: …`：下の入力スキーマの判定に当たる。
    - `requires_input (observed): …`：前回の購入で、売り手自身のエラー応答が入力不足を示した（`src/observed.ts`）。根拠にするのは構造化された項目だけで、自由文の言い回しは照合しない。①本文の `missing` 配列（例 loyalspark：`"error_code":"missing_fields","missing":["token_address","customer_address"]`）、②入力欠落を表すエラーコード（`error_code` / `code` が `missing_parameter` など決まった値。例 agents-trust：`"code":"MISSING_PARAMETER","parameter":"url"`）、③402 の `error` 欄の「use POST」の明示（例 freeq）。外した記録（`paid.screened.dropped[].evidence`）に、根拠にしたエラーの本文・時刻・HTTP ステータス・戻す日（`until`）を残す。**観測から 4 週間（28 日）たつと候補に戻して測り直す**（売り手が仕様を直すことがあるため）。その後の購入が成立すれば、その時点で外れなくなる。
 6. **入力が必要な売り手は外す**：有料の候補ごとに支払いなしの GET で 402 を取り、入力スキーマ（v2 の bazaar 拡張 `extensions.bazaar` の `schema.properties.input` / `info.input`、v1 の `accepts[].outputSchema.input`）に必須の入力があれば外す（`src/x402.ts` の `inputRequirement`）。必須とみなすのは、メソッドが GET/HEAD 以外・本文の必須項目（`body.required`）・クエリの必須項目（`queryParams.required` や `required: true` のフィールド）。外したホストは `paid.skipped_popular` と `paid.screened.requires_input` に `requires_input: <理由>` で残し、次点を繰り上げて `top_n` 件にする。URL の見た目では判定しない。スキーマを出していない売り手は対象に残す。買う直前にも同じ判定をし、必須入力があれば `skipped: "requires_input: …"`（スコアに数えない）。
 
-**全カタログ（2026-11-02 から）**：`config/probe.json` の `catalog.rotation_groups: 4`。ランキング外でも、直近の無料の測定で払える 402（exact・公式 USDC・Solana/Base・0 < 金額 ≤ $0.01）を返したホストを有料の候補にし（`paid.catalog`）、上と同じ判定で絞る。ホスト名のハッシュで 4 群に分け、毎週 1 群（4 週で一巡）。ランキングの売り手は毎週。候補はカタログの価格の安い順。週次の実行（`PROBE_CATALOG=1`）だけがカタログを候補にし、毎日の選定はランキングだけを見る。初回は `PROBE_ROTATION=all` で全群を買った。購入は 6 件ずつ並行（`PROBE_PAID_CONCURRENCY`）、直近 20 時間に買ったホストは買い直さない。入金のあとに、残高不足で後回しになったホストだけを買うときは `PROBE_RETRY_DEFERRED=1 npm run probe:paid`（直近 8 日で最後の購入が deferred だったホストを、そのとき記録した URL で買う）。
+**全カタログ（2026-11-02 から）**：`config/probe.json` の `catalog.rotation_groups: 4`。ランキング外でも、直近の無料の測定で払える 402（exact・公式 USDC・Solana/Base・0 < 金額 ≤ 1 コールの上限）を返したホストを有料の候補にし（`paid.catalog`）、上と同じ判定で絞る。ホスト名のハッシュで 4 群に分け、毎週 1 群（4 週で一巡）。ランキングの売り手は毎週。候補はカタログの価格の安い順。週次の実行（`PROBE_CATALOG=1`）だけがカタログを候補にし、毎日の選定はランキングだけを見る。初回は `PROBE_ROTATION=all` で全群を買った。購入は 6 件ずつ並行（`PROBE_PAID_CONCURRENCY`）、直近 20 時間に買ったホストは買い直さない。入金のあとに、残高不足で後回しになったホストだけを買うときは `PROBE_RETRY_DEFERRED=1 npm run probe:paid`（直近 8 日で最後の購入が deferred だったホストを、そのとき記録した URL で買う）。
 
 `config/probe.json` は 2026-10-28 から `phase: "all_buyable", top_n: "all", random_n: 0`（ランキング上位で買える売り手すべて、ランダム枠なし）。それまでは `top_n: 10, random_n: 0`。
 
-**残高による後回し**：有料の測定は開始時に各チェーンの USDC 残高を読み（`src/balance.ts`）、順位の高い順に払う。そのチェーンで残りが足りない売り手は買わずに `skipped: "deferred: balance: …"` と記録する（スコアに数えない。翌週以降に回る）。残高が読めなかったチェーンはこの判定をしない（上限 $0.01・$25 は常に効く）。
+**残高による後回し**：有料の測定は開始時に各チェーンの USDC 残高を読み（`src/balance.ts`）、順位の高い順に払う。そのチェーンで残りが足りない売り手は買わずに `skipped: "deferred: balance: …"` と記録する（スコアに数えない。翌週以降に回る）。残高が読めなかったチェーンはこの判定をしない（1 コールと 7 日の上限は常に効く）。
 
 ## 厳選エンドポイントを使い方どおりに買う（2026-11-08 から）
 
@@ -71,22 +73,37 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 
 - 候補：x402 Endpoint（endpoint.x402jp.com）の Most-called 上位 50・自社ドメインの 13 社・その他 16 社に載った運営者。エンドポイント単位の呼び出し数・支払い人数と呼び方の定義は CDP Bazaar（facilitator の discovery）、運営者の payTo と buyer 数は x402scan から。
 - 除外（理由をすべて `excluded` に残す）：buyer が 1／買い手の address が payTo と同じ（Base の USDC 送金ログで 7 日分を確認。Solana は未確認と記録）／名前・説明に test・demo・example／報酬キャンペーン・転売のみ（説明の語、または 1 つの payTo が 10 ホスト以上にまたがり buyer が 5 以下）／除外リスト（くじ・賭博）／テンプレート URL。
-- 1 運営者あたり最大 3 件（x402scan が同じ payTo でまとめるホストは 1 運営者）。Bazaar の 30 日呼び出し数の多い順。全体で 80 件を超えたら呼び出し数の多い順に 80 件。各件に「選んだ理由」（出どころ・tx 数・buyer 数）を残す。
+- 1 運営者あたり最大 3 件（x402scan が同じ payTo でまとめるホストは 1 運営者）。0 より大きく 1 コールの上限（$0.05。2026-12-01 までは $0.01）以下の価格のエンドポイントを、Bazaar の 30 日呼び出し数の多い順に選ぶ（安い順は優先しない）。全体で 80 件を超えたら運営者の tx 数の多い順に 80 件。各件に「選んだ理由」（出どころ・tx 数・buyer 数）を残す。
 
 **要求の組み立て**（`src/curated/request.ts`）：① 402 の定義（v2 `extensions.bazaar`、v1 `accepts[].outputSchema.input`）→ ② x402 Endpoint `/api/endpoints/:id` → ③ Bazaar → ④ 売り手の OpenAPI・llms.txt・PAY.md の順に探し、最初に見つかったものを使う。値は定義の例、無ければ型の代表値（AAPL・Tokyo・USDC のコントラクトなど）を使い、何を使ったかを `request.values` に残す。冪等キー・nonce は毎回新しく作る。どこにも無ければ払わない（「使い方が公開されていない」）。
 
 **買う前の確認と購入**（`src/curated/buy.ts`、`npm run probe:curated`、毎週月曜）：同じ要求を支払いなしで送り、402 が返ったときだけ払う（400 などなら払わない）。上限・署名・試行の記録・送金の照合は従来の有料の測定と同じ（`src/probe-paid.ts`）。同じホストへの購入は並行しない。
 
-**判定**（`src/curated/judge.ts`）：納品・説明どおり／納品・説明と違う／Probeの入力が合わなかった／受け付けない要求で先に決済した／正しい要求でも届かなかった／送金なしで届いた／送金されず届かなかった／使い方が公開されていない／価格超過／買わなかった（残高・上限・対応外）。届いた本文は、出力スキーマの必須項目と型・空や誤りや見本そのままでない・入力（銘柄・住所など識別子）の反映・説明にある更新頻度に対する鮮度・説明にあるデータの種類（音声・画像・JSON）を確かめ、外れた確認と本文の先頭 500 文字を記録する。
+**判定（判定基準 v2、2026-12-02 から）**（`src/verdict.ts` の `classify`）：どこで発生した購入でも同じ 1 つの関数で、観測できる事実だけから区分を決める。人が区分を書くことはない。上から当てはまったところで確定する。
 
-**公開**（`dist/data/curated.json`、ページの「使い方どおりに買った結果」）：判定の定義表、購入ごとの要求（メソッド・URL・パラメータ。支払いヘッダ・署名は載せない）・ステータス・本文の SHA-256・tx・確認の結果、選び方と除外の件数。2026-11-07 までの「払ったのに届かない」は、ログを書き換えずに読む時に同じ判定へ読み直して載せる。自社の JIN・OSD は別の欄。
+| 段階 | 根拠 | 区分 |
+|---|---|---|
+| A 決済の前に止めた | 使い方（入力の形）が公開されていない／402 の金額が上限を超える／対応していない方式・ネットワーク | A1 使い方の公開なし／A2 価格超過／A3 方式・ネットワーク非対応 |
+| B 代金が動いていない（チェーン上で送金が確定していない） | 応答が 4xx（402 以外）／402 が返り続けた／5xx・時間切れ／2xx | B1 送金なし・断られた／B2 送金なし・決済を受け付けない／B3 送金なし・seller側の障害／B4 送金なし・届いた |
+| C 代金が動いた（チェーン上で送金が確定している） | 2xx 以外・時間切れ・本文が空の 2xx／2xx で公開された出力の形に合わない／合う／形が公開されていない | C1 払ったが届かない／C2 届いた・説明と違う／C3 届いた・説明どおり／C4 届いた・形は確認できない |
+
+- 代金が動いたかはチェーンだけで決める（Base は EIP-3009 の `authorizationState` か tx の receipt、Solana は署名した取引の確定）。応答のヘッダーや本文は根拠にしない。
+- B1・B2 では、Probe の入力と seller のどちらに原因があるかを判定しない（v1 の「入力が合わない」「入力不足」は廃止）。送った入力の出どころと応答の本文（先頭 500 文字）を記録に残す。
+- C2・C3 で照らし合わせるのは、seller が公開した出力の形（Bazaar・402 の output のスキーマか応答例）だけ：必須の項目・型・content-type。送った値が出力に含まれるかは、公開されたスキーマがその項目を必須にしている場合だけ見る。鮮度・説明文から推した種類・「誤りに見える」本文などは見ない。本文はその場で照らし合わせ、本文そのものは残さない（先頭 500 文字・SHA-256・キーと型の骨組みを残す）。
+- B4（送金なしで 2xx が届いた）は表に無い組み合わせのため足した区分。
+- 事業者のバッジは直近 3 回の購入から機械的に出す：各回はその回に買ったエンドポイントのうち一番悪い区分、3 回のうち 2 回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」。3 回に満たなければ直近 1 回の区分に「記録 N 回」を付ける。
+- 基準を変えたら版を上げ（`src/verdict.ts` の `CRITERIA_VERSION`、`config/criteria-versions.json`）、全履歴を読み直しで判定し直す（`log/` は書き換えない）。週ごとの比較は同じ版どうしだけ。公開済みの記事の数字は書き換えず、どの版の数字かを `config/published-figures.json` に残す。古い行（v1 の確認結果を持つ行）は、その中の v2 の事実（スキーマの必須項目と型・JSON の型・空の本文）だけを読む。どの出力スキーマが入力の返却を必須にしているかは `targets/output-shapes.json`（過去のすべての選定から作成）で引く。
+
+**公開**（`dist/data/curated.json`、ページの「使い方どおりに買った結果」）：区分の定義表、週ごとの件数（同じ版で判定し直したもの）、購入ごとの要求（メソッド・URL・パラメータ。支払いヘッダ・署名は載せない）・ステータス・本文の SHA-256・tx・出力の形の照合、選び方と除外の件数。全購入の判定（v2 と、比較用の v1）は `dist/data/verdicts.json`。2026-11-07 までの「払ったのに届かない」は、ログを書き換えずに読む時に同じ判定へ読み直して載せる。自社の JIN・OSD は別の欄。
+
+**ほかの作業からの購入**（`records/purchases.jsonl`、書き方は `records/README.md`）：AgentPay402 のウォレット決済など、Probe の週次の購入以外で発生した購入は、決まった形の行を 1 行足すだけにする。`npm run wallet` が各 tx をチェーンで確かめてから `classify` で区分を決める（`targets/ingested.json` → `/data/ingested.json`）。区分を書いた行・支払いヘッダや署名・払った側のアドレスを含む行は受け付けない。
 
 ## ウォレットで払う場合（2026-11-26 から）
 
-厳選購入の記録は Probe 自身の鍵による支払い。これとは別に、運営者が AgentPay402 の承認ページで人の操作するウォレット（Phantom・Rabby）から署名して払い、**tx がチェーン上で確定し seller がデータを返した支払いだけ**をトップのカードの下に出す（`src/curated/wallet.ts`、`npm run wallet` → `/data/wallet-payments.json`）。
+厳選購入の記録は Probe 自身の鍵による支払い。これとは別に、運営者が AgentPay402 の承認ページで人の操作するウォレット（Phantom・Rabby）から署名して払った支払いを、Probe と同じ判定基準 v2 で判定し、**送金がチェーン上で確定してデータが届いたもの（C3・C4）だけ**をトップのカードの下に出す（`src/curated/wallet.ts`、`npm run wallet` → `/data/wallet-payments.json`）。
 
-- 元の記録は `config/wallet-payments.json`。失敗した支払い（facilitator の拒否・シミュレーションで停止・seller の障害など）も記録として残すが、原因が seller ひとつに帰せないため公開しない。
-- `npm run wallet` が成功した各 tx の確定を RPC で確かめ（Solana は finalized、Base は receipt が成功でブロックが finalized 以下）、確定したものだけを公開する。毎週月曜の購入の前にも回る（`paid-weekly.yml`）。
+- 記録は `records/purchases.jsonl`（`source: "agentpay"`）。2026-11-24〜26 の 8 件は応答の本文を残していないため C4。それより前に `config/wallet-payments.json` に書いた失敗の記録は、ステータスが残っていないため取り込まず、メモとして残す。
+- `npm run wallet` が各 tx の確定を RPC で確かめ（Solana は finalized、Base は receipt が成功でブロックが finalized 以下）、その結果で区分を決める。毎週月曜の購入の前にも回る（`paid-weekly.yml`）。
 - facilitator の表記：Solana は、その facilitator 自身の `/supported` で feePayer を確かめたもの（今は PayAI）だけ名前を出し、それ以外は feePayer の短縮表記（`config/facilitators.json` の `public_names`）。Base は 402 に facilitator を示す欄がないため、settle の取引の送信元を短縮表記で出し、名前は付けない。
 - Base のアカウントの状態は、支払いのブロック時点の `eth_getCode` で判定する（コードなし＝委任なし）。
 - 払った側のアドレス・署名済みの取引本体・支払いヘッダ・承認リンク・request id は記録にも表示にも出さない。tx へのリンクだけを出す。
@@ -156,18 +173,18 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 
 ## 支払いの上限（§5）
 
-`src/config.ts` の `LIMITS`（1 コール 10000 = $0.01、7 日間 25000000 = $25。2026-11-01 までは $5）。`src/budget.ts` が**署名する前**に検査し、超える購入は止めて `skipped: "budget: …"` を記録する。
+`src/config.ts` の `LIMITS`（1 コール 50000 = $0.05〔2026-12-01 までは 10000 = $0.01〕、7 日間 25000000 = $25。2026-11-01 までは $5）。`src/budget.ts` が**署名する前**に検査し、超える購入は止めて `skipped: "budget: …"` を記録する。
 使った額は `log/` と `self-check/` の `*_attempt` レコード（送信前に書く）を直近 7 日分足して求めるので、決済されなかった試行も使ったものとして数える（安全側）。
-支払いライブラリ側にも `$0.01` の上限を重ねている。
+支払いライブラリ側にも `$0.05` の上限を重ねている。
 
-**1 コール $0.01 の上限を強制している箇所**（行番号はテスト `test/readme-refs.test.ts` が実ファイルと照合する。コードを動かして行がずれると `npm test` が落ちる）：
+**1 コール $0.05 の上限を強制している箇所**（行番号はテスト `test/readme-refs.test.ts` が実ファイルと照合する。コードを動かして行がずれると `npm test` が落ちる）：
 
 | 順 | ファイル:行 | 内容 |
 |---|---|---|
-| 定義 | `src/config.ts:37` | `perCall: 10_000n`（USDC 6 桁で $0.01）。env や設定ファイルからは変えられない |
+| 定義 | `src/config.ts:37` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
 | 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:120` で呼ぶ） |
 | 2 | `src/budget.ts:30` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:31`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:134` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
-| 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.01"`。上の 2 つを抜けても署名しない二重の柵 |
+| 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.05"`。上の 2 つを抜けても署名しない二重の柵 |
 
 署名は 1・2 を通った後の `src/probe-paid.ts:146`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
 

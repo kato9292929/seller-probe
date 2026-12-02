@@ -1,0 +1,13 @@
+{
+  "_note": "Numbers already published in articles, with the criteria version and code that produced them. The articles are not rewritten; current figures are always computed with the current version. Add an entry whenever an article quotes Probe numbers.",
+  "figures": [
+    {
+      "article": "記事⑦",
+      "run": "2026-11-16",
+      "criteria_version": "v1",
+      "code_commit": "dad3909",
+      "counts": { "as_described": 45, "not_as_described": 3, "input_mismatch": 9, "paid_then_rejected": 2, "paid_not_delivered": 3, "delivered_without_payment": 0, "not_settled": 10, "no_usage": 5, "over_price": 2, "not_bought": 1 },
+      "reproduce": "check out dad3909 and run curatedReport over log/ with records before 2026-11-17"
+    }
+  ]
+}

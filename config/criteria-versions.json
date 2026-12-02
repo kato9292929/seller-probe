@@ -1,0 +1,23 @@
+{
+  "_note": "Judgment criteria, by version. Every verdict carries criteria_version. When the criteria change the version goes up and the whole history is judged again at read time (log/ is never rewritten); weekly comparisons are made within one version only. Published articles keep their numbers; config/published-figures.json says which version produced them.",
+  "current": "v2",
+  "versions": [
+    {
+      "version": "v1",
+      "effective": "2026-11-08",
+      "code": "src/curated/judge.ts categorize()",
+      "summary": "11 categories (as_described, not_as_described, input_mismatch, paid_then_rejected, paid_not_delivered, delivered_without_payment, not_settled, input_rejected_unpaid, no_usage, over_price, not_bought). Content checks: output schema, not empty / not an error, input reflected, freshness, kind of data guessed from the description.",
+      "revisions": [
+        { "date": "2026-11-08", "commit": null, "change": "first version (curated purchases)" },
+        { "date": "2026-11-16", "commit": "dad3909", "change": "state used for the figures published in article 7 (11/16 purchase)" },
+        { "date": "2026-11-20", "commit": "2424898", "change": "revised in place without a version change: input_rejected_unpaid split from not_settled; audio inside JSON accepted as audio" }
+      ]
+    },
+    {
+      "version": "v2",
+      "effective": "2026-12-02",
+      "code": "src/verdict.ts classify()",
+      "summary": "A1-A3 stopped before payment, B1-B4 no transfer on chain, C1-C4 transfer on chain. Transfer from the chain only. Shape checks against the seller's published output only (required fields, types, content-type; an input echo only where the published schema requires it). No category rests on whose fault it was. Seller badge from the last three runs."
+    }
+  ]
+}

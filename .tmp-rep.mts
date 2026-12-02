@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { LOG_DIR, SELF_CHECK_DIR, readRecords } from "./src/log.js";
+import { applyReconciliations } from "./src/outcome.js";
+import { curatedReport } from "./src/curated/publish.js";
+const now = new Date();
+const shapes = new Map(Object.entries<any>(JSON.parse(readFileSync("targets/output-shapes.json", "utf8")).shapes).map(([k, v]) => [k, { schema: { required: v.required }, type: v.type }]));
+const r: any = curatedReport({ records: applyReconciliations(readRecords(LOG_DIR(), 400, now)) as any, selfChecks: readRecords(SELF_CHECK_DIR(), 60, now) as any, curated: JSON.parse(readFileSync("targets/curated.json", "utf8")), now, shapes });
+for (const run of r.runs) console.log(run.date, run.endpoints, JSON.stringify(Object.fromEntries(Object.entries(run.counts).filter(([, n]) => n))), JSON.stringify(run.v1_counts));
+console.log(r.cards.slice(0, 6).map((c: any) => `${c.name}:${c.badge}/${c.badge_runs}`).join("  "));
+console.log(r.own_sellers.map((o: any) => `${o.target}:${o.category_key}`).join(" "));
