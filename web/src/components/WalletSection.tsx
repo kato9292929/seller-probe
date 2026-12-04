@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJson } from "@/lib/data";
 import { type L, type Lang, useLang } from "@/lib/i18n";
+import { resultLabel } from "@/lib/results";
 import { SectionTitle } from "./SectionTitle";
 
 // Successful payments made with a person's wallet (Phantom / Rabby) through AgentPay402:
@@ -27,10 +28,7 @@ function walletText(r: Rec, lang: Lang) {
   return r.wallet_account === "eoa" ? `${r.wallet}${{ ja: "（委任なし）", en: " (not delegated)", zh: "（无委托）" }[lang]}` : r.wallet;
 }
 
-const VERDICT: Record<string, L> = {
-  C3: { ja: "届いた・説明どおり", en: "Delivered as published", zh: "已交付・与说明一致" },
-  C4: { ja: "届いた・形は確認できない", en: "Delivered, shape not published", zh: "已交付・无法确认格式" },
-};
+const VERDICT: Record<string, L> = Object.fromEntries(["C3", "C4", "C2", "C1"].map((c) => [c, resultLabel(c)!]));
 
 const H: L[] = [
   { ja: "seller", en: "Seller", zh: "卖家" },
@@ -54,12 +52,12 @@ export function WalletSection() {
   return (
     <section id="wallet" className="mx-auto max-w-7xl scroll-mt-8 px-6 py-24 sm:px-8">
       <div>
-        <SectionTitle eyebrow="Wallet" title={t({ ja: "ウォレットで払う場合", en: "Paying with a wallet", zh: "用钱包付款时" })}>
+        <SectionTitle eyebrow="Wallet" title={t({ ja: "ウォレットで払った記録", en: "Paid from a personal wallet", zh: "用个人钱包付款的记录" })}>
           <p>
             {t({
-              ja: "上の購入記録は、Probe 自身の鍵による支払いです。ここには、運営者が AgentPay402 から人の操作するウォレット（Phantom・Rabby）で署名して払い、tx がチェーン上で確定し、seller がデータを返した支払いを載せています。判定は Probe と同じ判定基準 v2 で、自動で決めています（2026-11-26 までの分は応答の本文を残していないため C4）。",
-              en: "The purchases above were paid with the Probe's own key. Listed here are payments the operator signed in a person's wallet (Phantom, Rabby) through AgentPay402, where the tx is final on chain and the seller returned the data. They are judged automatically with the same criteria v2 as the Probe (those up to 2026-11-26 are C4: the response bodies were not kept).",
-              zh: "上面的购买记录是用 Probe 自己的密钥付款的。这里列出的是运营者通过 AgentPay402 在人操作的钱包（Phantom、Rabby）中签名付款、tx 已在链上确认且卖家返回了数据的付款。判定与 Probe 相同，依据判定标准 v2 自动决定（2026-11-26 之前的付款未保留响应正文，因此为 C4）。",
+              ja: "個人のウォレット（Phantom・Rabby・MetaMask）から決済して届いた記録。成功したものだけを載せている。",
+              en: "Payments made from personal wallets (Phantom, Rabby, MetaMask) that went through. Only successful payments are listed.",
+              zh: "通过个人钱包（Phantom、Rabby、MetaMask）付款并已交付的记录。只列出成功的付款。",
             })}
           </p>
         </SectionTitle>
@@ -91,7 +89,7 @@ export function WalletSection() {
                     </a>
                   </td>
                   <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.attempted_at ? r.attempted_at.slice(0, 16).replace("T", " ") : "—"}</td>
-                  <td className="px-3 py-2">{r.verdict ? `${r.verdict} ${t(VERDICT[r.verdict] ?? { ja: "", en: "", zh: "" })}` : "—"}</td>
+                  <td className="px-3 py-2">{r.verdict ? t(VERDICT[r.verdict] ?? { ja: r.verdict, en: r.verdict, zh: r.verdict }) : "—"}</td>
                 </tr>
               ))}
               {!d && !err && (
@@ -136,7 +134,8 @@ export function WalletSection() {
         </p>
 
         <h3 className="mb-3 mt-10 text-lg">{t({ ja: "データの取得", en: "Get the data", zh: "获取数据" })}</h3>
-        <pre className="overflow-x-auto rounded-xl border bg-card/60 p-4 text-xs">curl https://probe.x402jp.com/data/wallet-payments.json</pre>
+        <p className="mb-3 text-sm text-muted-foreground">{t({ ja: "同じ記録をJSONで取得できる。", en: "The same records are available as JSON.", zh: "同样的记录也可以以 JSON 获取。" })}</p>
+        <pre className="whitespace-pre-wrap break-all rounded-xl border bg-card/60 p-4 text-xs">{"curl https://probe.x402jp.com/data/curated.json\ncurl https://probe.x402jp.com/data/verdicts.json"}</pre>
       </div>
     </section>
   );
