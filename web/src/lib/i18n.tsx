@@ -1,10 +1,9 @@
-// Japanese / English / Chinese for the whole page. The choice is kept in this browser
-// (localStorage) and applied in the page, without changing the URL (as on x402jp.com).
+// English / Chinese for the whole page (Japanese is no longer offered; strings keep their ja field,
+// unused). The choice is kept in this browser (localStorage), without changing the URL.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Lang = "ja" | "en" | "zh";
 export const LANGS: { id: Lang; label: string; html: string }[] = [
-  { id: "ja", label: "JP", html: "ja" },
   { id: "en", label: "EN", html: "en" },
   { id: "zh", label: "中文", html: "zh-Hans" },
 ];
@@ -16,15 +15,15 @@ export type L = { ja: string; en: string; zh: string };
 function initial(): Lang {
   try {
     const v = localStorage.getItem(KEY);
-    if (v === "ja" || v === "en" || v === "zh") return v;
+    if (v === "en" || v === "zh") return v; // a saved "ja" falls back to English
   } catch {
     /* storage blocked: default */
   }
-  return "ja";
+  return "en";
 }
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (s: L) => string };
-const LangContext = createContext<Ctx>({ lang: "ja", setLang: () => {}, t: (s) => s.ja });
+const LangContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (s) => s.en });
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, set] = useState<Lang>(initial);
@@ -37,7 +36,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   useEffect(() => {
-    document.documentElement.lang = LANGS.find((x) => x.id === lang)!.html;
+    document.documentElement.lang = LANGS.find((x) => x.id === lang)?.html ?? "en";
     document.title = TITLE[lang];
   }, [lang]);
   const value = useMemo<Ctx>(() => ({ lang, setLang, t: (s: L) => s[lang] }), [lang, setLang]);
@@ -60,11 +59,11 @@ export function fmtDate(d: string | null, lang: Lang): string {
   return `${y}年${m}月${day}日`;
 }
 
-/** The JP / EN / 中文 pill (same form as x402jp.com's header). */
+/** The EN / 中文 pill. */
 export function LangSwitch({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLang();
   return (
-    <div className={`flex items-center gap-0.5 rounded-full border border-white/15 p-0.5 text-xs font-medium ${className}`} role="group" aria-label="Language / 言語 / 语言">
+    <div className={`flex items-center gap-0.5 rounded-full border border-white/15 p-0.5 text-xs font-medium ${className}`} role="group" aria-label="Language / 语言">
       {LANGS.map((l) => (
         <button
           key={l.id}
