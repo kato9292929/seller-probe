@@ -21,8 +21,8 @@ export function Hero() {
           className="animate-fade-rise mt-6 max-w-3xl text-xl leading-snug text-foreground/85 sm:text-3xl"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          <span className="block sm:inline">{t({ ja: "x402に返金はない。", en: "No refunds on x402.", zh: "x402 没有退款。" })}</span>{" "}
-          <span className="block text-muted-foreground sm:inline">{t({ ja: "払う前にsellerを確かめる。", en: "Check the seller first.", zh: "付款前先核实卖家。" })}</span>
+          <span className="block sm:inline">{t({ ja: "No refunds on x402.", en: "No refunds on x402.", zh: "x402 没有退款。" })}</span>{" "}
+          <span className="block text-muted-foreground sm:inline">{t({ ja: "Check the seller first.", en: "Check the seller first.", zh: "付款前先核实卖家。" })}</span>
         </p>
         <p className="animate-fade-rise-delay mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           {t({
