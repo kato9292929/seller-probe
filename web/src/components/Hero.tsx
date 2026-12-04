@@ -11,18 +11,22 @@ export function Hero() {
       <video className="absolute inset-0 z-0 h-full w-full object-cover" src={VIDEO} autoPlay loop muted playsInline aria-hidden="true" />
       <Nav />
       <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-40 pt-32 py-[90px] text-center">
+        <p className="animate-fade-rise mb-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          {t({ ja: "Seller due diligence for x402", en: "Seller due diligence for x402", zh: "x402 卖家尽职调查" })}
+        </p>
         <h1
-          className="animate-fade-rise max-w-7xl text-5xl font-normal leading-[0.95] tracking-[-2.46px] sm:text-7xl md:text-8xl"
+          className="animate-fade-rise max-w-7xl text-[1.75rem] font-normal leading-[1.15] tracking-[-1px] sm:text-7xl sm:tracking-[-2.46px] md:text-8xl"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Every seller, <em className="not-italic text-muted-foreground">measured</em> before you{" "}
-          <em className="not-italic text-muted-foreground">pay.</em>
+          {t({ ja: "x402に返金はない。", en: "No refunds on x402.", zh: "x402 没有退款。" })}
+          <br />
+          <em className="not-italic text-muted-foreground">{t({ ja: "払う前にsellerを確かめる。", en: "Check the seller first.", zh: "付款前先核实卖家。" })}</em>
         </h1>
         <p className="animate-fade-rise-delay mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           {t({
-            ja: "x402 の売り手が本当に動くかを、私たちのエージェントが毎日外から測っています。402 の形式から決済、納品まで。結果はホストごとのスコアとして、算出式ごと公開します。",
-            en: "Our agent checks every day, from the outside, whether x402 sellers actually work: from the shape of the 402 to payment and delivery. The results are published as a score per host, together with the formula.",
-            zh: "我们的代理每天从外部检测 x402 卖家是否真的可用：从 402 的格式到付款与交付。结果按主机发布为评分，并公开计算公式。",
+            ja: "x402では、データが返る前に決済が終わり、返金の仕組みもない。Seller Probeは、x402のsellerから毎週、公開された使い方どおりに実際に買い、何が返ってきたかを公開する。",
+            en: "x402 settles payment before the data comes back, and there is no refund. Seller Probe buys from x402 sellers every week, the way their docs say, and publishes what came back.",
+            zh: "x402 在数据返回之前就完成结算，而且没有退款。Seller Probe 每周按照卖家文档所写的方式，实际向 x402 卖家购买，并公开返回的内容。",
           })}
         </p>
         <a

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getJson } from "@/lib/data";
 import { type Lang, useLang } from "@/lib/i18n";
+import { BADGE_NOTE, RESULT_GROUPS, groupOf, resultLabel } from "@/lib/results";
 import { SectionTitle } from "./SectionTitle";
 
 type Check = { name: string; result: "pass" | "fail" | "not_checked"; detail: string };
@@ -49,9 +50,44 @@ export const pick = (x: { label: string; label_en?: string; label_zh?: string } 
   !x ? fallback : lang === "en" ? (x.label_en ?? x.label) : lang === "zh" ? (x.label_zh ?? x.label) : x.label;
 const defOf = (c: Category, lang: Lang) => (lang === "en" ? (c.definition_en ?? c.definition) : lang === "zh" ? (c.definition_zh ?? c.definition) : c.definition);
 /** Category key → label in the current language, from the categories the data carries. */
-export const categoryLabel = (cats: Category[] | undefined, key: string | null | undefined, lang: Lang, fallback: string) => {
-  const c = cats?.find((x) => x.key === key);
-  return c ? `${c.key} ${pick(c, lang)}` : fallback;
+export const categoryLabel = (_cats: Category[] | undefined, key: string | null | undefined, lang: Lang, fallback: string) => {
+  const l = resultLabel(key);
+  return l ? l[lang] : fallback;
+};
+/** The display word with its code, where several codes share one word (tables of codes). */
+export const codeLabel = (key: string, lang: Lang) => `${resultLabel(key)?.[lang] ?? key}（${key}）`;
+
+const CHECKS = [
+  {
+    title: { ja: "実際にUSDCで決済する", en: "We pay real USDC.", zh: "我们用真实的 USDC 付款。" },
+    body: {
+      ja: "毎週月曜、各sellerから1回$0.05までのエンドポイントを、sellerが公開している入力で買う。",
+      en: "Every Monday we buy from each seller, up to $0.05 per call, using the input the seller publishes.",
+      zh: "每周一，我们按卖家公开的输入，向每个卖家购买单次不超过 $0.05 的端点。",
+    },
+  },
+  {
+    title: { ja: "チェーンで確かめる", en: "We check the chain.", zh: "我们查看链上记录。" },
+    body: {
+      ja: "代金が動いたかは、応答のヘッダではなくチェーン上の記録で判定する。",
+      en: "Whether money moved is read from the chain, not from the response headers.",
+      zh: "资金是否转移，依据链上记录判断，而不是响应头。",
+    },
+  },
+  {
+    title: { ja: "sellerの公開情報と照らし合わせる", en: "We compare with what the seller publishes.", zh: "我们与卖家公开的信息进行核对。" },
+    body: {
+      ja: "sellerが公開している出力の形に合ったときだけ、「説明どおり」とする。",
+      en: "A result counts as \"as described\" only when it matches the output shape the seller publishes.",
+      zh: "只有当结果符合卖家公开的输出格式时，才算“与说明一致”。",
+    },
+  },
+];
+
+const SELECTION = {
+  ja: "x402jp.comに1Pとして載っているsellerは必ず対象に入れる。残りはx402での取引件数の多い順に選ぶ。中継による再販（3P）と報酬キャンペーンは対象外。対象は毎月1日に選び直す。",
+  en: "Sellers listed as 1P on x402jp.com are always included. The rest are chosen by x402 transaction count. Resold endpoints (3P) and reward campaigns are left out. The list is re-selected on the 1st of each month.",
+  zh: "在 x402jp.com 上列为 1P 的卖家一律纳入。其余按 x402 交易数量选取。转售的端点（3P）和奖励活动不在对象内。名单每月 1 日重新选定。",
 };
 
 export function CuratedSection() {
@@ -62,7 +98,8 @@ export function CuratedSection() {
   useEffect(() => {
     getJson<Curated>("/data/curated.json").then(setD, (e) => setErr(String(e?.message ?? e)));
   }, []);
-  const items = (d?.items ?? []).filter((i) => !cat || i.last?.category === cat);
+  const items = (d?.items ?? []).filter((i) => !cat || groupOf(i.last?.category) === cat || i.last?.category === cat);
+  const countOf = (codes: string[]) => (d?.categories ?? []).filter((c) => codes.includes(c.key)).reduce((n, c) => n + c.count, 0);
   const notBought = t({ ja: "未購入", en: "Not bought", zh: "未购买" });
   const slash = lang === "en" ? " / " : "／";
   const reasonLabel = (k: string | undefined, fallback: string) => pick(d?.curation?.excluded_by_reason.find((e) => e.key === k), lang, fallback);
@@ -73,22 +110,46 @@ export function CuratedSection() {
         eyebrow="Curated purchases"
         title={t({ ja: "使い方どおりに買った結果", en: "Bought the way they are documented", zh: "按说明的方式购买的结果" })}
       >
-        <p>
-          {t({
-            ja: "実際に複数の買い手に使われているエンドポイントを選び、売り手が公開している呼び方（402 の定義・x402 Endpoint・Bazaar・llms.txt / OpenAPI）どおりの要求を組み立て、支払いなしで 402 が返ることを確かめてから 1 回だけ買っています。区分は判定基準 v2 で、観測できる事実だけから機械的に決めます：チェーン上の送金、HTTP の応答、売り手が公開している出力の形（必須の項目・型・content-type）。どちらに原因があるかは判定しません。毎週月曜に購入、選び直しは毎月。1コール $0.05・7日 $25 の上限はコードで固定です。",
-            en: "We pick endpoints that several buyers actually use, build each request the way the seller documents it (the 402's definition, x402 Endpoint, the Bazaar, llms.txt / OpenAPI), confirm that the request unpaid answers 402, and then buy once. Results follow judgment criteria v2 and are decided mechanically from observable facts only: the transfer on chain, the HTTP response, and the output shape the seller published (required fields, types, content-type). Whose fault a failure was is not judged. Purchases run every Monday and the list is re-chosen monthly. The $0.05 per call and $25 per 7 days caps are fixed in code.",
-            zh: "我们挑选确实有多个买家在使用的端点，按卖家公开的调用方式（402 定义、x402 Endpoint、Bazaar、llms.txt / OpenAPI）构造请求，先确认不付款时返回 402，再购买一次。分类依据判定标准 v2，只根据可观察的事实机械地决定：链上转账、HTTP 响应、卖家公开的输出格式（必填项、类型、content-type）。不判定原因在哪一方。每周一购买，每月重选。每次调用 $0.05、7 天 $25 的上限由代码固定。",
-          })}
-        </p>
+        <ul className="space-y-3">
+          {CHECKS.map((c) => (
+            <li key={c.title.en}>
+              <p className="font-medium text-foreground">{t(c.title)}</p>
+              <p>{t(c.body)}</p>
+            </li>
+          ))}
+        </ul>
       </SectionTitle>
       {err && <p className="text-sm text-muted-foreground">{t({ ja: "読み込めませんでした", en: "Could not load", zh: "无法加载" })}（{err}）</p>}
 
-      <h3 className="mb-3 text-lg">{t({ ja: "判定の定義", en: "What each result means", zh: "判定的定义" })}</h3>
+      <h3 className="mb-3 text-lg">{t({ ja: "結果の見方", en: "How to read the results", zh: "如何解读结果" })}</h3>
+      <p className="mb-3 text-sm text-muted-foreground">{t(BADGE_NOTE)}</p>
+      <div className="mb-6 rounded-xl border bg-card/60">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t({ ja: "表示", en: "Shown as", zh: "显示" })}</TableHead>
+              <TableHead>{t({ ja: "区分", en: "Codes", zh: "分类" })}</TableHead>
+              <TableHead className="text-right">{t({ ja: "件数", en: "Count", zh: "数量" })}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {RESULT_GROUPS.map((g) => (
+              <TableRow key={g.key} className="cursor-pointer" onClick={() => setCat(cat === g.key ? "" : g.key)}>
+                <TableCell className="whitespace-normal">
+                  <Badge variant={TONE[g.codes[0]] ?? "outline"} className="whitespace-normal">{t(g.label)}</Badge>
+                </TableCell>
+                <TableCell className="whitespace-normal text-sm text-muted-foreground">{g.codes.join("・")}</TableCell>
+                <TableCell className="text-right tabular-nums">{d?.last_run ? countOf(g.codes) : "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
       <div className="mb-10 rounded-xl border bg-card/60">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t({ ja: "判定", en: "Result", zh: "判定" })}</TableHead>
+              <TableHead>{t({ ja: "区分", en: "Code", zh: "分类" })}</TableHead>
               <TableHead>{t({ ja: "定義", en: "Definition", zh: "定义" })}</TableHead>
               <TableHead className="text-right">{t({ ja: "件数", en: "Count", zh: "数量" })}</TableHead>
             </TableRow>
@@ -96,10 +157,10 @@ export function CuratedSection() {
           <TableBody>
             {(d?.categories ?? []).map((c) => (
               <TableRow key={c.key} className="cursor-pointer" onClick={() => setCat(cat === c.key ? "" : c.key)}>
-                <TableCell className="whitespace-nowrap">
-                  <Badge variant={TONE[c.key] ?? "outline"}>{`${c.key} ${pick(c, lang)}`}</Badge>
+                <TableCell className="whitespace-normal">
+                  <Badge variant={TONE[c.key] ?? "outline"} className="whitespace-normal">{codeLabel(c.key, lang)}</Badge>
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{defOf(c, lang)}</TableCell>
+                <TableCell className="whitespace-normal text-sm text-muted-foreground">{defOf(c, lang)}</TableCell>
                 <TableCell className="text-right tabular-nums">{d?.last_run ? c.count : "—"}</TableCell>
               </TableRow>
             ))}
@@ -133,7 +194,7 @@ export function CuratedSection() {
               <TableBody>
                 {(d.categories ?? []).map((c) => (
                   <TableRow key={c.key}>
-                    <TableCell className="whitespace-nowrap text-sm">{`${c.key} ${pick(c, lang)}`}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{codeLabel(c.key, lang)}</TableCell>
                     {d.runs!.slice(-6).map((r) => (
                       <TableCell key={r.date} className="text-right tabular-nums">{r.counts[c.key] ?? 0}</TableCell>
                     ))}
@@ -182,7 +243,7 @@ export function CuratedSection() {
 
       {d?.curation && (
         <>
-          <h3 className="mb-3 text-lg">{t({ ja: "選び方", en: "How the list is chosen", zh: "如何挑选" })}</h3>
+          <h3 className="mb-3 text-lg">{t({ ja: "対象の選び方", en: "How sellers are chosen", zh: "如何选择卖家" })}</h3>
           <div className="mb-10 rounded-xl border bg-card/60 p-5 text-sm">
             <p>
               {t({
@@ -191,11 +252,7 @@ export function CuratedSection() {
                 zh: `候选：${d.curation.candidates.operators} 个卖家、${d.curation.candidates.endpoints.toLocaleString()} 个端点 → 保留 ${d.curation.kept} 个端点（${d.curation.operators_kept} 个卖家）。重选日期：${d.curation.generated_at.slice(0, 10)}`,
               })}
             </p>
-            <ul className="mt-2 list-disc pl-5 text-muted-foreground">
-              {(d.curation.rules_i18n?.[lang] ?? d.curation.rules).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+            <p className="mt-2 text-muted-foreground">{t(SELECTION)}</p>
             <p className="mt-3">
               {t({ ja: "除外の理由と件数：", en: "Excluded, by reason: ", zh: "排除原因与数量：" })}
               {d.curation.excluded_by_reason.map((e) => `${pick(e, lang)} ${e.count}`).join(slash)}

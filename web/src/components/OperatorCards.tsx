@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getJson } from "@/lib/data";
 import { type L, type Lang, fmtDate, useLang } from "@/lib/i18n";
 import { type Category, type Curated, EndpointDetail, type Item, categoryLabel } from "./CuratedSection";
+import { BADGE_NOTE, RESULT_GROUPS, VARIES } from "@/lib/results";
 
 
 // The cards follow x402jp.com's "x402 Endpoint" section: logo, name and 1P/3P badge, host ·
@@ -30,8 +31,7 @@ const STYLE = {
 };
 const badgeStyle = (b: string) =>
   b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : STYLE.grey;
-const VARIES: L = { ja: "結果が週ごとに変わる", en: "Varies week to week", zh: "每周结果不同" };
-const NONE: L = { ja: "未購入", en: "Not bought", zh: "未购买" };
+const NONE: L = RESULT_GROUPS.find((g) => g.key === "A")!.label;
 
 /** The badge word: the verdict (code + label from the data), "varies", and "記録N回" under three runs. */
 function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
@@ -41,15 +41,11 @@ function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
   return base + runs;
 }
 
-function notBoughtText(c: Card, cats: Category[] | undefined, lang: Lang): string {
-  if (!c.not_bought_codes?.length) return c.not_bought_reason ?? NONE[lang];
-  return c.not_bought_codes
-    .map((x) =>
-      x.code === "not_yet"
-        ? ({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" } as L)[lang]
-        : categoryLabel(cats, x.code, lang, x.code) + (x.price !== undefined ? `（$${x.price}）` : ""),
-    )
-    .join(lang === "en" ? " · " : "・");
+function notBoughtText(c: Card, _cats: Category[] | undefined, lang: Lang): string {
+  if (!c.not_bought_codes?.length) return NONE[lang];
+  if (c.not_bought_codes.every((x) => x.code === "not_yet")) return ({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" } as L)[lang];
+  const price = c.not_bought_codes.find((x) => x.price !== undefined)?.price;
+  return NONE[lang] + (price !== undefined ? (lang === "en" ? ` ($${price})` : `（$${price}）`) : "");
 }
 
 function countText(c: Card, lang: Lang): string {
@@ -223,11 +219,7 @@ export function OperatorCards({ limit, full = false }: { limit?: number; full?: 
           })}
         </p>
         <p className="mt-1 text-[11px] text-white/40">
-          {t({
-            ja: "バッジは判定基準 v2 で、事業者ごとの直近3回の購入から機械的に出します。各回はその回に買ったエンドポイントのうち一番悪い区分で、3回のうち2回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」とします。購入が3回に満たない事業者は直近1回の区分に「記録N回」を付けます。「N件中M件」は決済まで進んだ件数と、そのうち C3（届いた・説明どおり）の件数。決済の前に止めたもの（A1〜A3）だけの事業者は未購入とし、理由をカードに出して後ろに並べます。カードを押すとエンドポイントごとの要求・応答・確認・tx を開きます。",
-            en: "Badges follow criteria v2 and come mechanically from each seller's last three runs. Each run counts as the worst result among the endpoints bought that run; the badge is a result two or more of the three runs share, or “Varies week to week” when none does. A seller with fewer than three runs shows its latest result with the number of runs on record. “M of N” is how many of the N endpoints that reached payment were C3 (delivered as published). Sellers stopped before payment only (A1–A3) are marked not bought, with the reason on the card, and listed last. Open a card for each endpoint's request, response, checks and tx.",
-            zh: "徽章依据判定标准 v2，由每个卖家最近 3 次购买机械地得出。每次取当次所购端点中最差的分类；3 次中有 2 次以上相同则显示该分类，否则显示“每周结果不同”。购买不足 3 次的卖家显示最近一次的分类并注明“记录 N 次”。“N 个中 M 个”表示进入付款阶段的数量及其中 C3（已交付・与说明一致）的数量。只有付款前停止（A1–A3）的卖家标为未购买，原因显示在卡片上并排在后面。点击卡片可查看各端点的请求、响应、检查和 tx。",
-          })}
+          {t(BADGE_NOTE)}
         </p>
       </div>
       <OperatorDialog card={open} items={items} categories={d?.categories} onClose={() => setOpen(null)} />
