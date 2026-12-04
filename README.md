@@ -73,6 +73,7 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 
 - 候補：x402 Endpoint（endpoint.x402jp.com）の Most-called 上位 50・自社ドメインの 13 社・その他 16 社に載った運営者。エンドポイント単位の呼び出し数・支払い人数と呼び方の定義は CDP Bazaar（facilitator の discovery）、運営者の payTo と buyer 数は x402scan から。
 - 除外（理由をすべて `excluded` に残す）：buyer が 1／買い手の address が payTo と同じ（Base の USDC 送金ログで 7 日分を確認。Solana は未確認と記録）／名前・説明に test・demo・example／報酬キャンペーン・転売のみ（説明の語、または 1 つの payTo が 10 ホスト以上にまたがり buyer が 5 以下）／除外リスト（くじ・賭博）／テンプレート URL。
+- 公式サイト x402jp.com の事業者一覧（「x402 Endpoint」欄）に **1P** として載っている事業者は、x402 の取引件数に関係なく必ず入れる。一覧は選び直しのたびに x402jp.com のページから読み、ホストは同じ元データ（kato9292929/endpoint の `data/services.json`）から引く（ページが読めないときは services.json の先頭 10 件のうち 1P）。1 事業者あたり 0 より大きく $0.05 以下のエンドポイントを呼び出し数の多い順に最大 2 本、無ければ 1 本だけ（買うと A2 価格超過）。この分の枠を先に確保し、残りを下の規則で埋める。3P は入れない。
 - 1 運営者あたり最大 3 件（x402scan が同じ payTo でまとめるホストは 1 運営者）。0 より大きく 1 コールの上限（$0.05。2026-12-01 までは $0.01）以下の価格のエンドポイントを、Bazaar の 30 日呼び出し数の多い順に選ぶ（安い順は優先しない）。全体で 80 件を超えたら運営者の tx 数の多い順に 80 件。各件に「選んだ理由」（出どころ・tx 数・buyer 数）を残す。
 
 **要求の組み立て**（`src/curated/request.ts`）：① 402 の定義（v2 `extensions.bazaar`、v1 `accepts[].outputSchema.input`）→ ② x402 Endpoint `/api/endpoints/:id` → ③ Bazaar → ④ 売り手の OpenAPI・llms.txt・PAY.md の順に探し、最初に見つかったものを使う。値は定義の例、無ければ型の代表値（AAPL・Tokyo・USDC のコントラクトなど）を使い、何を使ったかを `request.values` に残す。冪等キー・nonce は毎回新しく作る。どこにも無ければ払わない（「使い方が公開されていない」）。
