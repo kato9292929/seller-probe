@@ -47,9 +47,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
 export const useLang = () => useContext(LangContext);
 
 const TITLE: Record<Lang, string> = {
-  ja: "Seller Probe — x402 の売り手を、払う前に測る",
-  en: "Seller Probe — every x402 seller, measured before you pay",
-  zh: "Seller Probe — 付款前先测量每个 x402 卖家",
+  ja: "x402に返金はない。払う前にsellerを確かめる。| Seller Probe",
+  en: "No refunds on x402. Check the seller first. | Seller Probe",
+  zh: "x402 没有退款。付款前先核实卖家。| Seller Probe",
 };
 
 /** Date as the language writes it (2026年11月8日 / Nov 8, 2026 / 2026年11月8日). */
