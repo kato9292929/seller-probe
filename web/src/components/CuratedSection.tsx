@@ -55,7 +55,7 @@ export const categoryLabel = (_cats: Category[] | undefined, key: string | null 
   return l ? l[lang] : fallback;
 };
 /** The display word with its code, where several codes share one word (tables of codes). */
-export const codeLabel = (key: string, lang: Lang) => `${resultLabel(key)?.[lang] ?? key}（${key}）`;
+export const codeLabel = (key: string, lang: Lang) => `${resultLabel(key)?.[lang] ?? key} (${key})`;
 
 const CHECKS = [
   {
@@ -138,7 +138,7 @@ export function CuratedSection() {
                 <TableCell className="whitespace-normal">
                   <Badge variant={TONE[g.codes[0]] ?? "outline"} className="whitespace-normal">{t(g.label)}</Badge>
                 </TableCell>
-                <TableCell className="whitespace-normal text-sm text-muted-foreground">{g.codes.join("・")}</TableCell>
+                <TableCell className="whitespace-normal text-sm text-muted-foreground">{g.codes.join(" · ")}</TableCell>
                 <TableCell className="text-right tabular-nums">{d?.last_run ? countOf(g.codes) : "—"}</TableCell>
               </TableRow>
             ))}
