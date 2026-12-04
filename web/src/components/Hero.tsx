@@ -11,17 +11,19 @@ export function Hero() {
       <video className="absolute inset-0 z-0 h-full w-full object-cover" src={VIDEO} autoPlay loop muted playsInline aria-hidden="true" />
       <Nav />
       <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-40 pt-32 py-[90px] text-center">
-        <p className="animate-fade-rise mb-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          {t({ ja: "Seller due diligence for x402", en: "Seller due diligence for x402", zh: "x402 卖家尽职调查" })}
-        </p>
         <h1
-          className="animate-fade-rise max-w-7xl text-[1.75rem] font-normal leading-[1.15] tracking-[-1px] sm:text-7xl sm:tracking-[-2.46px] md:text-8xl"
+          className="animate-fade-rise max-w-7xl text-5xl font-normal leading-[1.05] tracking-[-1.5px] sm:text-7xl sm:tracking-[-2.46px] md:text-8xl"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          {t({ ja: "x402に返金はない。", en: "No refunds on x402.", zh: "x402 没有退款。" })}
-          <br />
-          <em className="not-italic text-muted-foreground">{t({ ja: "払う前にsellerを確かめる。", en: "Check the seller first.", zh: "付款前先核实卖家。" })}</em>
+          {t({ ja: "Seller due diligence for x402", en: "Seller due diligence for x402", zh: "x402 卖家尽职调查" })}
         </h1>
+        <p
+          className="animate-fade-rise mt-6 max-w-3xl text-xl leading-snug text-foreground/85 sm:text-3xl"
+          style={{ fontFamily: "'Instrument Serif', serif" }}
+        >
+          <span className="block sm:inline">{t({ ja: "x402に返金はない。", en: "No refunds on x402.", zh: "x402 没有退款。" })}</span>{" "}
+          <span className="block text-muted-foreground sm:inline">{t({ ja: "払う前にsellerを確かめる。", en: "Check the seller first.", zh: "付款前先核实卖家。" })}</span>
+        </p>
         <p className="animate-fade-rise-delay mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           {t({
             ja: "x402では、データが返る前に決済が終わり、返金の仕組みもない。Seller Probeは、x402のsellerから毎週、公開された使い方どおりに実際に買い、何が返ってきたかを公開する。",
