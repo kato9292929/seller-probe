@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { curate } from "../curated/curate.js";
-import { BAZAAR_URL, CATALOG_URL, ENDPOINT_SITE, baseSelfTrade, fetchBazaar, fetchCatalog, fetchEndpointTables, fetchSellers } from "../curated/sources.js";
+import { BAZAAR_URL, CATALOG_URL, ENDPOINT_SITE, OFFICIAL_SITE, SERVICES_URL, baseSelfTrade, fetchBazaar, fetchCatalog, fetchEndpointTables, fetchOfficialFirstParty, fetchSellers } from "../curated/sources.js";
 
 const cache = process.env.CURATE_CACHE;
 async function cached<T>(name: string, f: () => Promise<T>): Promise<T> {
@@ -28,6 +28,9 @@ const bazaar = await cached("bazaar", fetchBazaar);
 console.log(`Bazaar: ${bazaar.length} resources`);
 const catalog = await cached("catalog", fetchCatalog);
 console.log(`x402 Endpoint catalog: ${catalog.length} endpoints`);
+// x402jp.com's seller list as it is today (1P only): always on the list.
+const official = await fetchOfficialFirstParty();
+console.log(`x402jp.com 1P sellers (${official.from}): ${official.sellers.map((s) => s.name).join(", ")}`);
 
 // Self-trade (buyer = payTo) on Base for every candidate operator's EVM payTo addresses.
 const hosts = [...new Set(operators.map((o) => o.host))];
@@ -60,8 +63,9 @@ for (const h of hosts) {
 }
 
 const out = curate({
-  operators, bazaar, sellers, catalog, selfTrade,
+  operators, bazaar, sellers, catalog, selfTrade, pinned: official.sellers,
   sources: {
+    official_1p: `${OFFICIAL_SITE} (x402 Endpoint section, 1P), hosts from ${SERVICES_URL}; read from the ${official.from}`,
     tables: `${ENDPOINT_SITE}/ (Most-called endpoints, Companies you already know, Other providers on their own domain)`,
     catalog: CATALOG_URL,
     bazaar: `${BAZAAR_URL}?type=http`,

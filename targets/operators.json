@@ -1,7 +1,67 @@
 {
- "generated_at": "2026-12-02T08:53:40.946Z",
+ "generated_at": "2026-12-04T04:12:11.535Z",
  "source": "https://raw.githubusercontent.com/kato9292929/endpoint/main/data/services.json",
  "operators": [
+  {
+   "operator": "host:x402.quicknode.com",
+   "slug": "quicknode",
+   "name": "QuickNode",
+   "party": "1P",
+   "via": [],
+   "domain": "quicknode.com",
+   "category": "other",
+   "official_slug": "quicknode",
+   "logo": "/logos/quicknode.ico",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x75ddd3c42eace13c59ea0cd1141b886a1c70d2a5",
+   "slug": "messari",
+   "name": "Messari",
+   "party": "1P",
+   "via": [],
+   "domain": "messari.io",
+   "category": "media",
+   "official_slug": "messari",
+   "logo": "/logos/messari.svg",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:hjhenjuryf3lwp5itnfst8ktn3oggtv3a8atjhln281k",
+   "slug": "vybe-network",
+   "name": "Vybe Network",
+   "party": "1P",
+   "via": [],
+   "domain": "vybenetwork.xyz",
+   "category": "data",
+   "official_slug": "vybe-network",
+   "logo": "/logos/vybe-network.ico",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:12ec2cjmfr1c9uwejzxcumhugec7wdrlgm1wbvvr5w9e",
+   "slug": "exa",
+   "name": "Exa",
+   "party": "1P",
+   "via": [],
+   "domain": "exa.ai",
+   "category": "search",
+   "official_slug": "exa",
+   "logo": "/logos/exa.png",
+   "logo_source": "official"
+  },
+  {
+   "operator": "payto:0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
+   "slug": "nansen",
+   "name": "Nansen",
+   "party": "1P",
+   "via": [],
+   "domain": "nansen.ai",
+   "category": "trading",
+   "official_slug": "nansen",
+   "logo": "/logos/nansen.png",
+   "logo_source": "official"
+  },
   {
    "operator": "payto:aqqnmfbwgzeoti85atvry8xypkrho7gamdx9zb3ceeka",
    "slug": "blockrun",
@@ -99,18 +159,6 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x75ddd3c42eace13c59ea0cd1141b886a1c70d2a5",
-   "slug": "messari",
-   "name": "Messari",
-   "party": "1P",
-   "via": [],
-   "domain": "messari.io",
-   "category": "media",
-   "official_slug": "messari",
-   "logo": "/logos/messari.svg",
-   "logo_source": "official"
-  },
-  {
    "operator": "payto:0x52e29e0d2aa49bfbfc548c0a9f2196f4aa51f3ea",
    "slug": "onesource",
    "name": "OneSource",
@@ -195,18 +243,6 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:hjhenjuryf3lwp5itnfst8ktn3oggtv3a8atjhln281k",
-   "slug": "vybe-network",
-   "name": "Vybe Network",
-   "party": "1P",
-   "via": [],
-   "domain": "vybenetwork.xyz",
-   "category": "data",
-   "official_slug": "vybe-network",
-   "logo": "/logos/vybe-network.ico",
-   "logo_source": "official"
-  },
-  {
    "operator": "payto:0xc751344ee09b5159160173f77d4a1169bcd386a1",
    "slug": "glim-sh",
    "name": "glim.sh",
@@ -267,18 +303,6 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:12ec2cjmfr1c9uwejzxcumhugec7wdrlgm1wbvvr5w9e",
-   "slug": "exa",
-   "name": "Exa",
-   "party": "1P",
-   "via": [],
-   "domain": "exa.ai",
-   "category": "search",
-   "official_slug": "exa",
-   "logo": "/logos/exa.png",
-   "logo_source": "official"
-  },
-  {
    "operator": "payto:0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
    "slug": "tbs-digital-com",
    "name": "tbs-digital.com",
@@ -288,18 +312,6 @@
    "category": "search",
    "official_slug": "tbs-digital-com",
    "logo": "/logos/tbs-digital-com.svg",
-   "logo_source": "official"
-  },
-  {
-   "operator": "payto:0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
-   "slug": "nansen",
-   "name": "Nansen",
-   "party": "1P",
-   "via": [],
-   "domain": "nansen.ai",
-   "category": "trading",
-   "official_slug": "nansen",
-   "logo": "/logos/nansen.png",
    "logo_source": "official"
   },
   {
@@ -315,7 +327,7 @@
    "logo_source": "official"
   },
   {
-   "operator": "payto:0x96368628b679a459fe69815bacca5cb0232ac397",
+   "operator": "host:api.agents-trust.com",
    "slug": "agents-trust",
    "name": "Agents Trust",
    "party": "1P",

@@ -2,10 +2,12 @@
 // so the same data gives the same list, and every endpoint left out keeps the reason it was.
 import { exclusionReason, loadExclusions } from "../exclusions.js";
 import { LIMITS, USDC } from "../config.js";
-import { type BazaarItem, type Operator, type Seller, hostOf } from "./sources.js";
+import { type BazaarItem, type OfficialFirstParty, type Operator, type Seller, hostOf } from "./sources.js";
 
 export const PER_OPERATOR = 3;
 export const MAX_ITEMS = 80;
+/** Endpoints taken from each seller x402jp.com lists as 1P (always on the list). */
+export const PINNED_PER_OPERATOR = 2;
 
 export type CatalogEndpoint = {
   id: string; url: string; name: string | null; description: string | null; category: string | null; networks: string[]; source: string[]; source_url: string | null;
@@ -65,6 +67,7 @@ export const REASONS = {
   template_url: "URL がテンプレート（{id} や /:param）",
   no_endpoint: "エンドポイントが見つからない",
   over_max: "80件を超えた（tx の少ない順に切った）",
+  pinned_excluded: "公式サイトの 1P だが除外リストに載っている",
   over_cap_alternative: "$0.05 超（同じ運営者の $0.05 以下を優先）",
   free_endpoint: "$0（無料。買うものがない）",
 } as const;
@@ -80,6 +83,7 @@ export const REASONS_EN: Record<ReasonCode, string> = {
   template_url: "Template URL ({id} or /:param)",
   no_endpoint: "No endpoint found",
   over_max: "Beyond 80 (cut, lowest tx first)",
+  pinned_excluded: "1P on x402jp.com, but on the exclusion list",
   over_cap_alternative: "Above $0.05 (the seller's endpoints at $0.05 or less come first)",
   free_endpoint: "$0 (free; nothing to buy)",
 };
@@ -94,6 +98,7 @@ export const REASONS_ZH: Record<ReasonCode, string> = {
   template_url: "URL 是模板（{id} 或 /:param）",
   no_endpoint: "找不到端点",
   over_max: "超过 80 个（按 tx 由少到多截去）",
+  pinned_excluded: "官网列为 1P，但在排除列表中",
   over_cap_alternative: "高于 $0.05（优先同一卖家 $0.05 以内的端点）",
   free_endpoint: "$0（免费，没有可购买的）",
 };
@@ -105,6 +110,7 @@ export function rulesFor(lang: "ja" | "en" | "zh"): string[] {
       "Sellers are the hosts named in x402 Endpoint's Most-called top 50, the 13 known companies and the 16 other providers on their own domain. Hosts that x402scan groups under one payTo count as one seller.",
       `Excluded: only 1 buyer / buyer address equals the payTo (checked on Base USDC transfers) / test, demo, example / reward campaign or resale only (by wording, or one payTo across ${RESALE_GROUP_HOSTS}+ hosts with ${RESALE_GROUP_BUYERS} or fewer buyers) / the exclusion list.`,
       `At most ${PER_OPERATOR} per seller. Candidates come from the Bazaar (with 30-day calls) and x402 Endpoint's full catalog (with prices, no per-endpoint counts).`,
+      `Sellers x402jp.com lists as 1P are always on the list, whatever their tx: up to ${PINNED_PER_OPERATOR} endpoints each, priced above $0 and at most $0.05, most called first (one endpoint, recorded as over the cap, when none is). Their places are taken first; the rest are filled as below.`,
       `Within a seller, endpoints priced above $0 and at most $0.05 come first, most called first (not cheapest first). A seller with none keeps a single endpoint (recorded as over the cap). Above ${MAX_ITEMS} in all, the ${MAX_ITEMS} from sellers with the most tx are kept.`,
     ];
   if (lang === "zh")
@@ -112,12 +118,14 @@ export function rulesFor(lang: "ja" | "en" | "zh"): string[] {
       "卖家为 x402 Endpoint 的 Most-called 前 50、自有域名的 13 家知名公司及其他 16 家提供商中列出的主机。x402scan 归入同一 payTo 的主机算作一个卖家。",
       `排除：买家只有 1 个／买家地址等于 payTo（通过 Base 的 USDC 转账确认）／test、demo、example／仅为奖励活动或转售（依据说明用语，或一个 payTo 跨 ${RESALE_GROUP_HOSTS} 个以上主机且买家不超过 ${RESALE_GROUP_BUYERS} 个）／排除列表。`,
       `每个卖家最多 ${PER_OPERATOR} 个。候选来自 Bazaar（有 30 天调用次数）和 x402 Endpoint 的完整目录（有价格，无端点级次数）。`,
+      `官网 x402jp.com 列为 1P 的卖家，无论 tx 多少都必定纳入：每家最多 ${PINNED_PER_OPERATOR} 个，价格高于 $0 且不超过 $0.05，按调用次数由多到少（没有这类端点时保留 1 个，记为超出价格上限）。先为它们保留名额，其余名额按下述规则填充。`,
       `同一卖家内，优先价格高于 $0 且不超过 $0.05 的端点，按调用次数由多到少（不按价格由低到高）。没有这类端点的卖家只保留 1 个（记为超出价格上限）。总数超过 ${MAX_ITEMS} 个时，保留 tx 最多的卖家的 ${MAX_ITEMS} 个。`,
     ];
   return [
     "運営者 = x402 Endpoint の Most-called 上位50・自社ドメインの13社・その他16社に載ったホスト。x402scan が同じ payTo でまとめるホストは1運営者。",
     `除外: buyer が 1／買い手 = payTo（Base の USDC 送金で確認）／test・demo・example／報酬キャンペーン・転売のみ（説明の語、または1つの payTo が${RESALE_GROUP_HOSTS}ホスト以上にまたがり buyer が${RESALE_GROUP_BUYERS}以下）／除外リスト。`,
     `1運営者あたり最大${PER_OPERATOR}件。候補は Bazaar（30日の呼び出し数あり）と x402 Endpoint の全カタログ（価格あり、エンドポイント単位の件数なし）。`,
+    `公式サイト x402jp.com に 1P として載っている事業者は、x402 の取引件数に関係なく必ず入れる。1事業者あたり $0.05 以下（0 より大きい）のエンドポイントを呼び出し数の多い順に最大${PINNED_PER_OPERATOR}本（無ければ1本だけ、価格超過として記録）。この分の枠を先に確保し、残りの枠を以下のとおり埋める。`,
     `1運営者あたりは $0.05 以下（0 より大きい）の価格のエンドポイントを先に、呼び出し数の多い順に選ぶ（安い順は優先しない）。$0.05 以下が無い運営者は1件だけ（価格超過として記録）。全体で${MAX_ITEMS}件を超えたら、運営者の tx 数の多い順に${MAX_ITEMS}件。`,
   ];
 }
@@ -153,6 +161,8 @@ export type CurateInput = {
   exclusions?: ReturnType<typeof loadExclusions>;
   now?: Date;
   sources?: Record<string, string>;
+  /** Sellers x402jp.com lists as 1P: always on the list, whatever their tx (up to PINNED_PER_OPERATOR endpoints each). */
+  pinned?: OfficialFirstParty[];
 };
 
 export function curate(inp: CurateInput): CuratedFile {
@@ -199,7 +209,11 @@ export function curate(inp: CurateInput): CuratedFile {
   // Operator-level exclusions.
   const seenKey = new Map<string, string>();
   const keptOps: Op[] = [];
+  const pinned = inp.pinned ?? [];
+  const pinnedHosts = new Set(pinned.flatMap((p) => p.hosts));
   for (const o of ops) {
+    // A seller x402jp.com lists as 1P is chosen apart (below), whatever its tx or buyers.
+    if (pinnedHosts.has(o.host)) continue;
     const text = [o.name, ...(o.seller?.titles ?? []), ...(o.seller?.descriptions ?? [])].join(" \n ");
     const listedEx = exclusionReason({ host: o.host, url: `https://${o.host}/` }, ex);
     const st = inp.selfTrade.get(o.host);
@@ -236,7 +250,64 @@ export function curate(inp: CurateInput): CuratedFile {
   const tierOf = (p: number | null, url = "") => (p === null ? (new URL(url || "https://x/").pathname === "/" ? 2 : 1) : p > 0 && p <= LIMITS.catalogMaxPriceUsd ? 0 : 3);
   // http:// and https:// spellings of one endpoint are one endpoint (https kept).
   const canon = (u: string) => u.replace(/^http:\/\//i, "https://").replace(/\/$/, "");
+
+  // x402jp.com's 1P sellers come first and always: up to PINNED_PER_OPERATOR endpoints each, priced
+  // above $0 and at most the per-call cap, most called first. A seller with none at or under the cap
+  // keeps its most called endpoint, recorded as over the cap (A2) when bought.
+  const pinnedItems: CuratedItem[] = [];
+  const pinnedKeys = new Set<string>();
+  for (const p of pinned) {
+    const host = p.hosts[0];
+    if (!host) continue;
+    const listedEx = p.hosts.map((h) => exclusionReason({ host: h, url: `https://${h}/` }, ex)).find(Boolean);
+    if (listedEx) {
+      drop({ scope: "operator", host, operator: p.name, reason: "pinned_excluded", detail: listedEx });
+      continue;
+    }
+    const seller = p.hosts.map((h) => inp.sellers.get(h)).find(Boolean);
+    const listedOp = ops.find((o) => p.hosts.includes(o.host));
+    const key = seller && seller.recipients.length ? `payto:${[...seller.recipients].sort()[0]}` : `host:${host}`;
+    pinnedKeys.add(key);
+    const byUrl = new Map<string, { url: string; host: string; b: BazaarItem | null; c: CatalogEndpoint | null }>();
+    for (const h of p.hosts) {
+      for (const b of bazaarBy.get(h) ?? []) byUrl.set(canon(b.resource), { url: b.resource, host: h, b, c: catalogByUrl.get(b.resource) ?? null });
+      for (const c of catalogBy.get(h) ?? []) if (!byUrl.has(canon(c.url))) byUrl.set(canon(c.url), { url: canon(c.url), host: h, b: null, c });
+    }
+    const pool = [...byUrl.values()]
+      .filter((x) => !TEMPLATE_RE.test(x.url) && !exclusionReason({ host: x.host, url: x.url }, ex))
+      .map((x) => ({ ...x, price: priceOf(x.b, x.c) }))
+      .filter((x) => x.price !== 0)
+      .sort((x, y) => tierOf(x.price, x.url) - tierOf(y.price, y.url) || (y.b?.calls30d ?? -1) - (x.b?.calls30d ?? -1) || x.url.localeCompare(y.url));
+    if (!pool.length) {
+      drop({ scope: "operator", host, operator: p.name, reason: "no_endpoint", detail: "1P on x402jp.com; no priced resource in the Bazaar or the x402 Endpoint catalog" });
+      continue;
+    }
+    const buyable = pool.filter((x) => tierOf(x.price, x.url) < 3);
+    const take = buyable.length ? buyable.slice(0, PINNED_PER_OPERATOR) : pool.slice(0, 1);
+    for (const { url, host: h, b, c, price } of take) {
+      const acc = b ? usdcAccept(b) : null;
+      pinnedItems.push({
+        id: c?.id ?? `u_${fnv(url)}`, operator: key, operator_name: p.name, host: h, url,
+        name: c?.name ?? b?.serviceName ?? null, description: b?.description ?? c?.description ?? null, category: c?.category ?? listedOp?.category ?? null,
+        price_usd: price, network: acc?.network ?? null, pay_to: acc?.payTo ?? null,
+        reasons: {
+          listed_in: ["x402jp_1p", ...(listedOp?.listed ?? [])],
+          operator_tx: listedOp?.tx ?? seller?.tx_count ?? null,
+          operator_buyers: listedOp?.buyers ?? seller?.unique_buyers ?? null,
+          operator_stats_source: listedOp?.statsSource ?? (seller ? "x402scan sellers, 7 days" : "none"),
+          endpoint_calls_30d: b?.calls30d ?? null, endpoint_payers_30d: b?.payers30d ?? null,
+          endpoint_stats_source: b ? "CDP Bazaar quality (30 days)" : "none: not in the Bazaar",
+        },
+        bazaar: b ? { input: b.input, inputSchema: b.inputSchema, output: b.output, outputSchema: b.outputSchema } : null,
+        x402_endpoint_id: c?.id ?? null,
+      });
+    }
+    if (pool.length > take.length)
+      drop({ scope: "endpoint", host, operator: p.name, reason: "per_operator_cap", detail: `${pool.length - take.length} more endpoint(s) not taken (1P on x402jp.com: up to ${PINNED_PER_OPERATOR} within $${LIMITS.catalogMaxPriceUsd}, most called first)` });
+  }
+
   for (const o of keptOps) {
+    if (pinnedKeys.has(o.key)) continue; // the same seller, already taken as 1P
     const byUrl = new Map<string, { url: string; b: BazaarItem | null; c: CatalogEndpoint | null }>();
     for (const b of bazaarBy.get(o.host) ?? []) byUrl.set(canon(b.resource), { url: b.resource, b, c: catalogByUrl.get(b.resource) ?? null });
     for (const c of catalogBy.get(o.host) ?? []) if (!byUrl.has(canon(c.url))) byUrl.set(canon(c.url), { url: canon(c.url), b: null, c });
@@ -289,8 +360,10 @@ export function curate(inp: CurateInput): CuratedFile {
   // Above 80: keep the operators with the most x402 Endpoint tx (then the endpoint's calls).
   const weight = (i: CuratedItem) => i.reasons.operator_tx ?? -1;
   items.sort((a, b) => weight(b) - weight(a) || (b.reasons.endpoint_calls_30d ?? -1) - (a.reasons.endpoint_calls_30d ?? -1) || a.url.localeCompare(b.url));
-  for (const i of items.slice(MAX_ITEMS)) drop({ scope: "endpoint", host: i.host, url: i.url, operator: i.operator_name, reason: "over_max", detail: `weight ${weight(i)}` });
-  items = items.slice(0, MAX_ITEMS);
+  // The 1P sellers' places are taken first; the rest are filled as before, by tx.
+  const room = Math.max(0, MAX_ITEMS - pinnedItems.length);
+  for (const i of items.slice(room)) drop({ scope: "endpoint", host: i.host, url: i.url, operator: i.operator_name, reason: "over_max", detail: `weight ${weight(i)}` });
+  items = [...pinnedItems, ...items.slice(0, room)];
 
   const excluded_counts: Record<string, number> = {};
   for (const e of excluded) excluded_counts[e.reason] = (excluded_counts[e.reason] ?? 0) + 1;

@@ -211,3 +211,37 @@ test("curate: endpoints the Probe can buy come first; an operator with none keep
   assert.deepEqual(out.items.filter((i) => i.host === "dear.io").map((i) => i.url), ["https://dear.io/x"], "one endpoint, the most called");
   assert.ok(out.excluded.some((e) => e.host === "mix.io" && e.reason === "per_operator_cap"));
 });
+
+test("curate: x402jp.com's 1P sellers are always in, up to 2 each within the cap, and their places come first", async () => {
+  const { officialFirstParty } = await import("../src/curated/sources.js");
+  const services = [
+    { slug: "quick", name: "Quick", party: "1P", hosts: ["x.quick.io"] },
+    { slug: "gw", name: "Gateway", party: "3P", hosts: ["gw.io"] },
+    { slug: "dear", name: "Dear", party: "1P", hosts: ["dear.io"] },
+    { slug: "late", name: "Late", party: "1P", hosts: ["late.io"] },
+  ];
+  // the page's 1P cards, matched by name; 3P cards are left out
+  const html = '<span class="truncate">Quick</span><span class="rounded border px-1 font-mono text-[10px] x">1P</span>'
+    + '<span class="truncate">Gateway</span><span class="rounded border px-1 font-mono text-[10px] x">3P</span>'
+    + '<span class="truncate">Dear</span><span class="rounded border px-1 font-mono text-[10px] x">1P</span>';
+  const site = officialFirstParty(html, services);
+  assert.equal(site.from, "page");
+  assert.deepEqual(site.sellers.map((s) => s.name), ["Quick", "Dear"], "only what the page lists as 1P");
+  assert.deepEqual(officialFirstParty(null, services).sellers.map((s) => s.name), ["Quick", "Dear", "Late"], "no page: services.json order, 1P only");
+
+  const pricey = (url: string, amount: string, calls: number) => bz(url, { calls30d: calls, accepts: [{ scheme: "exact", network: "eip155:8453", amount, asset: USDC.base, payTo: "0xaaaa000000000000000000000000000000000001" }] });
+  // 80 endpoints from busy sellers already fill the list by tx; the 1P sellers have no tx at all
+  const busy = Array.from({ length: 27 }, (_, i) => op(`busy${i}.io`, { tx_count: 10_000 - i }));
+  const out = curateWith(busy, [
+    ...busy.flatMap((o) => [1, 2, 3].map((k) => bz(`https://${o.host}/e${k}`))),
+    pricey("https://x.quick.io/a", "40000", 10), pricey("https://x.quick.io/b", "20000", 900), pricey("https://x.quick.io/c", "1000", 5),
+    pricey("https://dear.io/x", "150000", 50),
+  ], { pinned: site.sellers });
+  assert.equal(out.items.length, MAX_ITEMS);
+  assert.deepEqual(out.items.slice(0, 3).map((i) => [i.url, i.price_usd]), [["https://x.quick.io/b", 0.02], ["https://x.quick.io/a", 0.04], ["https://dear.io/x", 0.15]],
+    "1P first: up to 2 within $0.05 by calls; with none within the cap, one endpoint (bought as A2)");
+  assert.ok(out.items[0].reasons.listed_in.includes("x402jp_1p"));
+  const cut = out.excluded.filter((e) => e.reason === "over_max");
+  assert.equal(cut.length, 27 * 3 - (MAX_ITEMS - 3), "the busy sellers' lowest-tx endpoints are pushed out");
+  assert.ok(cut.every((e) => /busy2[3-6]\.io/.test(e.host)), "the lowest-tx sellers go first");
+});

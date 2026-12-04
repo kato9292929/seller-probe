@@ -208,3 +208,46 @@ export async function baseSelfTrade(payTo: string, days = 7, url = BASE_LOGS_RPC
   }
   return null;
 }
+
+// ---------------------------------------------------------------- x402jp.com's seller list (1P)
+
+/** The same data x402jp.com's "x402 Endpoint" section is built from (name, 1P/3P, hosts). */
+export const OFFICIAL_SITE = "https://x402jp.com/";
+export const SERVICES_URL = "https://raw.githubusercontent.com/kato9292929/endpoint/main/data/services.json";
+/** x402jp.com shows the first entries of services.json, in order (10 as of 2026-12-04). Used only when the page cannot be read. */
+export const SITE_SHOWS_FIRST = 10;
+
+export type OfficialFirstParty = { name: string; slug: string; hosts: string[] };
+type Service = { slug: string; name: string; party: string; hosts?: string[] };
+
+const decodeHtml = (s: string) => s.replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
+/**
+ * The sellers x402jp.com lists as 1P: the cards on the page marked 1P, matched by name to
+ * services.json for their hosts. Without a readable page, the first SITE_SHOWS_FIRST entries of
+ * services.json (the page shows them in that order) that are 1P. Pure.
+ */
+export function officialFirstParty(html: string | null, services: Service[]): { sellers: OfficialFirstParty[]; from: "page" | "services.json order" } {
+  const byName = new Map(services.filter((s) => s.party === "1P").map((s) => [s.name, s]));
+  const pick = (s: Service): OfficialFirstParty => ({ name: s.name, slug: s.slug, hosts: (s.hosts ?? []).map((h) => h.toLowerCase()) });
+  if (html) {
+    const names = [...html.matchAll(/<span class="truncate">([^<]+)<\/span><span class="[^"]*font-mono[^"]*">1P<\/span>/g)].map((m) => decodeHtml(m[1]));
+    const found = names.map((n) => byName.get(n)).filter((s): s is Service => !!s);
+    if (found.length) return { sellers: found.map(pick), from: "page" };
+  }
+  return { sellers: services.slice(0, SITE_SHOWS_FIRST).filter((s) => s.party === "1P").map(pick), from: "services.json order" };
+}
+
+export async function fetchOfficialFirstParty(): Promise<{ sellers: OfficialFirstParty[]; from: string }> {
+  const sr = await fetch(SERVICES_URL, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(60_000) });
+  if (!sr.ok) throw new Error(`services.json: HTTP ${sr.status}`);
+  const services: Service[] = ((await sr.json()) as any).services ?? [];
+  let html: string | null = null;
+  try {
+    const r = await fetch(OFFICIAL_SITE, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
+    if (r.ok) html = await r.text();
+  } catch {
+    html = null;
+  }
+  return officialFirstParty(html, services);
+}
