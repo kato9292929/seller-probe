@@ -95,7 +95,7 @@ export async function verifyBaseTx(hash: string): Promise<TxCheck> {
 
 /** The public form of a successful wallet payment: who settled, the tx, its v2 verdict; never the payer's address. */
 export type PublicWalletRecord = {
-  seller: string | null; network: "solana" | "base" | "lightning"; wallet: string; wallet_account: "eoa" | null; facilitator: string | null;
+  seller: string | null; network: "solana" | "base"; wallet: string; wallet_account: "eoa" | null; facilitator: string | null;
   amount_usd: number | null; tx: string; attempted_at: string | null; verified_onchain: { finalized: true; checked_at: string };
   verdict: Verdict; criteria_version: string;
 };
@@ -107,12 +107,12 @@ export type PublicWalletRecord = {
 export function publicRecords(rows: IngestRow[], map: Record<string, string>, named: string[], checkedAt: string): PublicWalletRecord[] {
   const out: PublicWalletRecord[] = [];
   for (const r of rows) {
-    if (r.source !== "agentpay" || !r.tx || !r.network || !r.wallet) continue;
+    if (r.source !== "agentpay" || !r.tx || !r.wallet || (r.network !== "base" && r.network !== "solana")) continue;
     const v = classify(r);
     if (v.verdict !== "C3" && v.verdict !== "C4") continue;
     out.push({
       seller: r.seller ?? null, network: r.network, wallet: r.wallet, wallet_account: r.network === "base" && r.wallet_account === "eoa" ? "eoa" : null,
-      facilitator: r.network === "lightning" ? null : settledBy({ network: r.network, fee_payer: r.fee_payer ?? null, settle_sender: r.settle_sender ?? null }, map, named),
+      facilitator: settledBy({ network: r.network, fee_payer: r.fee_payer ?? null, settle_sender: r.settle_sender ?? null }, map, named),
       amount_usd: r.amount_usd ?? null, tx: r.tx, attempted_at: r.attempted_at,
       verified_onchain: { finalized: true, checked_at: checkedAt }, verdict: v.verdict, criteria_version: v.criteria_version,
     });

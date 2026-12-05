@@ -35,7 +35,8 @@ jobs:
       # run with dry_run ticked is always a dry run.
       # Successful wallet payments: each tx checked final on chain (RPC reads only; no payment).
       - name: Wallet payments
-        run: npm run wallet
+        # The owner's payments to x402 sellers, picked up from the chain by address (reads only), then judged.
+        run: npm run wallet:scan && npm run wallet
         env:
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
@@ -58,7 +59,7 @@ jobs:
         run: |
           git config user.name "seller-probe[bot]"
           git config user.email "seller-probe@users.noreply.github.com"
-          git add log targets
+          git add log targets records
           git diff --cached --quiet && exit 0
           git commit -m "paid probe $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done

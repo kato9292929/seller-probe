@@ -1,257 +1,172 @@
 {
-"_note": "Published output shapes of every endpoint ever curated (the Bazaar output in targets/curated.json at each curation, read from git history). Top level only: the required fields, their published types, and the output type. Used by criteria v2 (echo rule on old rows) and by AgentPay402 to check wallet payments (by_url, read from a pinned commit).",
-"version": {
-"date": "2026-12-05",
-"depth": 1,
-"source": "targets/curated.json (git history)",
-"curations": 5
-},
+"_note": "Output shapes (top-level required fields) of every endpoint ever curated, from the Bazaar output in targets/curated.json at each curation (git history). Used only to tell which inputs a published schema requires back in the output (criteria v2 echo rule) when re-reading old rows.",
 "shapes": {
 "u_312c5edc": {
-"url": "https://blockrun.ai/api/v1/chat/completions",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_b4106cc2": {
-"url": "https://stableenrich.dev/api/exa/search",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_310c94ea": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_smartmoney",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "08879bfc9fc4f4ee": {
-"url": "https://sol.blockrun.ai/",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_b289feb1": {
-"url": "https://agent.pocket.network/v1/meadow",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_b50c0e0b": {
-"url": "https://api.agents-trust.com/recommend",
 "type": "json",
 "required": [
 "picks"
 ],
-"required_types": {
-"picks": "array"
-},
 "curated_on": "2026-11-08"
 },
 "u_9754760e": {
-"url": "https://keyring-agent.blockchhub.link/api/send-native",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_ea244dde": {
-"url": "https://keyring-agent.blockchhub.link/api/send-token",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_ab4b5594": {
-"url": "https://win.oneshotagent.com/v1/tools/web-read",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_1df18861": {
-"url": "https://api.exa.ai/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_981ebd10": {
-"url": "https://stableenrich.dev/api/exa/contents",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_5dd8ea56": {
-"url": "https://agent.pocket.network/v1/prompt-injection-detect",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_5b7f1f21": {
-"url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_16dfb8b9": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_kol",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "f283020160f0386a": {
-"url": "https://www.api-xpay.com/x402/ping",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "537fadaae3617cc5": {
-"url": "https://www.api-xpay.com/x402/payment",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_d3b66246": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_whale",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "1e6656bde358fcf2": {
-"url": "https://www.api-xpay.com/x402/quote",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_bae28c13": {
-"url": "https://x402.twit.sh/tweets/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_3f6e0eba": {
-"url": "https://glim.sh/api/v1/twitter/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_ab933edd": {
-"url": "https://blockrun.ai/api/v1/exa/answer",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_fc04a8bb": {
-"url": "https://stableenrich.dev/api/firecrawl/search",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_59797bb3": {
-"url": "https://blockrun.ai/api/v1/exa/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_035a6e85": {
-"url": "https://win.oneshotagent.com/v1/tools/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_1388ef0d": {
-"url": "https://x402.ottoai.services/tweet-search",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_696c345a": {
-"url": "https://x402engine.app/api/tts/elevenlabs",
 "type": "json",
 "required": [
 "audio",
 "format"
 ],
-"required_types": {
-"audio": "string",
-"format": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_85704ac6": {
-"url": "https://win.oneshotagent.com/v1/tools/find/person",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_20ac3d7b": {
-"url": "https://api.exa.ai/contents",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_8fd4a788": {
-"url": "https://x402.twit.sh/tweets/user",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "52b297e66f127c22": {
-"url": "https://agent402.tools/api/onchain-sql",
 "type": "json",
 "required": [
 "rows",
@@ -262,32 +177,17 @@
 "complete",
 "truncated"
 ],
-"required_types": {
-"rows": "array",
-"rowCount": "number",
-"maxRows": "number",
-"returned": "number",
-"matched": "number",
-"complete": "boolean",
-"truncated": "boolean"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-11-08"
 },
 "u_f9d93118": {
-"url": "https://api.nansen.ai/api/v1/profiler/address/current-balance",
 "type": "json",
 "required": [
 "pagination",
 "data"
 ],
-"required_types": {
-"pagination": "object",
-"data": "array"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "e795d0b7a40f83e7": {
-"url": "https://agent402.tools/api/perp-funding",
 "type": "json",
 "required": [
 "source",
@@ -298,512 +198,341 @@
 "stats",
 "fetchedAt"
 ],
-"required_types": {
-"source": "string",
-"coin": "string",
-"markPx": "number",
-"current": "object",
-"history": "array",
-"stats": "object",
-"fetchedAt": "string"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_69ffae96": {
-"url": "https://x402.twit.sh/tweets/by/id",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_e42445f0": {
-"url": "https://x402.ottoai.services/crypto-news",
 "type": "json",
 "required": [
 "status",
 "data",
 "meta"
 ],
-"required_types": {
-"status": "string",
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "243c63cc1ad4c4cb": {
-"url": "https://agent402.tools/v1/metered/chat/completions",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "u_b9a43b48": {
-"url": "https://api.onesource.io/api/chain/erc20-balance",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_bc28528d": {
-"url": "https://glim.sh/api/v1/twitter/tweets/search",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "array",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_40e4b95b": {
-"url": "https://glim.sh/api/v1/web/fetch",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_3a051edc": {
-"url": "https://api.onesource.io/api/chain/block-number",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_b4a193fe": {
-"url": "https://api.onesource.io/api/chain/live-balance",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_244db935": {
-"url": "https://api.nansen.ai/api/v1/tgm/who-bought-sold",
 "type": "json",
 "required": [
 "data",
 "pagination"
 ],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
 "curated_on": "2026-12-01"
 },
 "u_13bd7de7": {
-"url": "https://api.nansen.ai/api/v1/smart-money/dex-trades",
 "type": "json",
 "required": [
 "data",
 "pagination"
 ],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_fe19b862": {
-"url": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_ed6700a9": {
-"url": "https://x402.openwebninja.com/google-ai-mode/ai-mode",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_9461e5a5": {
-"url": "https://www.x402scan.com/api/x402/facilitators/stats",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "515a5e8e9bde8621": {
-"url": "https://api.venice.ai/api/v1",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "691bbe39ccea26f0": {
-"url": "https://x402-api.vybenetwork.xyz/",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "u_8f805897": {
-"url": "https://keyring-agent.blockchhub.link/api/send-nft",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_8aeb78b8": {
-"url": "https://api.arkm.com/x402/intelligence/address",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_68b046bb": {
-"url": "https://agi.apify.com/protocols/x402/prepaid-tokens",
 "type": "json",
 "required": [
 "token",
 "remainingBalanceUsd",
 "expiresAt"
 ],
-"required_types": {
-"token": "string",
-"remainingBalanceUsd": "number",
-"expiresAt": "string"
-},
 "curated_on": "2026-11-08"
 },
 "u_8c333aa3": {
-"url": "https://www.x402scan.com/api/x402/merchants",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_e5acae4d": {
-"url": "https://vibesprings.net/api/price/btc-usd",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_eea34660": {
-"url": "https://api.x402node.dev/chain/honeypot",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_ce47b5ee": {
-"url": "https://api.x402node.dev/finance/central-rates",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_fb3cf4a8": {
-"url": "https://api.x402node.dev/forex/convert/cny/usd/cny-usd",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_f29a1c06": {
-"url": "https://x402engine.app/api/crypto/price",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_dccda717": {
-"url": "https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools",
 "type": "json",
 "required": [
 "data"
 ],
-"required_types": {
-"data": "array"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_56418c90": {
-"url": "https://x402.ottoai.services/meta-intelligence",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_b52220de": {
-"url": "https://mcp.blocksize.info/v1/bidask/BTC-USD",
 "type": "json",
 "required": [
 "status",
 "data",
 "meta"
 ],
-"required_types": {
-"status": "string",
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-08"
 },
 "u_4d7f3c15": {
-"url": "https://x402engine.app/api/travel/flights",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "111a85223b9e840a": {
-"url": "https://agent-kiosk.vercel.app/v1/defi-swap-quote",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "ef951e02853dea53": {
-"url": "https://agent-kiosk.vercel.app/v1/macro-radar",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "50c294706aa74391": {
-"url": "https://agent-kiosk.vercel.app/v1/tx-simulate",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_a208e7cc": {
-"url": "https://x402.openwebninja.com/realtime-product-search/v2/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_455e9045": {
-"url": "https://www.x402scan.com/api/x402/facilitators",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_336d2687": {
-"url": "https://x402.openwebninja.com/realtime-zillow-data/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_3bf0cd80": {
-"url": "https://agent.massive.com/v3/reference/tickers",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_665a4be9": {
-"url": "https://vibesprings.net/api/price/eth-usd",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_ea1fce76": {
-"url": "https://travel.brij.fi/air/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_1ec619f7": {
-"url": "https://agent.massive.com/v2/reference/news",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_a56f2fba": {
-"url": "https://medien.halowerk.com/v1/stt",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "60baf33c6897539a": {
-"url": "https://money-reactor.makar52nn2016.workers.dev/api/block-number",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "24dc7817e6b1f05f": {
-"url": "https://ask.singitai.app/v1/chat/completions",
 "type": "json",
 "required": [
 "choices",
 "billing"
 ],
-"required_types": {
-"choices": "array",
-"billing": "object"
-},
 "curated_on": "2026-11-09"
 },
 "66cea93a763704a8": {
-"url": "https://money-reactor.makar52nn2016.workers.dev/api/crypto-price",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "ceaca5e5a5796675": {
-"url": "https://money-reactor.makar52nn2016.workers.dev/api/time",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_d8473cf4": {
-"url": "https://vibesprings.net/api/price/base-gas",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_6fad4969": {
-"url": "https://crypto.apitoll.cloud/v1/crypto/sentiment",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_55cb33b3": {
-"url": "https://crypto.apitoll.cloud/v1/crypto/global",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_42cd0868": {
-"url": "https://api.messari.io/metrics/v2/assets/roi",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "u_9e340dbe": {
-"url": "https://crypto.apitoll.cloud/v1/crypto/perps",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-08"
 },
 "d8ef840924738136": {
-"url": "https://sol.blockrun.ai/api/v1/chat/completions",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "d1a9d0b34a2f1783": {
-"url": "https://sol.blockrun.ai/api/v1/phone/lookup",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "175ffc1faf56814e": {
-"url": "https://sol.blockrun.ai/api/v1/phone/numbers/list",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "08f46a64fb0dc0bb": {
-"url": "https://claw402.ai/api/v1/ai/deepseek/models",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "ee0849497eb49caf": {
-"url": "https://claw402.ai/api/v1/ai/openai/chat/6-luna",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "b991061d53f7b1b5": {
-"url": "https://claw402.ai/api/v1/ai/openai/embeddings",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "2e1a28a1ba306029": {
-"url": "https://agent.pocket.network/v1/prompt-injection-detect",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
 "curated_on": "2026-11-09"
 },
 "56c6cdde7c5187ad": {
-"url": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "9d25f270cdc8a442": {
-"url": "https://agent402.tools/api/hash",
 "type": "json",
 "required": [
 "algo",
 "hex",
 "base64"
 ],
-"required_types": {
-"algo": "string",
-"hex": "string",
-"base64": "string"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "20d5b001ed31fdbe": {
-"url": "https://medien.halowerk.com/v1/oss-opencv-calibrated-lens-undistort",
 "type": "json",
 "required": [
 "operation",
@@ -811,22 +540,14 @@
 "upstream",
 "runtime_ms"
 ],
-"required_types": {
-"result": "object",
-"upstream": "object",
-"runtime_ms": "number"
-},
 "curated_on": "2026-11-09"
 },
 "c02578114d3272ba": {
-"url": "https://medien.halowerk.com/v1/oss-opencv-dense-frame-optical-flow",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "e0d4ad4b96143fd7": {
-"url": "https://medien.halowerk.com/v1/oss-opencv-landmark-camera-pose",
 "type": "json",
 "required": [
 "operation",
@@ -834,455 +555,313 @@
 "upstream",
 "runtime_ms"
 ],
-"required_types": {
-"result": "object",
-"upstream": "object",
-"runtime_ms": "number"
-},
 "curated_on": "2026-11-09"
 },
 "f90dce9ed4a4b174": {
-"url": "https://blockrun.ai/api/v1/chat/completions",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-11-09"
 },
 "32daee79112c0f4a": {
-"url": "https://blockrun.ai/api/v1/exa/contents",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "c5de5e719973be53": {
-"url": "https://blockrun.ai/api/v1/pm/markets/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "41f4c0f0c03a6ca1": {
-"url": "https://win.oneshotagent.com/v1/tools/web-read",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "16ef8d096fad141a": {
-"url": "https://win.oneshotagent.com/v1/tools/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "f0f6c7887e2096ec": {
-"url": "https://win.oneshotagent.com/v1/tools/find/person",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "5e78c72ef84a727b": {
-"url": "https://api.onesource.io/api/chain/erc20-balance",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "2fb259826ce02610": {
-"url": "https://api.onesource.io/api/chain/block-number",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "fc5b81a0f9b105b8": {
-"url": "https://api.onesource.io/api/chain/live-balance",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "58ff96f9c6996dc4": {
-"url": "https://api.botpay.network/llmtoken/status",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "8b997a95f4d05b05": {
-"url": "https://api.botpay.network/pay",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "5fd985c1543ebecb": {
-"url": "https://x402.sniperx.fun/api/v1/token/holders_amount",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "813201224555dbc7": {
-"url": "https://x402.sniperx.fun/api/v1/token/price",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "b1b6ad6cac2c0232": {
-"url": "https://keyring-agent.blockchhub.link/api/send-native",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-09"
 },
 "68a3bc52f80b8146": {
-"url": "https://stableenrich.dev/api/exa/search",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "ebe3df2a189010ed": {
-"url": "https://stableenrich.dev/api/exa/contents",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "358b9fe8d3c7a7c3": {
-"url": "https://stableenrich.dev/api/exa/answer",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "863ef7d05fa5be0f": {
-"url": "https://x402.dtelecom.org/v1/account",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "9cea3856574f132f": {
-"url": "https://x402.dtelecom.org/v1/account/sessions",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "98957f0daf0b6b05": {
-"url": "https://x402.dtelecom.org/v1/account/transactions",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "9cd9b18e35dcecc7": {
-"url": "https://api.messari.io/metrics/v2/assets/roi",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "3c3998c2c8231a34": {
-"url": "https://glim.sh/api/v1/twitter/search",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "a0108d4b0054a3d5": {
-"url": "https://glim.sh/api/v1/twitter/tweets/search",
 "type": "json",
 "required": [
 "data",
 "meta"
 ],
-"required_types": {
-"data": "array",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "088f101fa2068213": {
-"url": "https://glim.sh/api/v1/web/fetch",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "8b5918356e6645e8": {
-"url": "https://x402.twit.sh/tweets/search",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "df6d2b92b7ccf38f": {
-"url": "https://x402.twit.sh/tweets/user",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "e19ebe5ca201a630": {
-"url": "https://x402.twit.sh/tweets/by/id",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "22e2bc06f63d2169": {
-"url": "https://x402.openwebninja.com/google-ai-mode/ai-mode",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "41f2811253dbbf23": {
-"url": "https://x402.openwebninja.com/realtime-product-search/v2/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "33326d95b4956ada": {
-"url": "https://x402.openwebninja.com/realtime-zillow-data/search",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "d44dc5a224122384": {
-"url": "https://api.agents-trust.com/recommend",
 "type": "json",
 "required": [
 "picks"
 ],
-"required_types": {
-"picks": "array"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "e9ec85263bebc41f": {
-"url": "https://api.agents-trust.com/inspect",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "51205f1734e28fd0": {
-"url": "https://ask.singitai.app/v1/exa/contents",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "b038296fa27c2611": {
-"url": "https://ask.singitai.app/v1/audio/speech",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "2c076cb72f4844ec": {
-"url": "https://api.blockscout.com/services/metadata/api/v1/addresses:submit",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "f8675df1ed70f12c": {
-"url": "https://api.blockscout.com/services/multichain/api/v1/search:quick",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "7468a5c516da823d": {
-"url": "https://losbeto-production-dd7c.up.railway.app/agent-market",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "d966d592eb048985": {
-"url": "https://losbeto-production-dd7c.up.railway.app/agent-reputation",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "4cb0af459f7620e1": {
-"url": "https://losbeto-production-dd7c.up.railway.app/ai-news",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "u_6086588c": {
-"url": "https://api.nansen.ai/api/v1/tgm/flow-intelligence",
 "type": "json",
 "required": [
 "data"
 ],
-"required_types": {
-"data": "array"
-},
 "curated_on": "2026-11-09"
 },
 "b139b9bf8f07e4f6": {
-"url": "https://api.exa.ai/search",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "32594a363e9d0680": {
-"url": "https://api.exa.ai/contents",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "798d6748a1446939": {
-"url": "https://api.exa.ai/agent/runs",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
+"curated_on": "2026-12-01"
 },
 "f8993a24ee70988e": {
-"url": "https://x402.ottoai.services/tweet-search",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-11-09"
 },
 "431b7e606b276d3a": {
-"url": "https://x402.ottoai.services/crypto-news",
 "type": "json",
 "required": [
 "status",
 "data",
 "meta"
 ],
-"required_types": {
-"status": "string",
-"data": "object",
-"meta": "object"
-},
 "curated_on": "2026-11-09"
 },
 "31a976d0b0f4eebb": {
-"url": "https://x402.ottoai.services/meta-intelligence",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "ebaa5e5f4ac1e67b": {
-"url": "https://x402engine.app/api/crypto/price",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "1e677dd312f21adf": {
-"url": "https://x402engine.app/api/crypto/trending",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "5445343098e1b8e1": {
-"url": "https://x402engine.app/api/ens/resolve",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "2418af84f6e61152": {
-"url": "https://www.x402scan.com/api/x402/facilitators/stats",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "b7c54e27b8d4ef22": {
-"url": "https://www.x402scan.com/api/x402/merchants",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "12e81e3a8b931fed": {
-"url": "https://www.x402scan.com/api/x402/facilitators",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "7dbd1623c29af0b0": {
-"url": "https://pro-api.coingecko.com/api/v3/x402/onchain",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "89f30cd9ffaceb16": {
-"url": "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/tokens/0xc0634090f2fe6c6d75e61be2b949464abb498973",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "6e3160bbad9217dc": {
-"url": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-11-09"
 },
 "c58b630780c38d4e": {
-"url": "https://api.x402node.dev/chain/honeypot",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "c306f225cf909fa7": {
-"url": "https://agent402.tools/api/stablecoin-peg",
 "type": "json",
 "required": [
 "peg",
@@ -1290,1642 +869,180 @@
 "coins",
 "credit"
 ],
-"required_types": {
-"peg": "string",
-"count": "number",
-"coins": "array",
-"credit": "string"
-},
 "curated_on": "2026-12-01"
 },
 "u_00404fc7": {
-"url": "https://agent.pocket.network/v1/pump-check",
 "type": "json",
 "required": [
 "portal",
 "data"
 ],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "f1c4622f7cf72f0f": {
-"url": "https://x402.clashofcoins.com/x402/cheap-health",
 "type": "json",
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "2fe93f1982cd75af": {
-"url": "https://x402.clashofcoins.com/agent-wallet/x402/fund",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "99e8259455a5febe": {
-"url": "https://x402.clashofcoins.com/craft/x402/accelerate",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "17b03dc834cb5db1": {
-"url": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "4f18fe0c761d3546": {
-"url": "https://stableenrich.dev/api/google-maps/aerial-view/lookup-video",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "904a5737ad23b8c5": {
-"url": "https://keyring-agent.blockchhub.link/api/send-token",
 "type": "json",
 "required": [
 "status"
 ],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-12-01"
 },
 "bef0cf80ccf3c770": {
-"url": "https://api.messari.io/funding/v1/rounds",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "51450e5bdaf0f977": {
-"url": "https://zx10r-x402-api.onrender.com/v1/cve",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "fa73823622508e1e": {
-"url": "https://zx10r-x402-api.onrender.com/v1/geocode",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "be57ec242ef4b92f": {
-"url": "https://zx10r-x402-api.onrender.com/v1/hackernews",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "aa74ecc28685151d": {
-"url": "https://x402.twit.sh/users/by/username",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "a0d4fa24c21a22fc": {
-"url": "https://glim.sh/api/v1/reddit/search",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_9231c77e": {
-"url": "https://api.strale.io/x402/fear-greed-index",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_da449c8a": {
-"url": "https://ask.singitai.app/v1/images/nano-banana",
 "type": "json",
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "c0c6a4d4904a5653": {
-"url": "https://x402.api.agentmail.to/",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "f3635f48a5d931f4": {
-"url": "https://x402.api.agentmail.to/v0/webhooks",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "cca6dc5dc7713894": {
-"url": "https://docs.tanod.dev/v1/docs/fill-template",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "5725a98668c779a9": {
-"url": "https://docs.tanod.dev/v1/docs/pptx-build",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "a8aecd2a359547b2": {
-"url": "https://docs.tanod.dev/v1/docs/to-markdown",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "04d06be52012878c": {
-"url": "https://api.arkm.com/x402",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "eb3ba7bd10f6c9f8": {
-"url": "https://api.arkm.com/x402/arkm/circulating",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "44352abba3b8223a": {
-"url": "https://api.arkm.com/x402/chains",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "96be5a312e90dfc2": {
-"url": "https://company-x402.tbs-digital.com/company/lookup",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "a6c65ecaf8804126": {
-"url": "https://company-x402.tbs-digital.com/company/resolve",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "747173ccfc09dbb7": {
-"url": "https://company-x402.tbs-digital.com/health",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "u_fe146579": {
-"url": "https://api.nansen.ai/api/v1/tgm/flows",
 "type": "json",
 "required": [
 "data",
 "pagination"
 ],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-12-02"
+"curated_on": "2026-12-01"
 },
 "54652c35f21def5b": {
-"url": "https://api.x402node.dev/aviation/airport-status",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "31e80bef1fc91efe": {
-"url": "https://api.x402node.dev/chain/gas-oracle",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "4b0bbe343b982328": {
-"url": "https://api.ssh.autos/v1/amazon/products/search",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
+"curated_on": "2026-12-01"
 },
 "df3e9564b668de33": {
-"url": "https://api.ssh.autos/v1/autoscout24/cars",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "842b0cf240d197f2": {
-"url": "https://api.ssh.autos/v1/br/cnpj",
 "type": null,
 "required": [],
-"required_types": {},
 "curated_on": "2026-12-01"
 },
 "dd1b0899b51adb8c": {
-"url": "https://api.techswitch.ca/v1/chat/completions",
 "type": null,
 "required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"a8f652da4f43ac1d": {
-"url": "https://sol.blockrun.ai/api/v1/images/generations",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"aef7cf55c57b8435": {
-"url": "https://sol.blockrun.ai/api/v1/images/image2image",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"617ea9322fb022f3": {
-"url": "https://claw402.ai/api/v1/ai/deepseek/v4-flash",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"5be1f7b7ecf66abe": {
-"url": "https://claw402.ai/api/v1/ai/deepseek/v4-pro",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"62a2a8150e2d67b3": {
-"url": "https://stableenrich.dev/api/firecrawl/search",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"3c2fe46c67513d6d": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_smartmoney",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"fa7d049537e62fbb": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_whale",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"e7fa83c33f3559e5": {
-"url": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_kol",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"cb3551ac9c8ece15": {
-"url": "https://zx10r-x402-api.onrender.com/v1/congress-trades",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"b11a790aa6b7517c": {
-"url": "https://zx10r-x402-api.onrender.com/v1/dns-propagation",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"c6aef9bb18327978": {
-"url": "https://x402-api.vybenetwork.xyz/v4/markets",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"cb2ace2bfa4b0e9b": {
-"url": "https://x402-api.vybenetwork.xyz/v4/oracle/pyth/pricefeeds",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"daf4aca77194a3aa": {
-"url": "https://x402-api.vybenetwork.xyz/v4/programs/labeled-program-accounts",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
-},
-"a4ca20c81773b188": {
-"url": "https://api.strale.io/x402/v2/base64-encode-url",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"u_0d87a610": {
-"url": "https://api.strale.io/x402/phone-validate",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"8c97300da1fac79a": {
-"url": "https://api.nansen.ai/api/v1/smart-money/netflow",
-"type": "json",
-"required": [
-"data",
-"pagination"
-],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-12-04"
-},
-"0e5fcbe40eaa6875": {
-"url": "https://api.x402node.dev/finance/central-rates",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
-},
-"b5b5d082d99409d3": {
-"url": "https://api.ssh.autos/v1/airbnb/stays",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"3754a2bd3badcb44": {
-"url": "https://api.ssh.autos/v1/apple-podcasts/search",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"a8efd30fb200a222": {
-"url": "https://blockrun.ai/api/v1/messages",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"0a8a1a2ed6f52daf": {
-"url": "https://x402.quicknode.com/",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"929eed8af6b7c718": {
-"url": "https://x402.quicknode.com/0g-galileo",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"7acbfc476bbc7d07": {
-"url": "https://api.x402node.dev/stock/cn-moneyflow",
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"71847012bed861e9": {
-"url": "https://blockrun.ai/api/v1/images/generations",
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-}
-},
-"by_url": {
-"https://blockrun.ai/api/v1/chat/completions": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://stableenrich.dev/api/exa/search": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.sniperx.fun/api/v1/token/activities/smarttraders_smartmoney": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://sol.blockrun.ai/": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agent.pocket.network/v1/meadow": {
-"type": "json",
-"required": [
-"portal",
-"data"
-],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://api.agents-trust.com/recommend": {
-"type": "json",
-"required": [
-"picks"
-],
-"required_types": {
-"picks": "array"
-},
-"curated_on": "2026-12-04"
-},
-"https://keyring-agent.blockchhub.link/api/send-native": {
-"type": "json",
-"required": [
-"status"
-],
-"required_types": {
-"status": "string"
-},
-"curated_on": "2026-11-09"
-},
-"https://keyring-agent.blockchhub.link/api/send-token": {
-"type": "json",
-"required": [
-"status"
-],
-"required_types": {
-"status": "string"
-},
 "curated_on": "2026-12-01"
-},
-"https://win.oneshotagent.com/v1/tools/web-read": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.exa.ai/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://stableenrich.dev/api/exa/contents": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://agent.pocket.network/v1/prompt-injection-detect": {
-"type": "json",
-"required": [
-"portal",
-"data"
-],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-11-09"
-},
-"https://agent.pocket.network/v1/agentsearch-web-search-v1": {
-"type": "json",
-"required": [
-"portal",
-"data"
-],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://x402.sniperx.fun/api/v1/token/activities/smarttraders_kol": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://www.api-xpay.com/x402/ping": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://www.api-xpay.com/x402/payment": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.sniperx.fun/api/v1/token/activities/smarttraders_whale": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://www.api-xpay.com/x402/quote": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.twit.sh/tweets/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://glim.sh/api/v1/twitter/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://blockrun.ai/api/v1/exa/answer": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://stableenrich.dev/api/firecrawl/search": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://blockrun.ai/api/v1/exa/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://win.oneshotagent.com/v1/tools/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402.ottoai.services/tweet-search": {
-"type": "json",
-"required": [
-"status"
-],
-"required_types": {
-"status": "string"
-},
-"curated_on": "2026-11-09"
-},
-"https://x402engine.app/api/tts/elevenlabs": {
-"type": "json",
-"required": [
-"audio",
-"format"
-],
-"required_types": {
-"audio": "string",
-"format": "string"
-},
-"curated_on": "2026-11-08"
-},
-"https://win.oneshotagent.com/v1/tools/find/person": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.exa.ai/contents": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.twit.sh/tweets/user": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://agent402.tools/api/onchain-sql": {
-"type": "json",
-"required": [
-"rows",
-"rowCount",
-"maxRows",
-"returned",
-"matched",
-"complete",
-"truncated"
-],
-"required_types": {
-"rows": "array",
-"rowCount": "number",
-"maxRows": "number",
-"returned": "number",
-"matched": "number",
-"complete": "boolean",
-"truncated": "boolean"
-},
-"curated_on": "2026-12-04"
-},
-"https://api.nansen.ai/api/v1/profiler/address/current-balance": {
-"type": "json",
-"required": [
-"pagination",
-"data"
-],
-"required_types": {
-"pagination": "object",
-"data": "array"
-},
-"curated_on": "2026-12-04"
-},
-"https://agent402.tools/api/perp-funding": {
-"type": "json",
-"required": [
-"source",
-"coin",
-"markPx",
-"current",
-"history",
-"stats",
-"fetchedAt"
-],
-"required_types": {
-"source": "string",
-"coin": "string",
-"markPx": "number",
-"current": "object",
-"history": "array",
-"stats": "object",
-"fetchedAt": "string"
-},
-"curated_on": "2026-12-04"
-},
-"https://x402.twit.sh/tweets/by/id": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402.ottoai.services/crypto-news": {
-"type": "json",
-"required": [
-"status",
-"data",
-"meta"
-],
-"required_types": {
-"status": "string",
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-11-09"
-},
-"https://agent402.tools/v1/metered/chat/completions": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.onesource.io/api/chain/erc20-balance": {
-"type": "json",
-"required": [
-"data",
-"meta"
-],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://glim.sh/api/v1/twitter/tweets/search": {
-"type": "json",
-"required": [
-"data",
-"meta"
-],
-"required_types": {
-"data": "array",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://glim.sh/api/v1/web/fetch": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.onesource.io/api/chain/block-number": {
-"type": "json",
-"required": [
-"data",
-"meta"
-],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://api.onesource.io/api/chain/live-balance": {
-"type": "json",
-"required": [
-"data",
-"meta"
-],
-"required_types": {
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://api.nansen.ai/api/v1/tgm/who-bought-sold": {
-"type": "json",
-"required": [
-"data",
-"pagination"
-],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-12-01"
-},
-"https://api.nansen.ai/api/v1/smart-money/dex-trades": {
-"type": "json",
-"required": [
-"data",
-"pagination"
-],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-11-08"
-},
-"https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402.openwebninja.com/google-ai-mode/ai-mode": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://www.x402scan.com/api/x402/facilitators/stats": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.venice.ai/api/v1": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402-api.vybenetwork.xyz/": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://keyring-agent.blockchhub.link/api/send-nft": {
-"type": "json",
-"required": [
-"status"
-],
-"required_types": {
-"status": "string"
-},
-"curated_on": "2026-11-08"
-},
-"https://api.arkm.com/x402/intelligence/address": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agi.apify.com/protocols/x402/prepaid-tokens": {
-"type": "json",
-"required": [
-"token",
-"remainingBalanceUsd",
-"expiresAt"
-],
-"required_types": {
-"token": "string",
-"remainingBalanceUsd": "number",
-"expiresAt": "string"
-},
-"curated_on": "2026-11-08"
-},
-"https://www.x402scan.com/api/x402/merchants": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://vibesprings.net/api/price/btc-usd": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://api.x402node.dev/chain/honeypot": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.x402node.dev/finance/central-rates": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
-},
-"https://api.x402node.dev/forex/convert/cny/usd/cny-usd": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://x402engine.app/api/crypto/price": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools": {
-"type": "json",
-"required": [
-"data"
-],
-"required_types": {
-"data": "array"
-},
-"curated_on": "2026-12-04"
-},
-"https://x402.ottoai.services/meta-intelligence": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://mcp.blocksize.info/v1/bidask/BTC-USD": {
-"type": "json",
-"required": [
-"status",
-"data",
-"meta"
-],
-"required_types": {
-"status": "string",
-"data": "object",
-"meta": "object"
-},
-"curated_on": "2026-11-08"
-},
-"https://x402engine.app/api/travel/flights": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agent-kiosk.vercel.app/v1/defi-swap-quote": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agent-kiosk.vercel.app/v1/macro-radar": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agent-kiosk.vercel.app/v1/tx-simulate": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://x402.openwebninja.com/realtime-product-search/v2/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://www.x402scan.com/api/x402/facilitators": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402.openwebninja.com/realtime-zillow-data/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://agent.massive.com/v3/reference/tickers": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://vibesprings.net/api/price/eth-usd": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://travel.brij.fi/air/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://agent.massive.com/v2/reference/news": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://medien.halowerk.com/v1/stt": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://money-reactor.makar52nn2016.workers.dev/api/block-number": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://ask.singitai.app/v1/chat/completions": {
-"type": "json",
-"required": [
-"choices",
-"billing"
-],
-"required_types": {
-"choices": "array",
-"billing": "object"
-},
-"curated_on": "2026-11-09"
-},
-"https://money-reactor.makar52nn2016.workers.dev/api/crypto-price": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://money-reactor.makar52nn2016.workers.dev/api/time": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://vibesprings.net/api/price/base-gas": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://crypto.apitoll.cloud/v1/crypto/sentiment": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://crypto.apitoll.cloud/v1/crypto/global": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://api.messari.io/metrics/v2/assets/roi": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://crypto.apitoll.cloud/v1/crypto/perps": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-08"
-},
-"https://sol.blockrun.ai/api/v1/chat/completions": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://sol.blockrun.ai/api/v1/phone/lookup": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://sol.blockrun.ai/api/v1/phone/numbers/list": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://claw402.ai/api/v1/ai/deepseek/models": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://claw402.ai/api/v1/ai/openai/chat/6-luna": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://claw402.ai/api/v1/ai/openai/embeddings": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://agent402.tools/api/hash": {
-"type": "json",
-"required": [
-"algo",
-"hex",
-"base64"
-],
-"required_types": {
-"algo": "string",
-"hex": "string",
-"base64": "string"
-},
-"curated_on": "2026-12-04"
-},
-"https://medien.halowerk.com/v1/oss-opencv-calibrated-lens-undistort": {
-"type": "json",
-"required": [
-"operation",
-"result",
-"upstream",
-"runtime_ms"
-],
-"required_types": {
-"result": "object",
-"upstream": "object",
-"runtime_ms": "number"
-},
-"curated_on": "2026-11-09"
-},
-"https://medien.halowerk.com/v1/oss-opencv-dense-frame-optical-flow": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://medien.halowerk.com/v1/oss-opencv-landmark-camera-pose": {
-"type": "json",
-"required": [
-"operation",
-"result",
-"upstream",
-"runtime_ms"
-],
-"required_types": {
-"result": "object",
-"upstream": "object",
-"runtime_ms": "number"
-},
-"curated_on": "2026-11-09"
-},
-"https://blockrun.ai/api/v1/exa/contents": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://blockrun.ai/api/v1/pm/markets/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.botpay.network/llmtoken/status": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.botpay.network/pay": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.sniperx.fun/api/v1/token/holders_amount": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://x402.sniperx.fun/api/v1/token/price": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://stableenrich.dev/api/exa/answer": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402.dtelecom.org/v1/account": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.dtelecom.org/v1/account/sessions": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.dtelecom.org/v1/account/transactions": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.agents-trust.com/inspect": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://ask.singitai.app/v1/exa/contents": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://ask.singitai.app/v1/audio/speech": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.blockscout.com/services/metadata/api/v1/addresses:submit": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.blockscout.com/services/multichain/api/v1/search:quick": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://losbeto-production-dd7c.up.railway.app/agent-market": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://losbeto-production-dd7c.up.railway.app/agent-reputation": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://losbeto-production-dd7c.up.railway.app/ai-news": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://api.nansen.ai/api/v1/tgm/flow-intelligence": {
-"type": "json",
-"required": [
-"data"
-],
-"required_types": {
-"data": "array"
-},
-"curated_on": "2026-11-09"
-},
-"https://api.exa.ai/agent/runs": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
-},
-"https://x402engine.app/api/crypto/trending": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://x402engine.app/api/ens/resolve": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-11-09"
-},
-"https://pro-api.coingecko.com/api/v3/x402/onchain": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/tokens/0xc0634090f2fe6c6d75e61be2b949464abb498973": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://agent402.tools/api/stablecoin-peg": {
-"type": "json",
-"required": [
-"peg",
-"count",
-"coins",
-"credit"
-],
-"required_types": {
-"peg": "string",
-"count": "number",
-"coins": "array",
-"credit": "string"
-},
-"curated_on": "2026-12-01"
-},
-"https://agent.pocket.network/v1/pump-check": {
-"type": "json",
-"required": [
-"portal",
-"data"
-],
-"required_types": {
-"portal": "object",
-"data": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://x402.clashofcoins.com/x402/cheap-health": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://x402.clashofcoins.com/agent-wallet/x402/fund": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://x402.clashofcoins.com/craft/x402/accelerate": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://win.oneshotagent.com/v1/tools/lookup/person-profile": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://stableenrich.dev/api/google-maps/aerial-view/lookup-video": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.messari.io/funding/v1/rounds": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://zx10r-x402-api.onrender.com/v1/cve": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://zx10r-x402-api.onrender.com/v1/geocode": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://zx10r-x402-api.onrender.com/v1/hackernews": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://x402.twit.sh/users/by/username": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://glim.sh/api/v1/reddit/search": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.strale.io/x402/fear-greed-index": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://ask.singitai.app/v1/images/nano-banana": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.api.agentmail.to/": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.api.agentmail.to/v0/webhooks": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://docs.tanod.dev/v1/docs/fill-template": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://docs.tanod.dev/v1/docs/pptx-build": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://docs.tanod.dev/v1/docs/to-markdown": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.arkm.com/x402": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.arkm.com/x402/arkm/circulating": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.arkm.com/x402/chains": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://company-x402.tbs-digital.com/company/lookup": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://company-x402.tbs-digital.com/company/resolve": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://company-x402.tbs-digital.com/health": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.nansen.ai/api/v1/tgm/flows": {
-"type": "json",
-"required": [
-"data",
-"pagination"
-],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-12-02"
-},
-"https://api.x402node.dev/aviation/airport-status": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.x402node.dev/chain/gas-oracle": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.ssh.autos/v1/amazon/products/search": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.ssh.autos/v1/autoscout24/cars": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.ssh.autos/v1/br/cnpj": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-01"
-},
-"https://api.techswitch.ca/v1/chat/completions": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://sol.blockrun.ai/api/v1/images/generations": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://sol.blockrun.ai/api/v1/images/image2image": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://claw402.ai/api/v1/ai/deepseek/v4-flash": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://claw402.ai/api/v1/ai/deepseek/v4-pro": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://zx10r-x402-api.onrender.com/v1/congress-trades": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://zx10r-x402-api.onrender.com/v1/dns-propagation": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402-api.vybenetwork.xyz/v4/markets": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402-api.vybenetwork.xyz/v4/oracle/pyth/pricefeeds": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402-api.vybenetwork.xyz/v4/programs/labeled-program-accounts": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-02"
-},
-"https://api.strale.io/x402/v2/base64-encode-url": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.strale.io/x402/phone-validate": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.nansen.ai/api/v1/smart-money/netflow": {
-"type": "json",
-"required": [
-"data",
-"pagination"
-],
-"required_types": {
-"data": "array",
-"pagination": "object"
-},
-"curated_on": "2026-12-04"
-},
-"https://api.ssh.autos/v1/airbnb/stays": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.ssh.autos/v1/apple-podcasts/search": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://blockrun.ai/api/v1/messages": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.quicknode.com/": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://x402.quicknode.com/0g-galileo": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://api.x402node.dev/stock/cn-moneyflow": {
-"type": null,
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
-},
-"https://blockrun.ai/api/v1/images/generations": {
-"type": "json",
-"required": [],
-"required_types": {},
-"curated_on": "2026-12-04"
 }
 }
 }

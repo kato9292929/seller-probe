@@ -69,10 +69,7 @@ export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: C
       c[(j.verdict ?? "not_measured") as Verdict | "not_measured"]++;
       if (j.v1_category) v1[j.v1_category] = (v1[j.v1_category] ?? 0) + 1;
     }
-    // Every row of a run is judged with the current criteria (log rows are re-read), so a run has one version;
-    // the field lists them all so a week judged under more than one would show it.
-    const versions = [...new Set(rows.map((r) => judgeRow(r, a.shapes).criteria_version))];
-    return { date, criteria_version: CRITERIA_VERSION, criteria_versions: versions, endpoints: rows.length, counts: c, v1_counts: v1 };
+    return { date, criteria_version: CRITERIA_VERSION, endpoints: rows.length, counts: c, v1_counts: v1 };
   });
   // Each operator's verdict per run (the worst among its endpoints that run), oldest first.
   const opRuns = new Map<string, { date: string; verdict: Verdict | null }[]>();

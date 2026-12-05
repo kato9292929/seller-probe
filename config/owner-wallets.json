@@ -1,0 +1,6 @@
+{
+  "_note": "The owner's own wallets. npm run wallet:scan picks up their payments to x402 sellers from the chain (USDC on Base and Solana, JPYC on Polygon). Used only to read the chain; never shown on the page.",
+  "evm": "0xC67d94504696960bA0f2e7C3FeE703950734c00A",
+  "solana": "4s8XQC2WzRfgH8Xiep7ybnCW11VKRCMwxQF6jknx3VPf",
+  "since": "2026-11-20T00:00:00Z"
+}

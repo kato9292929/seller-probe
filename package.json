@@ -27,7 +27,7 @@
     "probe:curated": "tsx src/cli/probe-curated.ts",
     "logos": "tsx src/cli/logos.ts",
     "wallet": "tsx src/cli/wallet.ts",
-    "wallet:pull": "tsx src/cli/wallet-pull.ts"
+    "wallet:scan": "tsx src/cli/wallet-scan.ts"
   },
   "dependencies": {
     "@payai/facilitator": "^2.4.6",

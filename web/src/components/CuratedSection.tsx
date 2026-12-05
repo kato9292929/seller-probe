@@ -23,7 +23,7 @@ export type Item = {
 };
 export type Category = { key: string; label: string; label_en?: string; label_zh?: string; definition: string; definition_en?: string; definition_zh?: string; count: number };
 type ByReason = { key: string; label: string; label_en?: string; label_zh?: string; count: number };
-export type Run = { date: string; criteria_version: string; criteria_versions?: string[]; endpoints: number; counts: Record<string, number> };
+export type Run = { date: string; criteria_version: string; endpoints: number; counts: Record<string, number> };
 export type Curated = {
   generated_at: string; last_run: string | null;
   categories: Category[];
@@ -181,25 +181,13 @@ export function CuratedSection() {
               zh: "包括过去的购买在内，全部用同一版本的判定标准重新判定的数量。标准变更时提升版本并重新判定全部历史。已发布文章中的数字不改写（由哪个版本得出记录在 /data/verdicts.json 的 criteria 中）。",
             })}
           </p>
-          {d.runs.slice(-6).some((r) => (r.criteria_versions?.length ?? 1) > 1 || r.criteria_version !== d.runs!.at(-1)!.criteria_version) && (
-            <p className="mb-3 text-xs text-amber-300">
-              {t({
-                ja: "版の違う判定が混ざる週があります。比べるときは同じ版の週どうしで比べてください。",
-                en: "Some weeks were judged under different criteria versions; compare weeks judged under the same version.",
-                zh: "部分周的判定版本不同；请只比较同一版本判定的周。",
-              })}
-            </p>
-          )}
           <div className="mb-10 overflow-x-auto rounded-xl border bg-card/60">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t({ ja: "区分", en: "Result", zh: "分类" })}</TableHead>
                   {d.runs.slice(-6).map((r) => (
-                    <TableHead key={r.date} className="text-right tabular-nums">
-                      {r.date.slice(5)}
-                      <span className="block text-[10px] normal-case text-muted-foreground">{(r.criteria_versions ?? [r.criteria_version]).join("+")}</span>
-                    </TableHead>
+                    <TableHead key={r.date} className="text-right tabular-nums">{r.date.slice(5)}</TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
