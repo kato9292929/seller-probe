@@ -10,8 +10,8 @@ import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { publicRecords, tallyDelivered, verifyBaseTx, verifySolanaTx } from "../curated/wallet.js";
 import { loadFeePayerMap } from "../facilitator.js";
-import { type ByUrl, type TxCheck, forCriteria, parseJsonl, withTransfer } from "../ingest.js";
-import { CRITERIA_VERSION, classify } from "../verdict.js";
+import { type TxCheck, parseJsonl, withTransfer } from "../ingest.js";
+import { classify } from "../verdict.js";
 
 const now = new Date().toISOString();
 const { rows, errors } = parseJsonl(readFileSync(resolve(ROOT, "records/purchases.jsonl"), "utf8"));
@@ -28,14 +28,9 @@ for (const r of rows) {
   const c = r.network === "solana" ? await verifySolanaTx(r.tx) : await verifyBaseTx(r.tx);
   checks.set(r.tx, c);
 }
-const byUrl: ByUrl = JSON.parse(readFileSync(resolve(ROOT, "targets/output-shapes.json"), "utf8")).by_url ?? {};
-// An AgentPay402 check is used as received under the criteria it was made with; under later criteria a row is
-// checked again from its kept shape, or (a check on values) keeps the version it was checked under.
-const judged = rows.map((r) => withTransfer(forCriteria(r, CRITERIA_VERSION, byUrl), r.tx ? checks.get(r.tx) : undefined));
+const judged = rows.map((r) => withTransfer(r, r.tx ? checks.get(r.tx) : undefined));
 const ingested = judged.map((r) => {
-  const c = classify(r);
-  const at = (r as { judged_at_version?: string }).judged_at_version;
-  const v = at ? { ...c, criteria_version: at as typeof c.criteria_version, reason: `${c.reason} (as checked under ${at}; a check on values is not re-judged)` } : c;
+  const v = classify(r);
   console.log(`${r.source} ${r.network ?? "-"} ${r.seller ?? r.endpoint?.url ?? "-"} → ${v.verdict ?? "-"} (${v.reason.slice(0, 100)})`);
   const { legacy_note, fee_payer, settle_sender, ...pub } = r;
   return { ...pub, legacy: legacy_note ? true : undefined, verdict: v.verdict, criteria_version: v.criteria_version, verdict_reason: v.reason };
