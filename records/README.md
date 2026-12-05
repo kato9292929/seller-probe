@@ -27,3 +27,15 @@ output shape), and for wallet payments `seller`, `wallet`, `amount_usd`, `fee_pa
 Never written here: payment headers, signatures, signed transactions, keys, approval links, request
 ids, or the paying wallet's address (keep a SHA-256 as `<name>_sha256` if it must be matched later).
 A line with such a key, or with a `verdict`, is rejected.
+
+## Lines added automatically from AgentPay402
+
+The owner's own wallet payments are kept by AgentPay402 for 7 days (`GET https://agentpay.x402jp.com/api/owner-records`,
+bearer token only). `npm run wallet:pull` (daily, `free-daily.yml`, secret `AGENTPAY_RECORDS_TOKEN`) appends the new
+ones here; a request already on file (`request_id_sha256`, or the same `tx`) is not added again. Failed payments are
+kept too; the page shows only those whose data arrived.
+
+These lines carry `body_shape` (field names and types only, never values), `agentpay_check` (the check AgentPay402
+made against `targets/output-shapes.json` at a pinned commit, used as received), `rejudge: "shape"` (under later
+criteria the verdict is checked again from `body_shape`) and `criteria_version_checked`. A line whose check was on
+values (`rejudge: "as_checked"`) cannot be re-judged and keeps the version it was checked under.

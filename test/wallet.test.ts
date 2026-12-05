@@ -38,10 +38,10 @@ test("wallet payments go through the same verdict (v2): only rows whose data arr
   for (const r of out) for (const k of Object.keys(r)) assert.ok(!/reason|outcome|payer|authority|^from$|request_id|approve|header|precheck|outlook/i.test(k), k);
 });
 
-test("the published file holds the 8 successful payments and nothing else", () => {
+test("the published file holds the successful wallet payments and nothing else", () => {
   const d = JSON.parse(readFileSync(new URL("../targets/wallet-payments.json", import.meta.url), "utf8"));
-  assert.equal(d.records.length, 8);
-  assert.deepEqual(d.records.map((r: any) => r.seller), ["Nansen", "Tanod", "citable.run", "solpulsedata", "Losbeto", "Xynaptic", "Agent Data", "NZ Data"]);
+  assert.equal(d.records.length, 11);
+  assert.deepEqual(d.records.map((r: any) => r.seller), ["Nansen", "Tanod", "citable.run", "solpulsedata", "Losbeto", "Xynaptic", "Agent Data", "NZ Data", "Exa", "StableEnrich", "StableEnrich"]);
   assert.ok(d.records.every((r: any) => r.verified_onchain.finalized === true));
   assert.ok(!JSON.stringify(d).match(/fee_payer_transferring_funds|BlockhashNotFound|upstream_unavailable|wallet_precheck|outlook/));
   // the failed attempts stay in the config as records

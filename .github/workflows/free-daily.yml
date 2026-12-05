@@ -33,6 +33,15 @@ jobs:
         run: npm run rfq:snapshot
         env:
           RFQ_INDEXER_URL: ${{ vars.RFQ_INDEXER_URL }}
+      # The owner's own wallet payments kept by AgentPay402 for 7 days: appended to records/purchases.jsonl
+      # (no duplicates), then judged with the chain check. Reads only; nothing is paid. Skipped without the token.
+      - name: Wallet payments from AgentPay402
+        continue-on-error: true
+        run: npm run wallet:pull && npm run wallet
+        env:
+          AGENTPAY_RECORDS_TOKEN: ${{ secrets.AGENTPAY_RECORDS_TOKEN }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
       - name: Check scores build
         run: npm run score
       - name: Monitoring notifications
@@ -45,7 +54,7 @@ jobs:
         run: |
           git config user.name "seller-probe[bot]"
           git config user.email "seller-probe@users.noreply.github.com"
-          git add log targets data
+          git add log targets data records
           git diff --cached --quiet && exit 0
           git commit -m "free probe $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done
