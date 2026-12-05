@@ -34,13 +34,15 @@ export function validateRow(o: any): string[] {
   if ("verdict" in o || "category" in o) p.push("a verdict is never written by hand (it is decided when the file is read)");
   p.push(...forbiddenKeys(o).map((k) => `forbidden key ${k} (keep only its SHA-256 as <name>_sha256)`));
   const legacy = typeof o.legacy_note === "string" && o.legacy_note.length > 0;
-  if (o.network !== null && o.network !== "base" && o.network !== "solana") p.push(`network must be base, solana or null, got ${JSON.stringify(o.network)}`);
+  if (o.network !== null && o.network !== "base" && o.network !== "solana" && o.network !== "polygon") p.push(`network must be base, solana, polygon or null, got ${JSON.stringify(o.network)}`);
+  // Picked up from the chain by address (npm run wallet:scan): the endpoint may be unknown and there is no request.
+  const scanned = o.source === "wallet-scan" && o.result === "payment_settled";
   if (o.http_status !== null && !(Number.isInteger(o.http_status) && o.http_status >= 100 && o.http_status < 600)) p.push("http_status must be an HTTP status or null (timeout)");
   if (typeof o.attempted_at !== "string" || Number.isNaN(Date.parse(o.attempted_at))) p.push("attempted_at must be an ISO date-time (UTC)");
   if (typeof o.body_head === "string" && o.body_head.length > 500) p.push("body_head is at most 500 characters");
   if (o.body_sha256 !== null && !/^[0-9a-f]{64}$/.test(String(o.body_sha256))) p.push("body_sha256 must be a hex SHA-256 or null");
   if (o.tx !== null && typeof o.tx !== "string") p.push("tx must be a string or null");
-  if (!legacy) {
+  if (!legacy && !scanned) {
     if (!o.endpoint || typeof o.endpoint.method !== "string" || typeof o.endpoint.url !== "string") p.push("endpoint needs method and url");
     if (!o.request || !Array.isArray(o.request.values) || !("source" in o.request)) p.push("request needs values (each with where it came from) and source");
   }

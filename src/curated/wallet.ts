@@ -107,7 +107,7 @@ export type PublicWalletRecord = {
 export function publicRecords(rows: IngestRow[], map: Record<string, string>, named: string[], checkedAt: string): PublicWalletRecord[] {
   const out: PublicWalletRecord[] = [];
   for (const r of rows) {
-    if (r.source !== "agentpay" || !r.tx || !r.network || !r.wallet) continue;
+    if (r.source !== "agentpay" || !r.tx || !r.wallet || (r.network !== "base" && r.network !== "solana")) continue;
     const v = classify(r);
     if (v.verdict !== "C3" && v.verdict !== "C4") continue;
     out.push({

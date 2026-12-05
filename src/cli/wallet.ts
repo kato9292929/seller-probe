@@ -24,12 +24,18 @@ const named: string[] = fac.public_names ?? [];
 
 const checks = new Map<string, TxCheck>();
 for (const r of rows) {
-  if (!r.tx || checks.has(r.tx)) continue;
+  // Rows picked up from the chain by address were read from the chain already (and may be on Polygon).
+  if (!r.tx || checks.has(r.tx) || (r as { result?: string }).result === "payment_settled") continue;
   const c = r.network === "solana" ? await verifySolanaTx(r.tx) : await verifyBaseTx(r.tx);
   checks.set(r.tx, c);
 }
 const judged = rows.map((r) => withTransfer(r, r.tx ? checks.get(r.tx) : undefined));
 const ingested = judged.map((r) => {
+  // The chain shows the payment settled, not whether the data arrived: no verdict, only "payment_settled".
+  if ((r as { result?: string }).result === "payment_settled") {
+    console.log(`${r.source} ${r.network ?? "-"} ${r.seller ?? "-"} → payment settled`);
+    return { ...r, verdict: null, criteria_version: null, verdict_reason: "payment settled on chain (delivery not known from the chain)" };
+  }
   const v = classify(r);
   console.log(`${r.source} ${r.network ?? "-"} ${r.seller ?? r.endpoint?.url ?? "-"} → ${v.verdict ?? "-"} (${v.reason.slice(0, 100)})`);
   const { legacy_note, fee_payer, settle_sender, ...pub } = r;
