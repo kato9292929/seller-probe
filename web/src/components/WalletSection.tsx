@@ -8,15 +8,15 @@ import { SectionTitle } from "./SectionTitle";
 // the tx is final on chain and the seller returned the data. No payer address is shown, only tx links.
 
 type Rec = {
-  seller: string | null; network: "solana" | "base" | "lightning"; wallet: string; wallet_account: "eoa" | null;
+  seller: string | null; network: "solana" | "base"; wallet: string; wallet_account: "eoa" | null;
   facilitator: string | null; amount_usd: number | null; tx: string; attempted_at: string | null; verdict?: string; criteria_version?: string;
 };
 type Tally = { facilitator: string; network: string; delivered: number };
 type Data = { generated_at: string; records: Rec[]; by_facilitator: Tally[] };
 
-const txUrl = (r: Rec) => (r.network === "solana" ? `https://solscan.io/tx/${r.tx}` : r.network === "base" ? `https://basescan.org/tx/${r.tx}` : null);
+const txUrl = (r: Rec) => (r.network === "solana" ? `https://solscan.io/tx/${r.tx}` : `https://basescan.org/tx/${r.tx}`);
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
-const chain = (n: string) => (n === "solana" ? "Solana" : n === "lightning" ? "Lightning" : "Base");
+const chain = (n: string) => (n === "solana" ? "Solana" : "Base");
 
 /** Base names no facilitator in its 402: the settle transaction's sender is shown instead. */
 function settled(facilitator: string | null, network: string, lang: Lang): string {
@@ -84,14 +84,9 @@ export function WalletSection() {
                   <td className="px-3 py-2">{settled(r.facilitator, r.network, lang)}</td>
                   <td className="px-3 py-2 tabular-nums">{r.amount_usd !== null ? `${r.amount_usd} USDC` : "—"}</td>
                   <td className="px-3 py-2">
-                    {txUrl(r) ? (
-                      <a className="underline underline-offset-2" href={txUrl(r)!} target="_blank" rel="noreferrer">
-                        {short(r.tx)}
-                      </a>
-                    ) : (
-                      // Lightning: the payment hash (there is no explorer link)
-                      <span className="font-mono">{short(r.tx)}</span>
-                    )}
+                    <a className="underline underline-offset-2" href={txUrl(r)} target="_blank" rel="noreferrer">
+                      {short(r.tx)}
+                    </a>
                   </td>
                   <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.attempted_at ? r.attempted_at.slice(0, 16).replace("T", " ") : "—"}</td>
                   <td className="px-3 py-2">{r.verdict ? t(VERDICT[r.verdict] ?? { ja: r.verdict, en: r.verdict, zh: r.verdict }) : "—"}</td>

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T07:48:50.198Z",
+ "generated_at": "2026-12-05T06:30:19.138Z",
  "rows": [
   {
    "source": "agentpay",
@@ -289,33 +289,6 @@
    "wallet": "Rabby",
    "wallet_account": "eoa",
    "amount_usd": 0.0252,
-   "transfer": {
-    "confirmed": true,
-    "how": "Base tx receipt status 1, finalized"
-   },
-   "legacy": true,
-   "verdict": "C4",
-   "criteria_version": "v2",
-   "verdict_reason": "no output shape kept in the record"
-  },
-  {
-   "source": "agentpay",
-   "endpoint": {
-    "method": "POST",
-    "url": "https://api.exa.ai/contents"
-   },
-   "request": null,
-   "network": "base",
-   "tx": "0x060f7b97604bfc7d4bdb902ac27c44070761daffbd0a1b1c19541353239a3c76",
-   "http_status": 200,
-   "body_head": null,
-   "body_sha256": null,
-   "content_type": null,
-   "attempted_at": "2026-11-26T17:52:31Z",
-   "seller": "Exa",
-   "wallet": "Rabby",
-   "wallet_account": "eoa",
-   "amount_usd": 0.001,
    "transfer": {
     "confirmed": true,
     "how": "Base tx receipt status 1, finalized"
