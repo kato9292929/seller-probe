@@ -34,7 +34,7 @@ jobs:
         env:
           RFQ_INDEXER_URL: ${{ vars.RFQ_INDEXER_URL }}
       # The owner's own wallet payments kept by AgentPay402 for 7 days: appended to records/purchases.jsonl
-      # (no duplicates), then judged with the chain check. Reads only; nothing is paid. Skipped without the token.
+      # (no duplicates; a Lightning payment hash counts like a tx), then judged with the chain check (Lightning: the preimage check). Reads only; nothing is paid. Skipped without the token.
       - name: Wallet payments from AgentPay402
         continue-on-error: true
         run: npm run wallet:pull && npm run wallet

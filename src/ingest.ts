@@ -45,7 +45,7 @@ export function validateRow(o: any): string[] {
   if ("verdict" in o || "category" in o) p.push("a verdict is never written by hand (it is decided when the file is read)");
   p.push(...forbiddenKeys(o).map((k) => `forbidden key ${k} (keep only its SHA-256 as <name>_sha256)`));
   const legacy = typeof o.legacy_note === "string" && o.legacy_note.length > 0;
-  if (o.network !== null && o.network !== "base" && o.network !== "solana") p.push(`network must be base, solana or null, got ${JSON.stringify(o.network)}`);
+  if (o.network !== null && o.network !== "base" && o.network !== "solana" && o.network !== "lightning") p.push(`network must be base, solana, lightning or null, got ${JSON.stringify(o.network)}`);
   if (o.http_status !== null && !(Number.isInteger(o.http_status) && o.http_status >= 100 && o.http_status < 600)) p.push("http_status must be an HTTP status or null (timeout)");
   if (typeof o.attempted_at !== "string" || Number.isNaN(Date.parse(o.attempted_at))) p.push("attempted_at must be an ISO date-time (UTC)");
   if (typeof o.body_head === "string" && o.body_head.length > 500) p.push("body_head is at most 500 characters");
@@ -81,6 +81,9 @@ export type TxCheck = { finalized: boolean; error: string | null; block_time: st
 
 /** The transfer from the chain check only (never from a response header or body). */
 export function withTransfer(r: IngestRow, check: TxCheck | undefined): IngestRow {
+  // Lightning: paid when the preimage matched the payment hash (there is no chain to look up).
+  if (r.network === "lightning")
+    return { ...r, transfer: (r as { preimage_matches?: boolean | null }).preimage_matches === true ? { confirmed: true, how: "Lightning preimage matched the payment hash" } : { confirmed: false, how: "no matching preimage" } };
   if (!r.tx) return { ...r, transfer: { confirmed: false, how: "no tx recorded" } };
   if (!check) return { ...r, transfer: { confirmed: false, how: "tx not checked on chain" } };
   return {
@@ -112,6 +115,8 @@ export type AgentPayRecord = {
   tx: string | null; status: string; stopped_at: string | null; paid: boolean | null; settlement: string | null; http_status: number | null;
   content_type: string | null; body_sha256: string | null; shape: AgentPayShape | null; shape_check: AgentPayCheck | null;
   attempted_at: string; finished_at: string;
+  /** Lightning: the payment hash (in place of a tx), sats, the USD price the 402 showed, and the preimage check. */
+  payment_hash?: string | null; amount_sats?: string | null; usd_offered?: string | null; preimage_matches?: boolean | null;
 };
 
 const usdOf = (price: string | null) => {
@@ -136,13 +141,15 @@ export function shapeCheckFromAgentPay(c: AgentPayCheck | null | undefined): imp
 
 /** One AgentPay402 record as a line of records/purchases.jsonl (pure). Nothing is added that the record does not say. */
 export function fromAgentPay(r: AgentPayRecord): IngestRow {
-  const net = r.network === "base" || r.network === "solana" ? r.network : null;
+  const net = r.network === "base" || r.network === "solana" || r.network === "lightning" ? r.network : null;
+  const ln = net === "lightning";
   return {
     source: "agentpay",
     endpoint: { method: r.method ?? "GET", url: r.url },
     request: { values: [], source: "AgentPay402 (inputs are not kept)" },
     network: net,
-    tx: r.tx,
+    // Lightning: the payment hash stands in for the tx (and removes duplicates the same way).
+    tx: ln ? (r.payment_hash ?? null) : r.tx,
     http_status: r.http_status,
     body_head: null,
     body_sha256: r.body_sha256,
@@ -151,7 +158,8 @@ export function fromAgentPay(r: AgentPayRecord): IngestRow {
     attempted_at: r.attempted_at,
     seller: r.seller,
     wallet: "AgentPay402",
-    amount_usd: usdOf(r.price),
+    amount_usd: ln ? (r.usd_offered ? Number(r.usd_offered) : null) : usdOf(r.price),
+    ...(ln ? { amount_sats: r.amount_sats ?? null, preimage_matches: r.preimage_matches ?? null } : {}),
     request_id_sha256: r.request_id_sha256,
     agentpay_status: r.status,
     stopped_at: r.stopped_at,
@@ -170,9 +178,10 @@ export function newLines(existing: IngestRow[], incoming: AgentPayRecord[]): Ing
   const txs = new Set(existing.map((r) => r.tx).filter(Boolean));
   const out: IngestRow[] = [];
   for (const r of incoming) {
-    if (ids.has(r.request_id_sha256) || (r.tx && txs.has(r.tx))) continue;
+    const key = r.network === "lightning" ? (r.payment_hash ?? null) : r.tx;
+    if (ids.has(r.request_id_sha256) || (key && txs.has(key))) continue;
     ids.add(r.request_id_sha256);
-    if (r.tx) txs.add(r.tx);
+    if (key) txs.add(key);
     out.push(fromAgentPay(r));
   }
   return out;

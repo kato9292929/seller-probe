@@ -62,3 +62,18 @@ test("output-shapes.json carries its version and shapes by URL", () => {
   assert.ok(Object.keys(d.by_url).length > 50);
   assert.ok(Object.values<any>(d.by_url).every((v) => Array.isArray(v.required) && typeof v.required_types === "object"));
 });
+
+test("Lightning records: the payment hash stands in for the tx; paid when the preimage matched", () => {
+  const ln = rec({
+    network: "lightning", tx: null, url: "https://ln.example.com/v1/data", seller: "ln.example.com", price: "21 sats",
+    payment_hash: "9".repeat(64), amount_sats: "21", usd_offered: "0.02", preimage_matches: true, shape_check: null,
+  });
+  const [line] = newLines([], [ln]);
+  assert.deepEqual(validateRow(line), []);
+  assert.equal(line.network, "lightning");
+  assert.equal(line.tx, "9".repeat(64));
+  assert.equal(line.amount_usd, 0.02);
+  assert.equal(newLines([line], [{ ...ln, request_id_sha256: "f".repeat(64) }]).length, 0, "the same payment hash is not added twice");
+  assert.equal(classify(withTransfer(line, undefined)).verdict, "C4");
+  assert.equal(classify(withTransfer({ ...line, preimage_matches: false } as any, undefined)).verdict, "B4");
+});
