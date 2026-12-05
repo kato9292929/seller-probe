@@ -85,7 +85,8 @@ export type PurchaseRecord = {
   source: string;
   endpoint: { method: string; url: string };
   request: { values: { in?: string; name: string; value: unknown; from?: string }[]; source: string | null; source_detail?: string | null } | null;
-  network: "base" | "solana" | null;
+  network: "base" | "solana" | "lightning" | null;
+  /** The transaction; for Lightning, the payment hash. */
   tx: string | null;
   /** null: timeout or no response. */
   http_status: number | null;

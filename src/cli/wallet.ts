@@ -24,7 +24,7 @@ const named: string[] = fac.public_names ?? [];
 
 const checks = new Map<string, TxCheck>();
 for (const r of rows) {
-  if (!r.tx || checks.has(r.tx)) continue;
+  if (!r.tx || checks.has(r.tx) || r.network === "lightning") continue; // Lightning: the preimage check, no RPC
   const c = r.network === "solana" ? await verifySolanaTx(r.tx) : await verifyBaseTx(r.tx);
   checks.set(r.tx, c);
 }
