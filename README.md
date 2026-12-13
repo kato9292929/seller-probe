@@ -9,6 +9,23 @@ x402では、データが返る前に決済が終わり、返金の仕組みも�
 - x402 RFQ Market の買い手は、仕様 JSON の `min_probe_score` でスコアを見積もりの選定条件に使える（`kato9292929/RFQ` 側）。
 - エージェントから払うなら [AgentPay402 MCP](https://github.com/kato9292929/x402-wallet-mcp)（npm `agentpay402-mcp`）が、払う前に `GET /scores/:host` を引き、直近の有料測定が「払ったのに届かない」だったホストには払わない。
 
+## MCP server (Seller Probe as an MCP server)
+
+- Remote MCP (streamable HTTP, no auth, read-only, free): `https://probe.x402jp.com/mcp`
+- Tools: `check_seller_before_paying`, `check_my_endpoint`, `find_verified_endpoints`, `get_methodology` (resource `seller-probe://methodology`)
+- Claude Code:
+
+```
+claude plugin marketplace add kato9292929/seller-probe
+claude plugin install seller-probe@seller-probe
+```
+
+  or in one step (Claude Code 2.1.275+): `/plugin install seller-probe --marketplace kato9292929/seller-probe`
+- REST: `GET https://probe.x402jp.com/api/v1/check?url=…&method=…&lang=en|ja|zh`
+- Badge: `GET https://probe.x402jp.com/badge?url=…&method=…` (SVG)
+- MCP Registry: `io.github.kato9292929/seller-probe` (server.json, published by .github/workflows/publish-mcp.yml)
+- Privacy: [PRIVACY.md](PRIVACY.md)
+
 ## 構成
 
 ```

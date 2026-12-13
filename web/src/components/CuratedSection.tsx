@@ -98,6 +98,16 @@ export function CuratedSection() {
   useEffect(() => {
     getJson<Curated>("/data/curated.json").then(setD, (e) => setErr(String(e?.message ?? e)));
   }, []);
+  // A link to one endpoint (/purchases#ep-<id>, from the MCP server and the badge): open and scroll to it.
+  useEffect(() => {
+    const h = typeof location === "undefined" ? "" : location.hash;
+    if (!d || !h.startsWith("#ep-")) return;
+    const el = document.getElementById(h.slice(1));
+    if (el instanceof HTMLDetailsElement) {
+      el.open = true;
+      el.scrollIntoView();
+    }
+  }, [d]);
   const items = (d?.items ?? []).filter((i) => !cat || groupOf(i.last?.category) === cat || i.last?.category === cat);
   const countOf = (codes: string[]) => (d?.categories ?? []).filter((c) => codes.includes(c.key)).reduce((n, c) => n + c.count, 0);
   const notBought = t({ ja: "未購入", en: "Not bought", zh: "未购买" });
@@ -225,7 +235,7 @@ export function CuratedSection() {
       </p>
       <div className="mb-10 space-y-2">
         {items.map((i) => (
-          <details key={i.id} className="rounded-lg border bg-card/60 px-4 py-3">
+          <details key={i.id} id={`ep-${i.id}`} className="scroll-mt-8 rounded-lg border bg-card/60 px-4 py-3">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
               <Badge variant={TONE[i.last?.category ?? ""] ?? "outline"}>{categoryLabel(d?.categories, i.last?.category, lang, notBought)}</Badge>
               <span className="font-medium">{i.host}</span>

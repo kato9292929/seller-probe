@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "seller-probe",
+  "version": "1.0.0",
+  "description": "Check an x402 seller before paying: Seller Probe's remote MCP server (weekly real purchases, verdicts with evidence; free, read-only, no key) and a pre-payment skill.",
+  "author": { "name": "kato9292929", "url": "https://github.com/kato9292929" },
+  "homepage": "https://probe.x402jp.com",
+  "repository": "https://github.com/kato9292929/seller-probe",
+  "license": "MIT",
+  "keywords": ["x402", "mcp", "payments", "due-diligence"]
+}

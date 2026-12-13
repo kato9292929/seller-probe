@@ -1,0 +1,14 @@
+{
+  "name": "seller-probe",
+  "owner": {
+    "name": "kato9292929"
+  },
+  "description": "Seller Probe: check an x402 seller before paying.",
+  "plugins": [
+    {
+      "name": "seller-probe",
+      "source": "./",
+      "description": "Check an x402 seller before paying (Seller Probe remote MCP server and a pre-payment skill)."
+    }
+  ]
+}
