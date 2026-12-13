@@ -6,6 +6,7 @@ import { EndpointsSection } from "@/components/EndpointsSection";
 import { Footer } from "@/components/Footer";
 import { FormulaSection } from "@/components/FormulaSection";
 import { Hero } from "@/components/Hero";
+import { McpSection } from "@/components/McpSection";
 import { MethodSection } from "@/components/MethodSection";
 import { Nav } from "@/components/Nav";
 import { OperatorCards } from "@/components/OperatorCards";
@@ -34,6 +35,7 @@ function Home() {
     <>
       <Hero />
       <main>
+        <McpSection />
         {/* Top: the curated purchases as operator cards (12; the rest on /purchases) */}
         <OperatorCards limit={12} />
         <EndpointsSection />

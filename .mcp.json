@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "seller-probe": {
+      "type": "http",
+      "url": "https://probe.x402jp.com/mcp"
+    }
+  }
+}

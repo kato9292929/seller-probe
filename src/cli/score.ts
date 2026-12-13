@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { LOG_DIR, SELF_CHECK_DIR, readRecords } from "../log.js";
 import { curatedReport, judgeRow } from "../curated/publish.js";
+import { mcpIndex } from "../mcp-index.js";
 import type { ShapeMap } from "../verdict.js";
 import { existsSync } from "node:fs";
 import { refreshRfqSnapshot, rfqForHost } from "../rfq.js";
@@ -157,6 +158,11 @@ writeFileSync(
     operators: existsSync(resolve(ROOT, "targets/operators.json")) ? JSON.parse(readFileSync(resolve(ROOT, "targets/operators.json"), "utf8")).operators : [],
     now,
   })) + "\n",
+);
+// What the MCP server, /api/v1/check and /badge read (the same records and list as above).
+writeFileSync(
+  resolve(OUT, "mcp-index.json"),
+  JSON.stringify(mcpIndex({ records: curatedRecords as any, curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null, shapes, criteria, now })) + "\n",
 );
 // Successful wallet payments (npm run wallet): published as is; no failed attempt, no payer address.
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");

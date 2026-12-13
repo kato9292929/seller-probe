@@ -1,0 +1,19 @@
+# Submitted as plugin-catalog/seller-probe.yaml in a PR to NousResearch/hermes-agent (by the repo owner).
+name: seller-probe
+title: Seller Probe
+repo: https://github.com/kato9292929/seller-probe
+sha: SHA_AFTER_MERGE
+subdir: agent-plugin
+description: "Check an x402 seller before paying. Seller Probe buys x402 endpoints every week with its own wallet and publishes what came back; this plugin connects its remote MCP server (Streamable HTTP, no auth, free, read-only) and bundles a skill that calls check_seller_before_paying before any x402 payment. Portable Agent Plugins v1 package (plugin.json + mcp.json + skills/), configuration only. Disclosure: every tool call goes to probe.x402jp.com; the tool set is served by that server at runtime and is not covered by the pinned sha. check_my_endpoint sends one unpaid GET to the URL the user gives (https, public hosts, once per host per minute). The server logs host, path, method, tool and time per query, never the query string. No credentials, no payments."
+maintainer: kato9292929
+tier: community
+category: tools
+requires_hermes: ">=0.22.0"
+docs_url: https://github.com/kato9292929/seller-probe#mcp-server-seller-probe-as-an-mcp-server
+version: "1.0.0"
+platforms: []
+capabilities:
+  provides_tools: []
+  provides_hooks: []
+  provides_middleware: []
+  requires_env: []

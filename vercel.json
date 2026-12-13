@@ -4,6 +4,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    },
+    {
+      "source": "/api/v1/check",
+      "destination": "/api/v1-check"
+    },
+    {
+      "source": "/badge",
+      "destination": "/api/badge"
+    },
+    {
       "source": "/reports",
       "destination": "/api/reports"
     },
@@ -65,5 +77,16 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/mcp.js": {
+      "includeFiles": "dist/data/mcp-index.json"
+    },
+    "api/v1-check.js": {
+      "includeFiles": "dist/data/mcp-index.json"
+    },
+    "api/badge.js": {
+      "includeFiles": "dist/data/mcp-index.json"
+    }
+  }
 }
