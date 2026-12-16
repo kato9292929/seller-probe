@@ -74,7 +74,9 @@ export function sessionOf(cfg: QuestConfig, req: Request, now = Date.now()): str
 export function questHandler(d: Deps) {
   const cfg = d.cfg;
   const now = () => d.now?.() ?? new Date();
-  const server = d.server ?? resourceServerFor(facilitatorFor(cfg));
+  // Built on first paid request: without CDP keys (or QUEST_FACILITATOR_URL) the CDP facilitator cannot be made.
+  let server = d.server ?? null;
+  const canSettle = () => !!d.server || cfg.cdpReady || !!cfg.facilitatorUrl;
   const liveLast = new Map<string, number>();
   const routes = new Map<string, (req: Request) => Promise<Response>>();
   const originOf = (req: Request) => d.origin ?? new URL(req.url).origin;
@@ -134,6 +136,8 @@ export function questHandler(d: Deps) {
     };
   };
   const paid = (op: string, desc: string, shape: Shape, prepare: (req: Request) => Promise<Prepared>) => async (req: Request) => {
+    if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
+    server ??= resourceServerFor(facilitatorFor(cfg));
     let h = routes.get(`${op}|${originOf(req)}`);
     if (!h) routes.set(`${op}|${originOf(req)}`, (h = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare })));
     return h(req);
