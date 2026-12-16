@@ -4,6 +4,26 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/quest/api/:op",
+      "destination": "/api/quest?op=:op"
+    },
+    {
+      "source": "/quest/v/:id",
+      "destination": "/api/quest?kind=page&op=:id"
+    },
+    {
+      "source": "/quest/og/:id",
+      "destination": "/api/quest?kind=image&op=:id"
+    },
+    {
+      "source": "/quest",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quest/leaderboard",
+      "destination": "/index.html"
+    },
+    {
       "source": "/mcp",
       "destination": "/api/mcp"
     },
@@ -87,6 +107,10 @@
     },
     "api/badge.js": {
       "includeFiles": "dist/data/mcp-index.json"
+    },
+    "api/quest.js": {
+      "includeFiles": "dist/data/mcp-index.json",
+      "maxDuration": 60
     }
   }
 }

@@ -9,6 +9,7 @@ import { Hero } from "@/components/Hero";
 import { McpSection } from "@/components/McpSection";
 import { MethodSection } from "@/components/MethodSection";
 import { Nav } from "@/components/Nav";
+import { LeaderboardPage, QuestPage } from "@/components/QuestPage";
 import { OperatorCards } from "@/components/OperatorCards";
 import { WalletSection } from "@/components/WalletSection";
 import { ScoresSection } from "@/components/ScoresSection";
@@ -18,6 +19,8 @@ export default function App() {
   const path = window.location.pathname.replace(/\/$/, "");
   if (path === "/check") return <CheckPage />;
   if (path === "/purchases") return <Purchases />;
+  if (path === "/quest") return <QuestPage />;
+  if (path === "/quest/leaderboard") return <LeaderboardPage />;
   return <Home />;
 }
 
