@@ -1008,7 +1008,8 @@ function sessionOf(cfg, req, now = Date.now()) {
 function questHandler(d) {
   const cfg = d.cfg;
   const now = () => d.now?.() ?? /* @__PURE__ */ new Date();
-  const server = d.server ?? resourceServerFor(facilitatorFor(cfg));
+  let server = d.server ?? null;
+  const canSettle = () => !!d.server || cfg.cdpReady || !!cfg.facilitatorUrl;
   const liveLast = /* @__PURE__ */ new Map();
   const routes = /* @__PURE__ */ new Map();
   const originOf = (req) => d.origin ?? new URL(req.url).origin;
@@ -1074,6 +1075,8 @@ function questHandler(d) {
     };
   };
   const paid = (op, desc, shape, prepare) => async (req) => {
+    if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
+    server ??= resourceServerFor(facilitatorFor(cfg));
     let h2 = routes.get(`${op}|${originOf(req)}`);
     if (!h2) routes.set(`${op}|${originOf(req)}`, h2 = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare }));
     return h2(req);
