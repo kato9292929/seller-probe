@@ -668,6 +668,33 @@ function methodology(index, lang) {
     page: `${SITE}/purchases`
   };
 }
+var liveSeen = /* @__PURE__ */ new Map();
+async function liveGate(url, lang, resolve2) {
+  const v = await validateTarget(url, resolve2, lang);
+  if ("error" in v) return { refused: v.error };
+  const w = rateLimit(liveSeen, normHost(v.url.host));
+  if (w) return { refused: { en: `One live check per host per minute (wait ${w} s)`, ja: `\u540C\u3058\u30DB\u30B9\u30C8\u306E\u30E9\u30A4\u30D6\u691C\u67FB\u306F 1 \u5206\u306B 1 \u56DE\u307E\u3067\uFF08\u3042\u3068 ${w} \u79D2\uFF09`, zh: `\u540C\u4E00\u4E3B\u673A\u7684\u5B9E\u65F6\u68C0\u67E5\u6BCF\u5206\u949F 1 \u6B21\uFF08\u8FD8\u9700 ${w} \u79D2\uFF09` }[lang], retry_after_seconds: w };
+  return { url: v.url };
+}
+async function runLive(url, origin, lang, live) {
+  const probeRecord = async (h) => {
+    const r = await fetch(`${origin}/data/hosts/${encodeURIComponent(h)}.json`, { signal: AbortSignal.timeout(5e3) }).catch(() => null);
+    return r?.ok ? await r.json() : null;
+  };
+  return (live ?? checkSeller)(url, { probeRecord, lang });
+}
+function myEndpointReport(index, url, method, lang, live, now) {
+  const record = checkBeforePaying(index, url, method, lang);
+  const t = targetOf(url, method);
+  const e = t ? match(index, t).endpoint : null;
+  const liveReport = live && "items" in live ? live : null;
+  return {
+    record,
+    live_check: liveReport ? { checked_at: liveReport.checked_at, items: liveReport.items.map((i) => ({ id: i.id, label: i.label, status: i.status, detail: i.detail, fix: i.fix })) } : live,
+    missing_for_c3: c3Gaps(e, liveReport, lang),
+    listing: t ? listingStatus(index, t, e, now, lang) : null
+  };
+}
 var PER_IP_PER_MIN = 30;
 var ipHits = /* @__PURE__ */ new Map();
 function ipLimit(ip, now = Date.now(), max = PER_IP_PER_MIN) {
@@ -689,7 +716,6 @@ function logQuery(tool, raw, method, sink = console.log) {
 }
 var clientIp = (req) => (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
 var langSchema = z.enum(["en", "ja", "zh"]).default("en").describe("Language of labels and text: en (default), ja or zh. Codes A1\u2013C4 are the same in every language.");
-var liveSeen = /* @__PURE__ */ new Map();
 var out = (o) => ({ content: [{ type: "text", text: JSON.stringify(o, null, 1) }], structuredContent: o });
 var limited = (wait, lang) => out({ rate_limited: true, retry_after_seconds: wait, message: { en: `Rate limit reached (${PER_IP_PER_MIN} calls per minute per IP). Retry in ${wait} s.`, ja: `\u4E0A\u9650\u306B\u9054\u3057\u307E\u3057\u305F\uFF08IP \u3054\u3068\u306B\u6BCE\u5206 ${PER_IP_PER_MIN} \u56DE\uFF09\u3002${wait} \u79D2\u5F8C\u306B\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002`, zh: `\u5DF2\u8FBE\u4E0A\u9650\uFF08\u6BCF\u4E2A IP \u6BCF\u5206\u949F ${PER_IP_PER_MIN} \u6B21\uFF09\u3002\u8BF7\u5728 ${wait} \u79D2\u540E\u91CD\u8BD5\u3002` }[lang] });
 function buildServer(d) {
@@ -720,31 +746,9 @@ function buildServer(d) {
     if (wait) return limited(wait, lang);
     logQuery("check_my_endpoint", url, method, d.log);
     const index = await idx();
-    const record = checkBeforePaying(index, url, method, lang);
-    const t = targetOf(url, method);
-    const e = t ? match(index, t).endpoint : null;
-    let live = null;
-    const v = await validateTarget(url, d.resolve, lang);
-    if ("error" in v) live = { refused: v.error };
-    else {
-      const host = normHost(v.url.host);
-      const w = rateLimit(liveSeen, host);
-      if (w) live = { refused: { en: `One live check per host per minute (wait ${w} s)`, ja: `\u540C\u3058\u30DB\u30B9\u30C8\u306E\u30E9\u30A4\u30D6\u691C\u67FB\u306F 1 \u5206\u306B 1 \u56DE\u307E\u3067\uFF08\u3042\u3068 ${w} \u79D2\uFF09`, zh: `\u540C\u4E00\u4E3B\u673A\u7684\u5B9E\u65F6\u68C0\u67E5\u6BCF\u5206\u949F 1 \u6B21\uFF08\u8FD8\u9700 ${w} \u79D2\uFF09` }[lang], retry_after_seconds: w };
-      else {
-        const probeRecord = async (h) => {
-          const r = await fetch(`${d.origin}/data/hosts/${encodeURIComponent(h)}.json`, { signal: AbortSignal.timeout(5e3) }).catch(() => null);
-          return r?.ok ? await r.json() : null;
-        };
-        live = await (d.live ?? checkSeller)(v.url, { probeRecord, lang });
-      }
-    }
-    const liveReport = live && "items" in live ? live : null;
-    return out({
-      record,
-      live_check: liveReport ? { checked_at: liveReport.checked_at, items: liveReport.items.map((i) => ({ id: i.id, label: i.label, status: i.status, detail: i.detail, fix: i.fix })) } : live,
-      missing_for_c3: c3Gaps(e, liveReport, lang),
-      listing: t ? listingStatus(index, t, e, d.now?.() ?? /* @__PURE__ */ new Date(), lang) : null
-    });
+    const gate = await liveGate(url, lang, d.resolve);
+    const live = "refused" in gate ? gate : await runLive(gate.url, d.origin, lang, d.live);
+    return out(myEndpointReport(index, url, method, lang, live, d.now?.() ?? /* @__PURE__ */ new Date()));
   });
   server.registerTool("find_verified_endpoints", {
     title: "Find x402 endpoints delivered as published",

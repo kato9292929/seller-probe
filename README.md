@@ -26,6 +26,16 @@ claude plugin install seller-probe@seller-probe
 - MCP Registry: `io.github.kato9292929/seller-probe` (server.json, published by .github/workflows/publish-mcp.yml)
 - Privacy: [PRIVACY.md](PRIVACY.md)
 
+## Seller Probe Quest（/quest、第1弾）
+
+Seller Probe の照会を1回ごとの x402 決済（Base USDC、exact、CDP facilitator）にし、参加者のエージェントが払った回数でランキングを作る。クエストの決済は Probe の購入記録・バッジ・判定に入れない（Upstash Redis に別に記録）。
+
+- 有料（`QUEST_PRICE_USD`、初期値 $0.005、受け取り先 `QUEST_PAY_TO`）: `GET /quest/api/verdict?url=&method=`（/api/v1/check と同じ照会＋共有カード `/quest/v/<id>`・画像 `/quest/og/<id>`）、`GET /quest/api/my-endpoint?url=`（check_my_endpoint と同じ）、`GET /quest/api/verified?network=&max_price=&query=`（find_verified_endpoints と同じ）。402 の extensions.bazaar に入力と出力の形を載せる。
+- 参加: `/quest` で Sign-In with Ethereum → 参加者ごとに CDP Server Wallet の EVM アカウント（名前は参加者アドレスから）。最初の参加で運営ウォレット（CDP アカウント `quest-operator`）から `QUEST_FREE_RUNS` 回分を送る（1アドレス1回、1日の総額上限 `QUEST_FREE_DAILY_CAP_USD`）。実行は `POST /quest/api/run` → `POST /quest/api/run-step` を終わるまで（1ステップ約40秒分）。出金は EIP-3009 で運営がガスを払う。
+- ポイント: 精算1件＝1ポイント（エージェントの決済は参加者へ、外部は支払元へ）。1日 `QUEST_DAILY_POINT_CAP` まで。週は月〜日（UTC）。`/quest/leaderboard`、`GET /quest/api/stats`。
+- ネットワーク: 本番（VERCEL_ENV=production）は Base mainnet、それ以外は Base Sepolia（`QUEST_NETWORK` で上書き）。
+- 環境変数: `CDP_API_KEY_ID`・`CDP_API_KEY_SECRET`・`CDP_WALLET_SECRET`・`QUEST_PAY_TO`・Upstash（`KV_REST_API_URL`/`KV_REST_API_TOKEN` または `UPSTASH_REDIS_REST_URL`/`_TOKEN`）。
+
 ## 構成
 
 ```

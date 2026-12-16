@@ -215,6 +215,43 @@ export function methodology(index: Index, lang: CheckLang) {
   };
 }
 
+// ---------------------------------------------------------------- check_my_endpoint (also /quest/api/my-endpoint)
+
+type LiveReport = Awaited<ReturnType<typeof checkSeller>>;
+type LiveRefused = { refused: string; retry_after_seconds?: number };
+const liveSeen = new Map<string, number>();
+
+/** Whether a live check may run now: https, a public host, once per host per minute. Counts the check when it may. */
+export async function liveGate(url: string, lang: CheckLang, resolve?: Parameters<typeof validateTarget>[1]): Promise<{ url: URL } | LiveRefused> {
+  const v = await validateTarget(url, resolve, lang);
+  if ("error" in v) return { refused: v.error };
+  const w = rateLimit(liveSeen, normHost(v.url.host));
+  if (w) return { refused: { en: `One live check per host per minute (wait ${w} s)`, ja: `同じホストのライブ検査は 1 分に 1 回まで（あと ${w} 秒）`, zh: `同一主机的实时检查每分钟 1 次（还需 ${w} 秒）` }[lang], retry_after_seconds: w };
+  return { url: v.url };
+}
+
+/** The live check itself: one unpaid GET (checkSeller), with the Probe's record for the host. */
+export async function runLive(url: URL, origin: string, lang: CheckLang, live?: typeof checkSeller): Promise<LiveReport> {
+  const probeRecord = async (h: string) => {
+    const r = await fetch(`${origin}/data/hosts/${encodeURIComponent(h)}.json`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
+    return r?.ok ? ((await r.json()) as ProbeRecord) : null;
+  };
+  return (live ?? checkSeller)(url, { probeRecord, lang });
+}
+
+export function myEndpointReport(index: Index, url: string, method: string | undefined, lang: CheckLang, live: LiveReport | LiveRefused | null, now: Date) {
+  const record = checkBeforePaying(index, url, method, lang);
+  const t = targetOf(url, method);
+  const e = t ? match(index, t).endpoint : null;
+  const liveReport = live && "items" in live ? live : null;
+  return {
+    record,
+    live_check: liveReport ? { checked_at: liveReport.checked_at, items: liveReport.items.map((i) => ({ id: i.id, label: i.label, status: i.status, detail: i.detail, fix: i.fix })) } : live,
+    missing_for_c3: c3Gaps(e, liveReport, lang),
+    listing: t ? listingStatus(index, t, e, now, lang) : null,
+  };
+}
+
 // ---------------------------------------------------------------- limits and logs
 
 const PER_IP_PER_MIN = 30;
@@ -247,7 +284,6 @@ export const clientIp = (req: Request) => (req.headers.get("x-real-ip") ?? req.h
 // ---------------------------------------------------------------- MCP
 
 const langSchema = z.enum(["en", "ja", "zh"]).default("en").describe("Language of labels and text: en (default), ja or zh. Codes A1–C4 are the same in every language.");
-const liveSeen = new Map<string, number>();
 const out = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o, null, 1) }], structuredContent: o as Record<string, unknown> });
 const limited = (wait: number, lang: CheckLang) =>
   out({ rate_limited: true, retry_after_seconds: wait, message: { en: `Rate limit reached (${PER_IP_PER_MIN} calls per minute per IP). Retry in ${wait} s.`, ja: `上限に達しました（IP ごとに毎分 ${PER_IP_PER_MIN} 回）。${wait} 秒後に再試行してください。`, zh: `已达上限（每个 IP 每分钟 ${PER_IP_PER_MIN} 次）。请在 ${wait} 秒后重试。` }[lang] });
@@ -284,31 +320,9 @@ export function buildServer(d: Deps) {
     if (wait) return limited(wait, lang);
     logQuery("check_my_endpoint", url, method, d.log);
     const index = await idx();
-    const record = checkBeforePaying(index, url, method, lang);
-    const t = targetOf(url, method);
-    const e = t ? match(index, t).endpoint : null;
-    let live: Awaited<ReturnType<typeof checkSeller>> | { refused: string; retry_after_seconds?: number } | null = null;
-    const v = await validateTarget(url, d.resolve, lang);
-    if ("error" in v) live = { refused: v.error };
-    else {
-      const host = normHost(v.url.host);
-      const w = rateLimit(liveSeen, host);
-      if (w) live = { refused: { en: `One live check per host per minute (wait ${w} s)`, ja: `同じホストのライブ検査は 1 分に 1 回まで（あと ${w} 秒）`, zh: `同一主机的实时检查每分钟 1 次（还需 ${w} 秒）` }[lang], retry_after_seconds: w };
-      else {
-        const probeRecord = async (h: string) => {
-          const r = await fetch(`${d.origin}/data/hosts/${encodeURIComponent(h)}.json`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
-          return r?.ok ? ((await r.json()) as ProbeRecord) : null;
-        };
-        live = await (d.live ?? checkSeller)(v.url, { probeRecord, lang });
-      }
-    }
-    const liveReport = live && "items" in live ? live : null;
-    return out({
-      record,
-      live_check: liveReport ? { checked_at: liveReport.checked_at, items: liveReport.items.map((i) => ({ id: i.id, label: i.label, status: i.status, detail: i.detail, fix: i.fix })) } : live,
-      missing_for_c3: c3Gaps(e, liveReport, lang),
-      listing: t ? listingStatus(index, t, e, d.now?.() ?? new Date(), lang) : null,
-    });
+    const gate = await liveGate(url, lang, d.resolve);
+    const live = "refused" in gate ? gate : await runLive(gate.url, d.origin, lang, d.live);
+    return out(myEndpointReport(index, url, method, lang, live, d.now?.() ?? new Date()));
   });
 
   server.registerTool("find_verified_endpoints", {

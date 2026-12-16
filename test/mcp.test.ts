@@ -51,10 +51,10 @@ test("index: badge over runs, evidence and redacted input", () => {
 
 test("matching: scheme+host+path+method; query, port, www and trailing slash ignored", () => {
   assert.deepEqual(targetOf("https://WWW.Api.Exa.ai:443/search/?q=1#x", "post"), { scheme: "https", host: "api.exa.ai", path: "/search", method: "POST" });
-  assert.equal(checkBeforePaying(index, "https://api.exa.ai/search?secret=1", "POST", "en").match, "endpoint");
-  assert.equal(checkBeforePaying(index, "https://api.exa.ai/search", "GET", "en").match, "host_only");
-  assert.equal(checkBeforePaying(index, "http://api.exa.ai/search", "POST", "en").match, "host_only");
-  assert.equal(checkBeforePaying(index, "https://nobody.example/x", "GET", "en").match, "none");
+  assert.equal((checkBeforePaying(index, "https://api.exa.ai/search?secret=1", "POST", "en") as any).match, "endpoint");
+  assert.equal((checkBeforePaying(index, "https://api.exa.ai/search", "GET", "en") as any).match, "host_only");
+  assert.equal((checkBeforePaying(index, "http://api.exa.ai/search", "POST", "en") as any).match, "host_only");
+  assert.equal((checkBeforePaying(index, "https://nobody.example/x", "GET", "en") as any).match, "none");
 });
 
 test("recommendation follows the table only", () => {
