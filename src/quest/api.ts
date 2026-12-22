@@ -139,7 +139,7 @@ export function questHandler(d: Deps) {
     if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
     server ??= resourceServerFor(facilitatorFor(cfg));
     let h = routes.get(`${op}|${originOf(req)}`);
-    if (!h) routes.set(`${op}|${originOf(req)}`, (h = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare })));
+    if (!h) routes.set(`${op}|${originOf(req)}`, (h = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare, now })));
     return h(req);
   };
   const verdict = paid("verdict", "Seller Probe verdict for an x402 endpoint before you pay it: recommendation, latest verdict, badge over the last three weekly purchases, evidence tx and the input the Probe sent.", VERDICT_SHAPE, verdictPrepare);
