@@ -12,6 +12,7 @@ import { reportSummary } from "../reports.js";
 import { applyReconciliations, outcomeOf } from "../outcome.js";
 import { type Weights, scoreHosts } from "../score.js";
 import { latestTargets } from "../targets.js";
+import { runStatus } from "../run-status.js";
 
 const OUT = resolve(ROOT, process.env.PROBE_PUBLIC_DIR ?? "dist/data");
 const weights: Weights = JSON.parse(readFileSync(resolve(ROOT, "config/weights.json"), "utf8"));
@@ -168,4 +169,10 @@ writeFileSync(
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");
 if (existsSync(ingestedFile)) writeFileSync(resolve(OUT, "ingested.json"), readFileSync(ingestedFile, "utf8"));
 writeFileSync(resolve(OUT, "weights.json"), JSON.stringify(weights, null, 1) + "\n");
+// Last successful measurement (from the records) and failed scheduled runs (status/last-failure.json).
+const failureFile = resolve(ROOT, "status/last-failure.json");
+writeFileSync(
+  resolve(OUT, "status.json"),
+  JSON.stringify({ generated_at, ...runStatus(curatedRecords as any, existsSync(failureFile) ? JSON.parse(readFileSync(failureFile, "utf8")) : {}) }) + "\n",
+);
 console.log(`scored ${list.length} hosts (${list.filter((s) => s.coverage === "full").length} full, rest free_only) from ${records.length} records → ${OUT}`);

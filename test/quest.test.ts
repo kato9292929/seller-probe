@@ -94,7 +94,7 @@ test("an external wallet pays with @x402/fetch: verdict + share card, point to t
   const page = await h.share(new Request(b.share_url), "page", b.share_url.split("/").pop());
   assert.match(await page.text(), /og:image" content="https:\/\/probe\.test\/quest\/og\//);
   const st = await stats(store, new Date("2026-12-16T10:00:00Z"), 1);
-  assert.deepEqual(st[0], { date: "2026-12-16", payments: 1, payers: 1, from_agents: 0, from_external: 1 });
+  assert.deepEqual(st[0], { date: "2026-12-16", payments: 1, payers: 1, from_agents: 0, from_external: 1, free_funded: 0, self_funded: 1 });
   setIndexForTest(null);
 });
 
@@ -125,6 +125,8 @@ test("join by SIWE → free runs once → run N via the agent → points to the 
   assert.deepEqual(lb.this_week.rows.map((r) => [r.points, r.joined]), [[3, true]]);
   const st = await stats(store, new Date("2026-12-16T10:00:00Z"), 1);
   assert.equal(st[0].from_agents, 5);
+  assert.equal(st[0].free_funded, 5); // the 5 free runs paid for all 5
+  assert.equal(st[0].self_funded, 0);
 
   const me: any = await (await call("/quest/api/me", { headers: { cookie } })).json();
   assert.equal(me.points_this_week, 3);
@@ -152,4 +154,20 @@ test("withdrawal authorization is the USDC EIP-3009 typed data for the network",
   const td = withdrawalTypedData(cfg, agentKey.address, participant.address, 25000n, 1000, `0x${"11".repeat(32)}`);
   assert.deepEqual(td.domain, { name: "USDC", version: "2", chainId: 84532, verifyingContract: "0x036CbD53842c5426634e7929541eC2318f3dCF7e" });
   assert.equal(td.message.validBefore, 1600n);
+});
+
+test("agent payments use the free runs first, then count as self-funded", async () => {
+  const s = memoryStore();
+  await s.set(K.agentOwner("0xagent"), "0xowner");
+  await s.set(K.freeLeft("0xowner"), 10000);
+  const p = (tx: string, payer = "0xAgent") => ({ payer, path: "/quest/api/verdict", amount: "5000", tx, network: "eip155:84532", ts: "2026-12-16T10:00:00Z" });
+  const r = [];
+  for (const tx of ["0x1", "0x2", "0x3"]) r.push((await recordPayment(s, p(tx), 500)).funded);
+  r.push((await recordPayment(s, p("0x4", "0xexternal"), 500)).funded);
+  assert.deepEqual(r, ["free", "free", "self", "self"]);
+  assert.equal((await recordPayment(s, p("0x3"), 500)).duplicate, true);
+  const [d] = await stats(s, new Date("2026-12-16T12:00:00Z"), 1);
+  assert.equal(d.free_funded, 2);
+  assert.equal(d.self_funded, 2);
+  assert.equal(Number(await s.get(K.freeLeft("0xowner"))), 0);
 });
