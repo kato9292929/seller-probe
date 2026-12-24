@@ -359,6 +359,7 @@ export function CuratedSection() {
           </div>
         </>
       )}
+      <KyaBlock />
     </section>
   );
 }
@@ -448,6 +449,50 @@ export function EndpointDetail({ i }: { i: Item }) {
         </>
       ) : (
         <p className="text-muted-foreground">{t({ ja: "まだ購入していません。", en: "Not bought yet.", zh: "尚未购买。" })}</p>
+      )}
+    </div>
+  );
+}
+
+type KyaFile = {
+  method: Record<"ja" | "en" | "zh", { fields: Record<string, string>; limits: string; note: string }>;
+  summary: {
+    pay_tos: { base: number; solana: number } | null; with_deposits_30d: number | null; sanctioned: number | null; sanctions_checked_at: string | null;
+    arkham: { looked_up: number; labeled: number; spent_usd: number } | null; clusters: { groups: number; largest_hosts: number } | null;
+  } | null;
+};
+
+/** payTo KYA: what each field of the check's kya block means (/data/kya.json, written by npm run score). */
+function KyaBlock() {
+  const { t, lang } = useLang();
+  const [k, setK] = useState<KyaFile | null>(null);
+  useEffect(() => {
+    fetch("/data/kya.json").then(async (r) => r.ok && setK(await r.json()), () => {});
+  }, []);
+  if (!k) return null;
+  const m = k.method[lang];
+  const s = k.summary;
+  return (
+    <div id="kya" className="mt-12 rounded-xl border bg-card/60 p-6">
+      <h3 className="mb-2 text-lg font-medium">{t({ ja: "payTo の KYA（決済前の照会の kya）", en: "payTo KYA (the kya block of a check)", zh: "payTo 的 KYA（付款前查询中的 kya）" })}</h3>
+      <dl className="space-y-2 text-sm">
+        {Object.entries(m.fields).map(([f, d]) => (
+          <div key={f}>
+            <dt className="font-mono text-foreground">{f}</dt>
+            <dd className="text-muted-foreground">{d}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 text-sm text-muted-foreground">{m.limits}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{m.note}</p>
+      {s?.pay_tos && (
+        <p className="mt-4 text-sm tabular-nums">
+          {t({
+            ja: `payTo ${s.pay_tos.base + s.pay_tos.solana}（Base ${s.pay_tos.base}・Solana ${s.pay_tos.solana}）、直近30日に入金 ${s.with_deposits_30d ?? "—"}、制裁リスト ${s.sanctioned ?? "—"}、まとまり ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} ホスト）、Arkham 照会 ${s.arkham?.looked_up ?? 0}（ラベル ${s.arkham?.labeled ?? 0}）`,
+            en: `payTos ${s.pay_tos.base + s.pay_tos.solana} (Base ${s.pay_tos.base}, Solana ${s.pay_tos.solana}); with deposits in 30 days ${s.with_deposits_30d ?? "—"}; on a sanctions list ${s.sanctioned ?? "—"}; groups ${s.clusters?.groups ?? "—"} (largest ${s.clusters?.largest_hosts ?? "—"} hosts); Arkham lookups ${s.arkham?.looked_up ?? 0} (${s.arkham?.labeled ?? 0} labeled)`,
+            zh: `payTo ${s.pay_tos.base + s.pay_tos.solana} 个（Base ${s.pay_tos.base}、Solana ${s.pay_tos.solana}）；最近 30 天有入金 ${s.with_deposits_30d ?? "—"}；在制裁名单上 ${s.sanctioned ?? "—"}；关联群 ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} 个主机）；Arkham 查询 ${s.arkham?.looked_up ?? 0}（有标签 ${s.arkham?.labeled ?? 0}）`,
+          })}
+        </p>
       )}
     </div>
   );

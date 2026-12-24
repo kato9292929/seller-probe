@@ -118,7 +118,47 @@ function endpointView(e, lang) {
     probe_page: pageUrl(e)
   };
 }
+var SANCTIONED_TEXT = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "\u6255\u308F\u306A\u3044\uFF1ApayTo \u306E\u30A2\u30C9\u30EC\u30B9\u304C\u5236\u88C1\u30EA\u30B9\u30C8\uFF08Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\uFF09\u306B\u8F09\u3063\u3066\u3044\u308B\u3002",
+  zh: "\u4E0D\u8981\u4ED8\u6B3E\uFF1ApayTo \u5730\u5740\u5728\u5236\u88C1\u540D\u5355\u4E0A\uFF08Chainalysis \u5236\u88C1\u9884\u8A00\u673A\u6216 OFAC SDN \u540D\u5355\uFF09\u3002"
+};
+function kyaView(index, host) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest?.verdict ?? "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n) => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    operator: pts.map((p) => p.operator).find(Boolean) ?? null,
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at
+  };
+}
 function checkBeforePaying(index, raw, method, lang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay", recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+function checkBeforePayingBase(index, raw, method, lang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL \u3068\u3057\u3066\u8AAD\u3081\u307E\u305B\u3093", zh: "\u65E0\u6CD5\u8BC6\u522B\u4E3A URL" }[lang] };
   const m = match(index, t);

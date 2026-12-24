@@ -211,10 +211,22 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 |---|---|---|
 | 定義 | `src/config.ts:37` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
 | 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:120` で呼ぶ） |
-| 2 | `src/budget.ts:30` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:31`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:134` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
+| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:134` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
 | 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.05"`。上の 2 つを抜けても署名しない二重の柵 |
 
 署名は 1・2 を通った後の `src/probe-paid.ts:146`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
+
+## payTo の KYA（2026-12-24 から）
+
+`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana）について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
+
+1. `kya/payto-index.json`：直近 7 日の 402 に出た payTo をホストごとにまとめた一覧。
+2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日の USDC の入金（件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたら `truncated`）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
+3. `kya/sanctions-YYYY-MM-DD.json`：Base の payTo は Chainalysis の制裁オラクル（Ethereum mainnet の `0x40C57923924B5c5c5455c48D93317139ADDaC8fb`、`isSanctioned`）と OFAC の SDN リスト、Solana の payTo は SDN リストと照合する。鍵は要らない。
+4. `kya/arkham-YYYY-MM-DD.json`：入金のある payTo を入金額の多い順に、Arkham の x402 API（`POST https://api.arkm.com/x402/intelligence/address`、1 件 $0.20）で照会する。**1 回目は合計 $20、それ以降は 1 回 $5 まで**、同じ payTo は 90 日たってから照会し直す。送る前に試行を `kya/arkham-attempts.jsonl` に書き、その額は上の 7 日間 $25 にも数える。1 件 $0.20 なので、1 コール $0.05 の上限（売り手からの購入用）とは別の上限にしている。402 の提示が $0.20 でなければ署名しない。名前を出すのは Arkham が付けた事業者のラベルだけで、個人のラベルは出さない。
+5. `kya/clusters-YYYY-MM-DD.json`：同じ payTo・複数の payTo を出すホスト・同じ資金元・同じ送り先でつながるホストのまとまり。つながりを示す地図で、不正の証拠ではない。10 を超える payTo とつながるウォレット（取引所や決済の中継とみられるもの）はつながりに使わない。
+
+`/api/v1/check` と MCP の `check_seller_before_paying` は、結果を `kya`（`pay_to`・`operator`・`sanctioned`・`cluster`・`independent_senders_30d`・`checked_at`）として返す。`sanctioned: true` のときだけ推奨を `do_not_pay` にし、ほかの項目は参考情報。週次購入（`paid-weekly`）のあとに走り、Arkham の照会は実際の購入を有効にしているとき（`PROBE_PAID_ENABLED`）だけ行う。
 
 ## 実行
 
