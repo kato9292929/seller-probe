@@ -1,8 +1,37 @@
+import { useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
+import { getJson } from "@/lib/data";
 import { Nav } from "./Nav";
 
 const VIDEO =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260314_131748_f2ca2a28-fed7-44c8-b9a9-bd9acdd5ec31.mp4";
+
+type Status = { last_free: string | null; last_paid: string | null; failing: string[]; failures: Record<string, { failed_at: string }> };
+const at = (ts: string | null) => (ts ? ts.slice(0, 16).replace("T", " ") + " UTC" : "—");
+
+// Last successful measurement (from the records) and any scheduled run failing since (/data/status.json).
+function RunStatusLine() {
+  const { t } = useLang();
+  const [s, setS] = useState<Status | null>(null);
+  useEffect(() => {
+    getJson<Status>("/data/status.json").then(setS, () => setS(null));
+  }, []);
+  if (!s) return null;
+  const failing = s.failing.filter((w) => w === "free-probe" || w === "paid-probe");
+  return (
+    <p className="animate-fade-rise-delay-2 mt-6 text-xs text-muted-foreground sm:text-sm">
+      {t({ ja: "Last successful measurement", en: "Last successful measurement", zh: "最近一次成功测量" })}
+      {": "}
+      {t({ ja: "daily", en: "daily", zh: "每日" })} {at(s.last_free)} · {t({ ja: "weekly purchase", en: "weekly purchase", zh: "每周购买" })} {at(s.last_paid)}
+      {failing.map((w) => (
+        <span key={w} className="block text-amber-300">
+          {w === "free-probe" ? t({ ja: "The daily measurement failed", en: "The daily measurement failed", zh: "每日测量失败" }) : t({ ja: "The weekly purchase failed", en: "The weekly purchase failed", zh: "每周购买失败" })}{" "}
+          {at(s.failures[w]?.failed_at ?? null)}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 export function Hero() {
   const { t } = useLang();
@@ -37,6 +66,7 @@ export function Hero() {
         >
           {t({ ja: "View Scores", en: "View Scores", zh: "查看评分" })}
         </a>
+        <RunStatusLine />
       </section>
     </header>
   );

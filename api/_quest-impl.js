@@ -676,6 +676,8 @@ var K = {
   dayPoints: (day, addr) => `q:pts:${day}:${lower(addr)}`,
   week: (week) => `q:lb:${week}`,
   stats: (day, f) => `q:st:${day}:${f}`,
+  /** Free-run balance (USDC base units) still unspent in a participant's agent wallet. */
+  freeLeft: (addr) => `q:freeleft:${lower(addr)}`,
   payers: (day) => `q:payers:${day}`,
   days: "q:days"
 };
@@ -684,17 +686,25 @@ async function recordPayment(s, p, cap, now = new Date(p.ts)) {
   const owner = await s.get(K.agentOwner(payer));
   const source = owner ? "agent" : "external";
   const to = owner ?? payer;
-  if (!await s.set(K.pay(p.tx), { ...p, payer, points_to: to, source }, { nx: true, ex: 400 * DAY })) return { counted: false, duplicate: true, points_to: to, source };
+  if (!await s.set(K.pay(p.tx), { ...p, payer, points_to: to, source }, { nx: true, ex: 400 * DAY })) return { counted: false, duplicate: true, points_to: to, source, funded: "self" };
+  let funded = "self";
+  if (owner) {
+    const amt = Number(p.amount) || 0;
+    const left = await s.incrby(K.freeLeft(owner), -amt, 400 * DAY);
+    if (left >= 0 && amt > 0) funded = "free";
+    else await s.incrby(K.freeLeft(owner), amt, 400 * DAY);
+  }
   const day = dayOf(now);
-  await s.lpush(K.recent, { ...p, payer, points_to: to, source }, 500);
+  await s.lpush(K.recent, { ...p, payer, points_to: to, source, funded }, 500);
   await s.incrby(K.stats(day, "total"), 1, 400 * DAY);
   await s.incrby(K.stats(day, source), 1, 400 * DAY);
+  await s.incrby(K.stats(day, funded), 1, 400 * DAY);
   await s.sadd(K.payers(day), payer, 400 * DAY);
   await s.zincrby(K.days, 0, day);
   const n = await s.incrby(K.dayPoints(day, to), 1, 3 * DAY);
   const counted = n <= cap;
   if (counted) await s.zincrby(K.week(weekOf(now)), 1, to, 120 * DAY);
-  return { counted, duplicate: false, points_to: to, source };
+  return { counted, duplicate: false, points_to: to, source, funded };
 }
 var shortAddr = (a) => `${a.slice(0, 6)}\u2026${a.slice(-4)}`;
 async function leaderboard(s, now = /* @__PURE__ */ new Date(), n = 50) {
@@ -717,7 +727,9 @@ async function stats(s, now = /* @__PURE__ */ new Date(), days = 30) {
       payments: total,
       payers: total ? await s.scard(K.payers(day)) : 0,
       from_agents: Number(await s.get(K.stats(day, "agent"))) || 0,
-      from_external: Number(await s.get(K.stats(day, "external"))) || 0
+      from_external: Number(await s.get(K.stats(day, "external"))) || 0,
+      free_funded: Number(await s.get(K.stats(day, "free"))) || 0,
+      self_funded: Number(await s.get(K.stats(day, "self"))) || 0
     });
   }
   return out;
@@ -789,7 +801,7 @@ function paidRoute(a) {
         amount: String(result.paymentRequirements?.amount ?? a.cfg.priceAtomic),
         tx: settled.transaction,
         network: settled.network,
-        ts: (/* @__PURE__ */ new Date()).toISOString()
+        ts: (a.now?.() ?? /* @__PURE__ */ new Date()).toISOString()
       }, a.cfg.dailyPointCap).catch(() => null);
       if (rec) a.onRecorded?.(rec);
     }
@@ -962,6 +974,11 @@ function shareImage(v) {
 }
 
 // src/quest/api.ts
+async function statsBody(s, now) {
+  const days = await stats(s, now);
+  const sum = (k) => days.reduce((n, d) => n + d[k], 0);
+  return { totals_30d: { payments: sum("payments"), from_agents: sum("from_agents"), from_external: sum("from_external"), free_funded: sum("free_funded"), self_funded: sum("self_funded") }, days };
+}
 var langOf = (v) => v === "ja" || v === "zh" ? v : "en";
 var DAY2 = 86400;
 var MAX_RUNS = 100;
@@ -1078,7 +1095,7 @@ function questHandler(d) {
     if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
     server ??= resourceServerFor(facilitatorFor(cfg));
     let h2 = routes.get(`${op}|${originOf(req)}`);
-    if (!h2) routes.set(`${op}|${originOf(req)}`, h2 = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare }));
+    if (!h2) routes.set(`${op}|${originOf(req)}`, h2 = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare, now }));
     return h2(req);
   };
   const verdict = paid("verdict", "Seller Probe verdict for an x402 endpoint before you pay it: recommendation, latest verdict, badge over the last three weekly purchases, evidence tx and the input the Probe sent.", VERDICT_SHAPE, verdictPrepare);
@@ -1146,6 +1163,7 @@ function questHandler(d) {
     try {
       const tx = await d.wallets.sendUsdc(await d.wallets.operator(), agent.address, amount);
       await d.store.set(`q:free:${addr}`, { at: now().toISOString(), tx, amount: amount.toString() });
+      await d.store.set(K.freeLeft(addr), Number(amount), { ex: 400 * DAY2 });
       return { granted: true, runs: cfg.freeRuns, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` };
     } catch (e) {
       await d.store.incrby(capKey, -Number(amount));
@@ -1267,6 +1285,7 @@ function questHandler(d) {
     const bal = await d.wallets.balance(agent.address);
     if (bal <= 0n) return json(400, { error: "empty", message: "Nothing to withdraw" });
     const tx = await d.wallets.withdraw(agent, getAddress(addr), bal);
+    await d.store.del(K.freeLeft(addr));
     return json(200, { amount_usdc: Number(bal) / 1e6, to: addr, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` });
   }
   async function info(req) {
@@ -1311,7 +1330,7 @@ function questHandler(d) {
       case "leaderboard":
         return d.store ? json(200, { ...await leaderboard(d.store, now()), note: "Prizes go only to addresses that joined by signing in (joined: true)." }, { "cache-control": "public, max-age=30" }) : needStore();
       case "stats":
-        return d.store ? json(200, { days: await stats(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts." }, { "cache-control": "public, max-age=60" }) : needStore();
+        return d.store ? json(200, { ...await statsBody(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts. free_funded: paid from the free runs the Probe funded; self_funded: paid with the participant's or external payer's own USDC." }, { "cache-control": "public, max-age=60" }) : needStore();
       default:
         return json(404, { error: "not_found" });
     }

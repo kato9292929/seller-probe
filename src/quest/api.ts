@@ -13,6 +13,12 @@ import { VERDICT_LABEL, type Verdict } from "../verdict.js";
 import { type QuestConfig, questConfig } from "./config.js";
 import { type Prepared, type Shape, json, paidRoute, resourceServerFor, routeConfig, facilitatorFor } from "./paywall.js";
 import { K, dayOf, leaderboard, lower, stats, weekOf } from "./points.js";
+
+async function statsBody(s: Store, now: Date) {
+  const days = await stats(s, now);
+  const sum = (k: "payments" | "from_agents" | "from_external" | "free_funded" | "self_funded") => days.reduce((n, d) => n + d[k], 0);
+  return { totals_30d: { payments: sum("payments"), from_agents: sum("from_agents"), from_external: sum("from_external"), free_funded: sum("free_funded"), self_funded: sum("self_funded") }, days };
+}
 import { type Store, upstashStore } from "./store.js";
 import { type Account, type Wallets, cdpWallets } from "./wallets.js";
 import { shareHtml, shareImage } from "./share.js";
@@ -207,6 +213,7 @@ export function questHandler(d: Deps) {
     try {
       const tx = await d.wallets!.sendUsdc(await d.wallets!.operator(), agent.address, amount);
       await d.store!.set(`q:free:${addr}`, { at: now().toISOString(), tx, amount: amount.toString() });
+      await d.store!.set(K.freeLeft(addr), Number(amount), { ex: 400 * DAY });
       return { granted: true, runs: cfg.freeRuns, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` };
     } catch (e) {
       await d.store!.incrby(capKey, -Number(amount));
@@ -327,6 +334,7 @@ export function questHandler(d: Deps) {
     const bal = await d.wallets!.balance(agent.address);
     if (bal <= 0n) return json(400, { error: "empty", message: "Nothing to withdraw" });
     const tx = await d.wallets!.withdraw(agent, getAddress(addr), bal);
+    await d.store!.del(K.freeLeft(addr)); // unspent free runs left with the withdrawal
     return json(200, { amount_usdc: Number(bal) / 1e6, to: addr, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` });
   }
 
@@ -356,7 +364,7 @@ export function questHandler(d: Deps) {
       case "run-step": return runStep(req);
       case "withdraw": return withdraw(req);
       case "leaderboard": return d.store ? json(200, { ...(await leaderboard(d.store, now())), note: "Prizes go only to addresses that joined by signing in (joined: true)." }, { "cache-control": "public, max-age=30" }) : needStore()!;
-      case "stats": return d.store ? json(200, { days: await stats(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts." }, { "cache-control": "public, max-age=60" }) : needStore()!;
+      case "stats": return d.store ? json(200, { ...(await statsBody(d.store, now())), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts. free_funded: paid from the free runs the Probe funded; self_funded: paid with the participant's or external payer's own USDC." }, { "cache-control": "public, max-age=60" }) : needStore()!;
       default: return json(404, { error: "not_found" });
     }
   }

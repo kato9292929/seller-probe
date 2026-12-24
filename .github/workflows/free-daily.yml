@@ -21,7 +21,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Type check only: the tests run on push / pull request (ci.yml), so a test unrelated to the
+      # measurement can no longer stop it.
+      - run: npx tsc --noEmit
       - name: Select targets
         run: npm run targets
       - name: Free probe
@@ -48,5 +50,20 @@ jobs:
           git add log targets data
           git diff --cached --quiet && exit 0
           git commit -m "free probe $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done
+          exit 1
+      - name: Record failed run (status/, never log/)
+        if: ${{ failure() }}
+        run: |
+          WF=free-probe RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" node -e '
+            const fs = require("fs"); const f = "status/last-failure.json"; fs.mkdirSync("status", { recursive: true });
+            const prev = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
+            prev[process.env.WF] = { failed_at: new Date().toISOString(), run_url: process.env.RUN_URL };
+            fs.writeFileSync(f, JSON.stringify(prev, null, 1) + "\n");'
+          git config user.name "seller-probe[bot]"
+          git config user.email "seller-probe@users.noreply.github.com"
+          git add status
+          git diff --cached --quiet && exit 0
+          git commit -m "free-probe failed $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done
           exit 1
