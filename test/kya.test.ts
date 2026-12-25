@@ -73,6 +73,10 @@ test("2-3 Arkham: business label kept, person label withheld, queue by deposits,
     { address: A(1), network: BASE, role: "pay_to", checked_at: "2026-08-01T00:00:00Z", labeled: false, operator: null, entity_id: null, entity_type: null, label_kind: "none" },
   ], NOW);
   assert.deepEqual(q.map((x) => x.pay_to), [A(2), A(1)]); // A(3): no deposits; A(4): checked 23 days ago
+  // A truncated payTo goes first, even with a small (or no) counted amount.
+  const t = { ...d(A(5), 0.4), truncated: true };
+  const t0 = { ...d(A(6), 0, 0), truncated: true };
+  assert.deepEqual(arkhamQueue([d(A(2), 50), t, t0], [], NOW).map((x) => x.pay_to), [A(5), A(6), A(2)]);
   assert.equal(arkhamRunCap(true), 20_000_000n);
   assert.equal(arkhamRunCap(false), 5_000_000n);
 });
