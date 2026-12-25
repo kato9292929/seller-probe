@@ -397,4 +397,5 @@ export async function handleQuest(req: Request): Promise<Response> {
   const pub = new Request(`${origin}/quest/api/${op}${qs ? `?${qs}` : ""}`, { method: req.method, headers: req.headers, body: req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer() });
   return handler.route(pub);
 }
+export { errorResponse } from "./cdp-error.js";
 export { SITE };

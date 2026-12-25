@@ -229,7 +229,7 @@ var bareGet = async (url) => {
   }
   return { status: res.status, header: (h2) => res.headers.get(h2), body: Buffer.concat(chunks).toString("utf8") };
 };
-var item = (id, label2, status, detail, fix = null) => ({ id, label: label2, status, detail, fix });
+var item = (id, label2, status2, detail, fix = null) => ({ id, label: label2, status: status2, detail, fix });
 function v2Layout(p, lang = "ja") {
   if (p.spec_version !== "v2") return null;
   const doc = p.raw;
@@ -809,7 +809,7 @@ function adapter(req) {
     getBody: async () => void 0
   };
 }
-var json = (status, body, headers = {}) => new Response(JSON.stringify(body ?? {}), { status, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-expose-headers": "payment-required, payment-response, x-payment-response", ...headers } });
+var json = (status2, body, headers = {}) => new Response(JSON.stringify(body ?? {}), { status: status2, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-expose-headers": "payment-required, payment-response, x-payment-response", ...headers } });
 function paidRoute(a) {
   let http3 = null;
   let init = null;
@@ -902,6 +902,42 @@ import { x402Client } from "@x402/core/client";
 import { registerExactEvmScheme as registerExactEvmScheme2 } from "@x402/evm/exact/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { createPublicClient, encodeFunctionData, erc20Abi, http, parseSignature } from "viem";
+
+// src/quest/cdp-error.ts
+var status = (e) => e?.name === "APIError" ? e.statusCode : void 0;
+var failures = /* @__PURE__ */ new WeakMap();
+async function classify2(e, evm, name) {
+  if (e?.cause?.name === "InvalidWalletSecretFormatError") return { code: "wallet_secret_format" };
+  if (e?.name === "UserInputValidationError") return { code: "api_key_format" };
+  if (e?.name === "UnknownError" && /^Failed to generate Ed25519 JWT/.test(e.cause?.message ?? "")) return { code: "api_key_format" };
+  if (e?.name === "NetworkError") return { code: "cdp_network" };
+  if (status(e) === 401) {
+    const read = await evm.getAccount({ name }).then(() => 200, status);
+    if (read === 404) return { code: "wallet_secret_rejected" };
+    if (read === 401) return { code: "api_key_rejected" };
+  }
+  return {
+    code: "cdp_other",
+    ...typeof e?.statusCode === "number" ? { statusCode: e.statusCode } : {},
+    ...typeof e?.errorType === "string" ? { errorType: e.errorType } : {},
+    ...typeof e?.correlationId === "string" ? { correlationId: e.correlationId } : {}
+  };
+}
+async function getOrCreateAccount(evm, name) {
+  try {
+    return await evm.getOrCreateAccount({ name });
+  } catch (e) {
+    if (e && typeof e === "object") failures.set(e, await classify2(e, evm, name));
+    throw e;
+  }
+}
+function errorResponse(e) {
+  const cdp = e && typeof e === "object" ? failures.get(e) : void 0;
+  if (cdp) return Response.json({ error: "quest_error", ...cdp }, { status: 500 });
+  return Response.json({ error: "quest_error", detail: String(e?.message ?? e).slice(0, 200) }, { status: 500 });
+}
+
+// src/quest/wallets.ts
 var agentName = (participant) => `q-${createHash("sha256").update(participant.toLowerCase()).digest("hex").slice(0, 32)}`;
 var OPERATOR_NAME = "quest-operator";
 var TWA_ABI = [{
@@ -947,7 +983,7 @@ function cdpWallets(cfg) {
   let cdp = null;
   const c = () => cdp ??= new CdpClient();
   const pub = createPublicClient({ transport: http(process.env.QUEST_RPC_URL || cfg.net.rpc) });
-  const acct = async (name) => await c().evm.getOrCreateAccount({ name });
+  const acct = async (name) => await getOrCreateAccount(c().evm, name);
   return {
     agent: (p) => acct(agentName(p)),
     operator: () => acct(OPERATOR_NAME),
@@ -1403,6 +1439,7 @@ async function handleQuest(req) {
 }
 export {
   SITE,
+  errorResponse,
   handleQuest,
   questHandler,
   sessionCookie,
