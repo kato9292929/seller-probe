@@ -158,12 +158,15 @@ export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[]
   }
   const cutoff = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
   return deposits
-    .filter((d) => d.deposits_30d > 0)
+    // A truncated payTo (Solana, past the per-payTo transaction cap) has more transfers than were
+    // counted, so its real deposits are unknown and likely large: it goes first, and is kept even
+    // when the counted part held no deposit.
+    .filter((d) => d.deposits_30d > 0 || d.truncated)
     .filter((d) => {
       const at = fresh.get(keyOf(d.network, d.pay_to));
       return !at || at < cutoff;
     })
-    .sort((a, b) => b.amount_30d_usdc - a.amount_30d_usdc || b.deposits_30d - a.deposits_30d);
+    .sort((a, b) => Number(b.truncated) - Number(a.truncated) || b.amount_30d_usdc - a.amount_30d_usdc || b.deposits_30d - a.deposits_30d);
 }
 
 /** Per-run spend cap in USDC base units: $20 for the first run (no earlier Arkham file), $5 after. */
