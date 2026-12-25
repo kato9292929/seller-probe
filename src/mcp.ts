@@ -11,6 +11,8 @@ import { type CheckLang, type ProbeRecord, checkSeller, rateLimit, validateTarge
 import type { IndexEndpoint } from "./mcp-index.js";
 import { normHost, normPath } from "./mcp-index.js";
 import { VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict } from "./verdict.js";
+import type { KyaIndex } from "./kya/core.js";
+import { KYA_METHOD } from "./kya/method.js";
 
 export const SITE = "https://probe.x402jp.com";
 export const SERVER_NAME = "io.github.kato9292929/seller-probe";
@@ -20,6 +22,7 @@ type Index = {
   curation: { generated_at: string; rules: Record<CheckLang, string[]> } | null;
   endpoints: IndexEndpoint[];
   excluded: Record<string, { scope: string; url: string | null; reason: string; reason_label: string; detail: string | null }[]>;
+  kya?: KyaIndex | null;
 };
 
 // ---------------------------------------------------------------- data
@@ -115,8 +118,53 @@ function endpointView(e: IndexEndpoint, lang: CheckLang) {
   };
 }
 
+const SANCTIONED_TEXT: Record<CheckLang, string> = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "払わない：payTo のアドレスが制裁リスト（Chainalysis の制裁オラクルか OFAC の SDN リスト）に載っている。",
+  zh: "不要付款：payTo 地址在制裁名单上（Chainalysis 制裁预言机或 OFAC SDN 名单）。",
+};
+
+/** The payTo KYA for a host (null when the free probe has never seen it publish a payTo). */
+export function kyaView(index: Index, host: string) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts: Record<string, number> | null = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest?.verdict ?? "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n): n is number => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    operator: pts.map((p) => p.operator).find(Boolean) ?? null,
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at,
+  };
+}
+
 /** check_seller_before_paying (and GET /api/v1/check). */
 export function checkBeforePaying(index: Index, raw: string, method: string | undefined, lang: CheckLang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  // Only a sanctions hit changes the recommendation; the rest of the KYA is information.
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay" as Recommendation, recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+
+function checkBeforePayingBase(index: Index, raw: string, method: string | undefined, lang: CheckLang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL として読めません", zh: "无法识别为 URL" }[lang] };
   const m = match(index, t);
@@ -210,6 +258,7 @@ export function methodology(index: Index, lang: CheckLang) {
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "毎週月曜、Probe は自分のウォレットで対象の各エンドポイントを1回ずつ買う。対象の一覧は毎月1日に選び直す。", zh: "每周一 Probe 用自己的钱包将名单中的每个端点各购买一次。名单每月 1 日重新选定。" }[lang],
     curation_date: index.curation?.generated_at?.slice(0, 10) ?? null,
+    kya: KYA_METHOD[lang],
     data_as_of: index.generated_at,
     page: `${SITE}/purchases`,
   };
@@ -219,6 +268,8 @@ export function methodology(index: Index, lang: CheckLang) {
 
 type LiveReport = Awaited<ReturnType<typeof checkSeller>>;
 type LiveRefused = { refused: string; retry_after_seconds?: number };
+
+
 const liveSeen = new Map<string, number>();
 
 /** Whether a live check may run now: https, a public host, once per host per minute. Counts the check when it may. */

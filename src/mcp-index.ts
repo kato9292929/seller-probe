@@ -6,6 +6,7 @@ import type { CuratedFile } from "./curated/curate.js";
 import { REASONS_EN, rulesFor } from "./curated/curate.js";
 import { judgeRow } from "./curated/publish.js";
 import { CRITERIA_VERSION, type ShapeMap, type Verdict, badgeFromRuns, fromProbeRow } from "./verdict.js";
+import type { KyaIndex } from "./kya/core.js";
 
 type Row = Record<string, any> & { ts: string; kind: string; host: string };
 
@@ -99,7 +100,7 @@ function endpointRow(i: CuratedFile["items"][number], rows: Row[], shapes?: Shap
   };
 }
 
-export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shapes?: ShapeMap; now: Date; criteria?: unknown }) {
+export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shapes?: ShapeMap; now: Date; criteria?: unknown; kya?: KyaIndex | null }) {
   const rows = a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run);
   const byId = new Map<string, Row[]>();
   for (const r of rows) (byId.get(String(r.curated_id)) ?? byId.set(String(r.curated_id), []).get(String(r.curated_id))!).push(r);
@@ -119,5 +120,6 @@ export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shape
     curation: cur ? { generated_at: cur.generated_at, rules: { ja: rulesFor("ja"), en: rulesFor("en"), zh: rulesFor("zh") } } : null,
     endpoints,
     excluded,
+    kya: a.kya ?? null,
   };
 }

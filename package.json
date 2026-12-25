@@ -27,7 +27,8 @@
     "probe:curated": "tsx src/cli/probe-curated.ts",
     "logos": "tsx src/cli/logos.ts",
     "wallet": "tsx src/cli/wallet.ts",
-    "wallet:scan": "tsx src/cli/wallet-scan.ts"
+    "wallet:scan": "tsx src/cli/wallet-scan.ts",
+    "kya": "tsx src/cli/kya.ts"
   },
   "dependencies": {
     "@coinbase/cdp-sdk": "^1.60.0",

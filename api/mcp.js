@@ -481,6 +481,46 @@ var VERDICT_DEFINITION = {
 var normHost = (h) => h.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 var normPath = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p) || "/";
 
+// src/kya/method.ts
+var KYA_METHOD = {
+  en: {
+    fields: {
+      pay_to: "The payTo addresses the host published in its 402 (daily free probe, last 7 days), per network.",
+      operator: "The business entity Arkham labels the payTo with; null when it has no label. Person labels are never shown.",
+      sanctioned: "true if the payTo is on the Chainalysis sanctions oracle (Base payTos, checked on Ethereum mainnet) or the OFAC SDN list; false if checked and not listed; null if not checked. true makes the recommendation do_not_pay.",
+      cluster: "The group of hosts linked to this payTo (same payTo, a host publishing several payTos, the same funding source or sales destination) and the latest purchase verdicts of the group's listed endpoints.",
+      independent_senders_30d: "Wallets that sent USDC to the payTo in the last 30 days and never received USDC from it (circular flows removed).",
+      checked_at: "When the sanctions check last ran."
+    },
+    limits: "Arkham lookups are paid ($0.20 each): at most $20 in the first run and $5 per run after, payTos with the most deposits first; a payTo is looked up again after 90 days.",
+    note: "The cluster is a map of connections, not evidence of fraud. Other KYA fields do not change the recommendation."
+  },
+  ja: {
+    fields: {
+      pay_to: "\u30DB\u30B9\u30C8\u304C 402 \u3067\u51FA\u3057\u305F payTo\uFF08\u6BCE\u65E5\u306E\u7121\u6599\u306E\u6E2C\u5B9A\u306E\u76F4\u8FD17\u65E5\u5206\uFF09\u3002\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u3054\u3068\u3002",
+      operator: "Arkham \u304C payTo \u306B\u4ED8\u3051\u305F\u4E8B\u696D\u8005\u306E\u30E9\u30D9\u30EB\u3002\u30E9\u30D9\u30EB\u304C\u306A\u3051\u308C\u3070 null\u3002\u500B\u4EBA\u306E\u30E9\u30D9\u30EB\u306F\u51FA\u3055\u306A\u3044\u3002",
+      sanctioned: "Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\uFF08Base \u306E payTo \u306F Ethereum mainnet \u3067\u7167\u5408\uFF09\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\u306B\u8F09\u3063\u3066\u3044\u308C\u3070 true\u3001\u7167\u5408\u3057\u3066\u8F09\u3063\u3066\u3044\u306A\u3051\u308C\u3070 false\u3001\u7167\u5408\u3057\u3066\u3044\u306A\u3051\u308C\u3070 null\u3002true \u306A\u3089\u63A8\u5968\u3092 do_not_pay \u306B\u3059\u308B\u3002",
+      cluster: "\u3053\u306E payTo \u3068\u3064\u306A\u304C\u308B\u30DB\u30B9\u30C8\u306E\u307E\u3068\u307E\u308A\uFF08\u540C\u3058 payTo\u3001\u8907\u6570\u306E payTo \u3092\u51FA\u3059\u30DB\u30B9\u30C8\u3001\u540C\u3058\u8CC7\u91D1\u5143\u30FB\u9001\u308A\u5148\uFF09\u3068\u3001\u307E\u3068\u307E\u308A\u306E\u5BFE\u8C61\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u306E\u76F4\u8FD1\u306E\u8CFC\u5165\u306E\u5224\u5B9A\u3002",
+      independent_senders_30d: "\u76F4\u8FD130\u65E5\u306B payTo \u3078 USDC \u3092\u9001\u3063\u305F\u30A6\u30A9\u30EC\u30C3\u30C8\u306E\u3046\u3061\u3001payTo \u304B\u3089 USDC \u3092\u53D7\u3051\u53D6\u3063\u305F\u3053\u3068\u306E\u306A\u3044\u3082\u306E\uFF08\u5FAA\u74B0\u3092\u9664\u3044\u305F\u6570\uFF09\u3002",
+      checked_at: "\u5236\u88C1\u306E\u7167\u5408\u3092\u6700\u5F8C\u306B\u884C\u3063\u305F\u65E5\u6642\u3002"
+    },
+    limits: "Arkham \u306E\u7167\u4F1A\u306F\u6709\u6599\uFF081\u4EF6 $0.20\uFF09\u30021\u56DE\u76EE\u306F\u5408\u8A08 $20\u3001\u305D\u308C\u4EE5\u964D\u306F1\u56DE $5 \u307E\u3067\u3001\u5165\u91D1\u306E\u591A\u3044 payTo \u304B\u3089\u9806\u306B\u7167\u4F1A\u3059\u308B\u3002\u540C\u3058 payTo \u306F90\u65E5\u305F\u3063\u3066\u304B\u3089\u7167\u4F1A\u3057\u76F4\u3059\u3002",
+    note: "\u307E\u3068\u307E\u308A\u306F\u3064\u306A\u304C\u308A\u3092\u793A\u3059\u5730\u56F3\u3067\u3001\u4E0D\u6B63\u306E\u8A3C\u62E0\u3067\u306F\u306A\u3044\u3002\u5236\u88C1\u4EE5\u5916\u306E KYA \u306E\u9805\u76EE\u306F\u63A8\u5968\u3092\u5909\u3048\u306A\u3044\u3002"
+  },
+  zh: {
+    fields: {
+      pay_to: "\u4E3B\u673A\u5728 402 \u4E2D\u516C\u5E03\u7684 payTo\uFF08\u6BCF\u65E5\u514D\u8D39\u63A2\u6D4B\u7684\u6700\u8FD1 7 \u5929\uFF09\uFF0C\u6309\u7F51\u7EDC\u5217\u51FA\u3002",
+      operator: "Arkham \u4E3A\u8BE5 payTo \u6807\u6CE8\u7684\u4F01\u4E1A\u5B9E\u4F53\uFF1B\u65E0\u6807\u7B7E\u65F6\u4E3A null\u3002\u4E0D\u663E\u793A\u4E2A\u4EBA\u6807\u7B7E\u3002",
+      sanctioned: "\u82E5 payTo \u5728 Chainalysis \u5236\u88C1\u9884\u8A00\u673A\uFF08Base \u7684 payTo \u5728 Ethereum \u4E3B\u7F51\u4E0A\u6838\u5BF9\uFF09\u6216 OFAC SDN \u540D\u5355\u4E0A\u5219\u4E3A true\uFF1B\u5DF2\u6838\u5BF9\u4E14\u4E0D\u5728\u540D\u5355\u4E0A\u4E3A false\uFF1B\u672A\u6838\u5BF9\u4E3A null\u3002\u4E3A true \u65F6\u63A8\u8350\u6539\u4E3A do_not_pay\u3002",
+      cluster: "\u4E0E\u8BE5 payTo \u76F8\u5173\u8054\u7684\u4E3B\u673A\u7FA4\uFF08\u540C\u4E00 payTo\u3001\u516C\u5E03\u591A\u4E2A payTo \u7684\u4E3B\u673A\u3001\u76F8\u540C\u7684\u8D44\u91D1\u6765\u6E90\u6216\u6536\u6B3E\u53BB\u5411\uFF09\uFF0C\u4EE5\u53CA\u8BE5\u7FA4\u4E2D\u540D\u5355\u7AEF\u70B9\u7684\u6700\u65B0\u8D2D\u4E70\u5224\u5B9A\u3002",
+      independent_senders_30d: "\u6700\u8FD1 30 \u5929\u5411 payTo \u53D1\u9001\u8FC7 USDC\u3001\u4E14\u4ECE\u672A\u4ECE\u8BE5 payTo \u6536\u5230\u8FC7 USDC \u7684\u94B1\u5305\u6570\uFF08\u5DF2\u6392\u9664\u5FAA\u73AF\u8D44\u91D1\uFF09\u3002",
+      checked_at: "\u6700\u8FD1\u4E00\u6B21\u5236\u88C1\u6838\u5BF9\u7684\u65F6\u95F4\u3002"
+    },
+    limits: "Arkham \u67E5\u8BE2\u9700\u4ED8\u8D39\uFF08\u6BCF\u6B21 $0.20\uFF09\uFF1A\u9996\u6B21\u8FD0\u884C\u5408\u8BA1\u4E0D\u8D85\u8FC7 $20\uFF0C\u4E4B\u540E\u6BCF\u6B21\u4E0D\u8D85\u8FC7 $5\uFF0C\u6309\u5165\u91D1\u591A\u5C11\u4F9D\u6B21\u67E5\u8BE2\uFF1B\u540C\u4E00 payTo 90 \u5929\u540E\u518D\u67E5\u3002",
+    note: "\u5173\u8054\u7FA4\u662F\u663E\u793A\u5173\u8054\u5173\u7CFB\u7684\u5730\u56FE\uFF0C\u4E0D\u662F\u6B3A\u8BC8\u8BC1\u636E\u3002\u9664\u5236\u88C1\u5916\uFF0C\u5176\u4ED6 KYA \u5B57\u6BB5\u4E0D\u6539\u53D8\u63A8\u8350\u3002"
+  }
+};
+
 // src/mcp.ts
 var SITE = "https://probe.x402jp.com";
 var SERVER_NAME = "io.github.kato9292929/seller-probe";
@@ -572,7 +612,47 @@ function endpointView(e, lang) {
     probe_page: pageUrl(e)
   };
 }
+var SANCTIONED_TEXT = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "\u6255\u308F\u306A\u3044\uFF1ApayTo \u306E\u30A2\u30C9\u30EC\u30B9\u304C\u5236\u88C1\u30EA\u30B9\u30C8\uFF08Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\uFF09\u306B\u8F09\u3063\u3066\u3044\u308B\u3002",
+  zh: "\u4E0D\u8981\u4ED8\u6B3E\uFF1ApayTo \u5730\u5740\u5728\u5236\u88C1\u540D\u5355\u4E0A\uFF08Chainalysis \u5236\u88C1\u9884\u8A00\u673A\u6216 OFAC SDN \u540D\u5355\uFF09\u3002"
+};
+function kyaView(index, host) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest?.verdict ?? "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n) => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    operator: pts.map((p) => p.operator).find(Boolean) ?? null,
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at
+  };
+}
 function checkBeforePaying(index, raw, method, lang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay", recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+function checkBeforePayingBase(index, raw, method, lang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL \u3068\u3057\u3066\u8AAD\u3081\u307E\u305B\u3093", zh: "\u65E0\u6CD5\u8BC6\u522B\u4E3A URL" }[lang] };
   const m = match(index, t);
@@ -664,6 +744,7 @@ function methodology(index, lang) {
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "\u6BCE\u9031\u6708\u66DC\u3001Probe \u306F\u81EA\u5206\u306E\u30A6\u30A9\u30EC\u30C3\u30C8\u3067\u5BFE\u8C61\u306E\u5404\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u30921\u56DE\u305A\u3064\u8CB7\u3046\u3002\u5BFE\u8C61\u306E\u4E00\u89A7\u306F\u6BCE\u67081\u65E5\u306B\u9078\u3073\u76F4\u3059\u3002", zh: "\u6BCF\u5468\u4E00 Probe \u7528\u81EA\u5DF1\u7684\u94B1\u5305\u5C06\u540D\u5355\u4E2D\u7684\u6BCF\u4E2A\u7AEF\u70B9\u5404\u8D2D\u4E70\u4E00\u6B21\u3002\u540D\u5355\u6BCF\u6708 1 \u65E5\u91CD\u65B0\u9009\u5B9A\u3002" }[lang],
     curation_date: index.curation?.generated_at?.slice(0, 10) ?? null,
+    kya: KYA_METHOD[lang],
     data_as_of: index.generated_at,
     page: `${SITE}/purchases`
   };
