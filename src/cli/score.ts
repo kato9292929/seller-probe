@@ -101,9 +101,16 @@ function buyerView(host: string) {
 rmSync(resolve(OUT, "hosts"), { recursive: true, force: true });
 mkdirSync(resolve(OUT, "hosts"), { recursive: true });
 const generated_at = now.toISOString();
+// Grouped once: filtering every record again for each host made the build take 15+ minutes.
+const rowsOf = new Map<string, typeof records>();
+for (const r of records) {
+  if (r.kind !== "free" && r.kind !== "paid") continue;
+  const rows = rowsOf.get(r.host);
+  if (rows) rows.push(r);
+  else rowsOf.set(r.host, [r]);
+}
 for (const s of scores) {
-  const history = records
-    .filter((r) => r.host === s.host && (r.kind === "free" || r.kind === "paid"))
+  const history = (rowsOf.get(s.host) ?? [])
     .sort((a, b) => b.ts.localeCompare(a.ts))
     .slice(0, 60)
     .map(pick);
