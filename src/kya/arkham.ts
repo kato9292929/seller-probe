@@ -2,7 +2,8 @@
 // POST https://api.arkm.com/x402/intelligence/address — $0.20 (1 credit) per call, checked against
 // the 402 quote before signing. Caps: $0.20 per call, $20 for the first run, $5 per run after,
 // and the Probe's $25 / 7 days (every attempt is written to kya/arkham-attempts.jsonl before it is
-// sent and counted by src/budget.ts). Signed payment headers are never written anywhere.
+// sent and counted by src/budget.ts). A run also never spends more than the wallet held when it
+// started, and stops at a refused payment or after MAX_FAILURES failures in a row. Signed payment headers are never written anywhere.
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
@@ -17,10 +18,16 @@ const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 
 export type Attempt = { kind: "kya_attempt"; ts: string; endpoint: string; amount: string; network: string; ok?: boolean; tx?: string | null };
 
+/** Failed lookups in a row (any reason) after which the run stops asking. */
+export const MAX_FAILURES = 3;
+
 export class ArkhamBuyer {
   private client: x402Client;
   private http: x402HTTPClient;
+  private failures = 0;
   spent = 0n;
+  /** Why no further lookup is made in this run, once one of the stops below is reached. */
+  halted: string | null = null;
   constructor(
     key: `0x${string}`,
     private runCap: bigint,
@@ -28,16 +35,37 @@ export class ArkhamBuyer {
     private attemptsFile: string,
     private now = () => new Date(),
     private fetcher: typeof fetch = fetch,
+    /** Atomic USDC the wallet held at the start of the run. */
+    private balance: bigint | null = null,
   ) {
     this.client = new x402Client();
     registerExactEvmScheme(this.client, { signer: privateKeyToAccount(key) });
     this.http = new x402HTTPClient(this.client);
   }
 
-  /** Null when a cap stops the call (nothing is signed then). */
+  /** Null when a cap, the balance or earlier failures stop the call (nothing is sent then). */
   async lookup(address: string, network: KyaNetwork): Promise<(ArkhamResult & { tx: string | null }) | null> {
-    if (this.spent + ARKHAM_PER_CALL > this.runCap) return null;
-    if (this.weekSpent + this.spent + ARKHAM_PER_CALL > LIMITS.perWeek) return null;
+    if (this.halted) return null;
+    const next = this.spent + ARKHAM_PER_CALL;
+    if (next > this.runCap) return this.halt("run cap reached");
+    if (this.weekSpent + next > LIMITS.perWeek) return this.halt("7-day cap reached");
+    if (this.balance !== null && next > this.balance) return this.halt("wallet balance used up");
+    try {
+      const r = await this.buy(address, network);
+      this.failures = 0;
+      return r;
+    } catch (e) {
+      if (++this.failures >= MAX_FAILURES) this.halt(`${MAX_FAILURES} failures in a row`);
+      throw e;
+    }
+  }
+
+  private halt(reason: string): null {
+    this.halted ??= reason;
+    return null;
+  }
+
+  private async buy(address: string, network: KyaNetwork): Promise<ArkhamResult & { tx: string | null }> {
     const body = JSON.stringify({ address, chain: network === BASE ? "base" : "solana" });
     const init = { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(30_000) };
     const first = await this.fetcher(ARKHAM_URL, init);
@@ -58,6 +86,8 @@ export class ArkhamBuyer {
       tx = null;
     }
     this.write({ kind: "kya_attempt", ts: this.now().toISOString(), endpoint: ARKHAM_URL, amount: "0", network: BASE, ok: paid.ok, tx });
+    // 402 again = the payment itself was refused; the next one would be too.
+    if (paid.status === 402) this.halt("payment refused (HTTP 402)");
     if (!paid.ok) throw new Error(`Arkham: HTTP ${paid.status} after payment`);
     await sleep(1100); // well under Arkham's per-wallet rate limits
     return { ...parseArkham(await paid.json()), tx };

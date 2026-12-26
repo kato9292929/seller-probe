@@ -9,6 +9,7 @@ import { x402Client } from "@x402/core/client";
 import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { type Hex, createPublicClient, encodeFunctionData, erc20Abi, http, parseSignature } from "viem";
+import { getOrCreateAccount } from "./cdp-error.js";
 import type { QuestConfig } from "./config.js";
 
 export const agentName = (participant: string) => `q-${createHash("sha256").update(participant.toLowerCase()).digest("hex").slice(0, 32)}`;
@@ -60,7 +61,7 @@ export function cdpWallets(cfg: QuestConfig): Wallets {
   let cdp: CdpClient | null = null;
   const c = () => (cdp ??= new CdpClient());
   const pub = createPublicClient({ transport: http(process.env.QUEST_RPC_URL || cfg.net.rpc) });
-  const acct = async (name: string) => (await c().evm.getOrCreateAccount({ name })) as unknown as Account & { transfer: (o: any) => Promise<{ transactionHash: string }> };
+  const acct = async (name: string) => (await getOrCreateAccount(c().evm, name)) as unknown as Account & { transfer: (o: any) => Promise<{ transactionHash: string }> };
   return {
     agent: (p) => acct(agentName(p)),
     operator: () => acct(OPERATOR_NAME),

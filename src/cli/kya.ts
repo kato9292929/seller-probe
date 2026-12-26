@@ -5,6 +5,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { privateKeyToAccount } from "viem/accounts";
+import { readBalance } from "../balance.js";
 import { KYA_ATTEMPTS_FILE, spentLast7Days } from "../budget.js";
 import { LOG_DIR, readRecords } from "../log.js";
 import { ArkhamBuyer } from "../kya/arkham.js";
@@ -105,7 +107,10 @@ if (steps.has("arkham")) {
   if (!key || process.env.KYA_ARKHAM_ENABLED !== "1") log("arkham: skipped (needs PROBE_EVM_PRIVATE_KEY and KYA_ARKHAM_ENABLED=1)");
   else {
     const firstRun = previous.length === 0;
-    const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE());
+    // Read after the weekly purchase, so what that spent is already gone. Unreadable: nothing is bought.
+    const { balance } = await readBalance("base", privateKeyToAccount(key).address);
+    if (balance === null) log("arkham: wallet balance unreadable, nothing bought in this run");
+    const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, balance ?? 0n);
     const records: ArkhamRecord[] = [];
     const queue = arkhamQueue(deposits, previous, now);
     let stopped = false;
@@ -135,6 +140,7 @@ if (steps.has("arkham")) {
         if (stopped) break;
       }
     }
+    if (buyer.halted) log(`arkham: stopped (${buyer.halted})`);
     write(`arkham-${date}.json`, {
       checked_at: now.toISOString(), endpoint: "POST https://api.arkm.com/x402/intelligence/address ($0.20)",
       run_cap_usd: Number(arkhamRunCap(firstRun)) / 1e6, spent_usd: Number(buyer.spent) / 1e6,

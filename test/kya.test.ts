@@ -126,6 +126,38 @@ test("2-3 Arkham buyer: a quote other than $0.20 is refused before signing", asy
   assert.equal(existsSync(file), false);
 });
 
+test("2-3 Arkham buyer: never spends past the wallet balance", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "kya-")), "attempts.jsonl");
+  const { fetcher, calls } = quoteFetcher();
+  const buyer = new ArkhamBuyer(KEY, 20_000_000n, 0n, file, () => NOW, fetcher, 350_000n);
+  assert.ok(await buyer.lookup(A(1), BASE));
+  assert.equal(await buyer.lookup(A(2), BASE), null);
+  assert.equal(calls.length, 2);
+  assert.equal(buyer.spent, 200_000n);
+  assert.match(buyer.halted!, /balance/);
+});
+
+test("2-3 Arkham buyer: a refused payment stops the run; other failures stop it after 3 in a row", async () => {
+  const run = async (status: number, n: number) => {
+    const file = join(mkdtempSync(join(tmpdir(), "kya-")), "attempts.jsonl");
+    const { fetcher } = quoteFetcher();
+    let paid = 0;
+    const failing = (async (u: string, init: any) => {
+      const r = await fetcher(u, init);
+      if (r.status === 402) return r;
+      paid++;
+      return new Response("{}", { status });
+    }) as unknown as typeof fetch;
+    const buyer = new ArkhamBuyer(KEY, 20_000_000n, 0n, file, () => NOW, failing);
+    for (let i = 0; i < n; i++) await assert.rejects(buyer.lookup(A(i + 1), BASE), /after payment/);
+    assert.equal(await buyer.lookup(A(90), BASE), null);
+    assert.equal(paid, n);
+    assert.equal(buyer.spent, 200_000n * BigInt(n));
+  };
+  await run(402, 1);
+  await run(500, 3);
+});
+
 function fixtureIndex(): PayToIndex {
   return {
     generated_at: NOW.toISOString(), source: "test", window_days: 7,
