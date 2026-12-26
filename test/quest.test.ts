@@ -137,6 +137,22 @@ test("join by SIWE → free runs once → run N via the agent → points to the 
   setIndexForTest(null);
 });
 
+test("a failed free transfer names the operator to fund, and the same address gets the free runs afterwards", async () => {
+  const { call, wallets } = setup();
+  const send = wallets.sendUsdc;
+  const join = async () => {
+    const { message } = await (await call(`/quest/api/nonce?address=${participant.address}`)).json() as any;
+    return (await (await call("/quest/api/join", { method: "POST", body: JSON.stringify({ message, signature: await participant.signMessage({ message }) }) })).json() as any).free;
+  };
+  wallets.sendUsdc = async () => { throw new Error("ERC20: transfer amount exceeds balance"); };
+  assert.deepEqual(await join(), { granted: false, reason: "transfer_failed", message: "ERC20: transfer amount exceeds balance", operator: "0x9999999999999999999999999999999999999999" });
+  wallets.sendUsdc = send;
+  const ok = await join();
+  assert.equal(ok.granted, true);
+  assert.equal("operator" in ok, false);
+  setIndexForTest(null);
+});
+
 test("points: idempotent by tx, weeks start Monday, daily cap", async () => {
   const s = memoryStore();
   const p = { payer: "0xAbc", path: "/quest/api/verdict", amount: "5000", tx: "0x1", network: "eip155:8453", ts: "2026-12-16T00:00:00Z" };
