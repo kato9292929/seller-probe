@@ -210,15 +210,18 @@ export function questHandler(d: Deps) {
       await d.store!.del(`q:free:${addr}`);
       return { granted: false, reason: "daily_cap_reached" };
     }
+    let operator: string | undefined;
     try {
-      const tx = await d.wallets!.sendUsdc(await d.wallets!.operator(), agent.address, amount);
+      const op = await d.wallets!.operator();
+      operator = op.address;
+      const tx = await d.wallets!.sendUsdc(op, agent.address, amount);
       await d.store!.set(`q:free:${addr}`, { at: now().toISOString(), tx, amount: amount.toString() });
       await d.store!.set(K.freeLeft(addr), Number(amount), { ex: 400 * DAY });
       return { granted: true, runs: cfg.freeRuns, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` };
     } catch (e) {
       await d.store!.incrby(capKey, -Number(amount));
       await d.store!.del(`q:free:${addr}`);
-      return { granted: false, reason: "transfer_failed", message: (e as Error).message.slice(0, 200) };
+      return { granted: false, reason: "transfer_failed", message: (e as Error).message.slice(0, 200), operator };
     }
   }
 
