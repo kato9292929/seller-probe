@@ -8,6 +8,7 @@ permissions:
 concurrency:
   group: probe-data
   cancel-in-progress: false
+  queue: max # wait in line; the default keeps one pending run and cancels the rest
 jobs:
   free:
     runs-on: ubuntu-latest
