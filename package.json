@@ -28,7 +28,8 @@
     "logos": "tsx src/cli/logos.ts",
     "wallet": "tsx src/cli/wallet.ts",
     "wallet:scan": "tsx src/cli/wallet-scan.ts",
-    "kya": "tsx src/cli/kya.ts"
+    "kya": "tsx src/cli/kya.ts",
+    "auto-check": "tsx src/cli/auto-check.ts"
   },
   "dependencies": {
     "@coinbase/cdp-sdk": "^1.60.0",

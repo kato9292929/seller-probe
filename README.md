@@ -295,10 +295,24 @@ npm run wallet:new
 | `paid-weekly.yml` | 月曜 04:41 | ○（`dry_run` 入力、既定 true） | 厳選エンドポイントの購入（`npm run probe:curated`）→ `log/` を main にコミット |
 | `curate-monthly.yml` | 毎月 1 日 02:23 | ○ | 選び直し（`npm run curate`、支払いなし）→ `targets/curated.json` を main にコミット |
 | `self-check-weekly.yml` | 月曜 05:53 | ○ | 自社への再送・キャッシュ試験 → `self-check/` を main にコミット |
+| `auto-check.yml` | free-daily・paid-weekly が終わるたび（失敗・打ち切りも含む） | ○ | 記録の点検（下の「自動点検」、支払いなし）→ `status/anomalies.json` を main にコミット、GitHub Issue |
 
-- 4 つとも `permissions: contents: write`、`concurrency: probe-data`（直列）、checkout は `ref: main`。
+- `auto-check.yml` 以外の 4 つは `permissions: contents: write`、`concurrency: probe-data`（直列）、checkout は `ref: main`。
 - **本番の支払いのスイッチ**：リポジトリ変数 `PROBE_PAID_ENABLED` が `true` のときだけ paid-probe は実際に支払い、self-check も動く。それまでは paid-probe は定期実行でも dry-run になり、self-check は「paid runs not enabled」と記録して終わる。dry-run の結果を確認してから `true` にする。
 - **Secrets が無いとき**：paid-probe と self-check はエラーで落とさず、`kind: "run_skipped"`, `reason: "secrets not configured (未設定)"`, `missing: [...]` を記録して正常終了する（片方のチェーンだけ設定されていれば、そのチェーンだけ測る）。
+
+### 自動点検
+
+`npm run auto-check`（`src/auto-check.ts`）が `log/` を読み、次に当たるものを `status/anomalies.json` に書き、GitHub Issue（ラベル `auto-check`）で知らせる。
+
+| 種類 | 条件 |
+|---|---|
+| `free_402_drop` | 毎日の計測で、402 を返したホストが直近 7 回の中央値より 20% 以上少ない |
+| `free_timeouts` | 毎日の計測で、タイムアウトが全体の 10% を超えた |
+| `paid_missing` | 週次購入が予定日（月曜）に記録を残さなかった。その後の購入が記録されると消える |
+| `paid_refused_twice` | 続けて 2 回の週次購入で、同じ URL が同じ理由で決済の前に断られた。上限超えや入力不明で Probe が送らなかったものは入れない |
+
+開いている Issue は種類ごとに 1 つ。続いている間は本文を書き換え、出なくなったら閉じる。`status/anomalies.json` は中身が変わったときだけ書く。
 
 ### Secrets と Variables
 
