@@ -30,7 +30,7 @@ jobs:
         run: npm run auto-check
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PURCHASE_ENDED: ${{ (github.event.workflow_run.event == 'schedule' && startsWith(github.event.workflow_run.name, 'paid-probe')) && '1' || '0' }}
+          RUN_ENDED: ${{ github.event.workflow_run.event == 'schedule' && (startsWith(github.event.workflow_run.name, 'paid-probe') && 'paid' || 'free') || '' }}
       - name: Commit
         if: ${{ always() }}
         run: |

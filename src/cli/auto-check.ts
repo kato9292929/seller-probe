@@ -1,12 +1,23 @@
 // npm run auto-check: writes status/anomalies.json; with GITHUB_TOKEN and GITHUB_REPOSITORY, syncs the issues.
+// npm run auto-check -- --urls: only lists, on this terminal, the URLs refused twice in a row.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { findAnomalies, LABEL, syncIssues, type Issue, type Issues } from "../auto-check.js";
+import { findAnomalies, LABEL, refusedTwice, syncIssues, type Issue, type Issues } from "../auto-check.js";
 import { ROOT } from "../config.js";
 import { LOG_DIR } from "../log.js";
 
 const now = new Date();
-const found = findAnomalies(LOG_DIR(), now, process.env.PURCHASE_ENDED === "1");
+
+if (process.argv.includes("--urls")) {
+  if (process.env.CI) throw new Error("--urls is for local use: the workflow's log is public");
+  const r = refusedTwice(LOG_DIR(), now);
+  if (r) console.log(`${r.dates.join(" / ")}: ${r.urls.length}`);
+  for (const u of r?.urls ?? []) console.log(`${u.url}\t${u.reason}`);
+  process.exit(0);
+}
+
+const ended = process.env.RUN_ENDED;
+const found = findAnomalies(LOG_DIR(), now, ended === "free" || ended === "paid" ? ended : null);
 for (const a of found) console.log(`${a.kind} ${a.date}: ${a.detail}`);
 if (!found.length) console.log("no anomaly");
 
