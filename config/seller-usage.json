@@ -77,16 +77,6 @@
    "checked": "2026-12-27",
    "why": "url には、同社の索引に載っている x402 のエンドポイントを渡す（載っていないと 404）。"
   },
-  "https://win.oneshotagent.com/v1/tools/find/person": {
-   "method": "POST",
-   "body": {
-    "query": "CTO at Coinbase",
-    "limit": 1
-   },
-   "source_url": "https://win.oneshotagent.com/openapi.json",
-   "checked": "2026-12-27",
-   "why": "料金は 1人あたりの単価 × limit（省くと 25）。1人分を買う。"
-  },
   "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/trending_pools": {
    "method": "GET",
    "query": {
@@ -194,6 +184,39 @@
    "source_url": "https://docs.coingecko.com/ai-integration/x402.md",
    "checked": "2026-12-27",
    "why": "ドキュメントの例と同じ呼び方。"
+  },
+  "https://win.oneshotagent.com/v1/tools/lookup/place-earthquakes": {
+   "method": "POST",
+   "body": {
+    "latitude": 37.77,
+    "longitude": -122.42
+   },
+   "source_url": "https://win.oneshotagent.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "緯度・経度は定義の例（サンフランシスコ）。"
+  },
+  "https://win.oneshotagent.com/v1/tools/lookup/vehicle-recalls": {
+   "method": "POST",
+   "body": {
+    "make": "Honda",
+    "model": "CR-V",
+    "model_year": 2019,
+    "limit": 1
+   },
+   "source_url": "https://win.oneshotagent.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "定義の例。"
+  },
+  "https://stableenrich.dev/api/exa/search": {
+   "method": "POST",
+   "body": {
+    "query": "x402 protocol",
+    "type": "auto",
+    "numResults": 3
+   },
+   "source_url": "https://stableenrich.dev/openapi.json",
+   "checked": "2026-12-27",
+   "why": "定義の例は人物の検索（category: people）で、個人の情報が返る。人物でない語で検索する。"
   }
  },
  "headers": {
@@ -257,6 +280,22 @@
    "description": "UUID Generator",
    "price_usd": 0.005,
    "source_url": "https://www.api-xpay.com/openapi.json",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/place-earthquakes",
+   "name": "Earthquakes",
+   "description": "Earthquakes recorded near a point, newest first",
+   "price_usd": 0.005,
+   "source_url": "https://win.oneshotagent.com/openapi.json",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/vehicle-recalls",
+   "name": "Vehicle recalls",
+   "description": "Safety recalls issued for a vehicle make, model and model year",
+   "price_usd": 0.005,
+   "source_url": "https://win.oneshotagent.com/openapi.json",
    "checked": "2026-12-27"
   }
  ]

@@ -12979,6 +12979,30 @@
    "operator": "TBS Company SIREN/VAT/LEI API",
    "reason": "not_for_sale",
    "detail": "Free readiness probe"
+  },
+  {
+   "scope": "endpoint",
+   "host": "win.oneshotagent.com",
+   "url": "https://win.oneshotagent.com/v1/tools/find/person",
+   "operator": "OneShot Agent API",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
+  },
+  {
+   "scope": "endpoint",
+   "host": "win.oneshotagent.com",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
+   "operator": "OneShot Agent API",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.twit.sh",
+   "url": "https://x402.twit.sh/users/by/username",
+   "operator": "twit.sh — Plug AI agents into X",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
   }
  ],
  "excluded_counts": {
@@ -12990,7 +13014,8 @@
   "template_url": 312,
   "over_max": 55,
   "not_for_sale": 7,
-  "prepaid_only": 4
+  "prepaid_only": 4,
+  "personal_data": 3
  },
  "cut_at_max": 80,
  "items": [
@@ -15131,17 +15156,17 @@
    "x402_endpoint_id": "41f4c0f0c03a6ca1"
   },
   {
-   "id": "f0f6c7887e2096ec",
+   "id": "d_bb1eaf2c6edafd",
    "operator": "payto:0x9fb365e4e9385e2a39febad70368267e6f571d9a",
    "operator_name": "OneShot Agent API",
    "host": "win.oneshotagent.com",
-   "url": "https://win.oneshotagent.com/v1/tools/find/person",
-   "name": "OneShot Agent API",
-   "description": "People and contact discovery, paid per person requested: the rate on the pricing page × requested limit (default 25), with no refund for rows not found. Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page × requested limit for up to that many people; no phone hit is guaranteed. The advertised amount is a discovery placeholder; pricing is quoted per request. Send X-Agent-ID with a valid wallet address to receive a priced 402.",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/place-earthquakes",
+   "name": "Earthquakes",
+   "description": "Earthquakes recorded near a point, newest first",
    "category": "search",
-   "price_usd": 0.001,
-   "network": "eip155:8453",
-   "pay_to": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+   "price_usd": 0.005,
+   "network": null,
+   "pay_to": null,
    "reasons": {
     "listed_in": [
      "most_called"
@@ -15149,101 +15174,25 @@
     "operator_tx": 3334,
     "operator_buyers": 15,
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 11109,
-    "endpoint_payers_30d": 2,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
+    "endpoint_calls_30d": null,
+    "endpoint_payers_30d": null,
+    "endpoint_stats_source": "none: from the seller's docs"
    },
-   "bazaar": {
-    "input": {
-     "body": {
-      "query": "CTO at Coinbase"
-     },
-     "bodyType": "json",
-     "method": "POST",
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "body": {
-       "properties": {
-        "include_phone": {
-         "default": false,
-         "description": "Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page × requested limit (default 25) for up to that many people; no phone hit is guaranteed.",
-         "type": "boolean"
-        },
-        "query": {
-         "description": "Person search query",
-         "type": "string"
-        }
-       },
-       "required": [
-        "query"
-       ]
-      },
-      "bodyType": {
-       "enum": [
-        "json",
-        "form-data",
-        "text"
-       ],
-       "type": "string"
-      },
-      "method": {
-       "enum": [
-        "POST"
-       ],
-       "type": "string"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method",
-      "bodyType",
-      "body"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "request_id": "uuid",
-      "status": "processing"
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "f0f6c7887e2096ec"
+   "bazaar": null,
+   "x402_endpoint_id": null
   },
   {
-   "id": "17b03dc834cb5db1",
+   "id": "d_07e1e47b8afb97",
    "operator": "payto:0x9fb365e4e9385e2a39febad70368267e6f571d9a",
    "operator_name": "OneShot Agent API",
    "host": "win.oneshotagent.com",
-   "url": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
-   "name": "OneShot Agent API",
-   "description": "Profile enrichment from a name and company, an email, a phone or a profile URL. Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page for up to one person; no phone hit is guaranteed. The advertised amount is a discovery placeholder; pricing is quoted per request. Send X-Agent-ID with a valid wallet address to receive a priced 402.",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/vehicle-recalls",
+   "name": "Vehicle recalls",
+   "description": "Safety recalls issued for a vehicle make, model and model year",
    "category": "messaging",
-   "price_usd": 0.001,
-   "network": "eip155:8453",
-   "pay_to": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+   "price_usd": 0.005,
+   "network": null,
+   "pay_to": null,
    "reasons": {
     "listed_in": [
      "most_called"
@@ -15251,123 +15200,12 @@
     "operator_tx": 3334,
     "operator_buyers": 15,
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 8535,
-    "endpoint_payers_30d": 2,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
+    "endpoint_calls_30d": null,
+    "endpoint_payers_30d": null,
+    "endpoint_stats_source": "none: from the seller's docs"
    },
-   "bazaar": {
-    "input": {
-     "body": {
-      "company": "Example",
-      "name": "Jane Doe"
-     },
-     "bodyType": "json",
-     "method": "POST",
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "body": {
-       "properties": {
-        "company": {
-         "description": "Employer name or domain, e.g. \"Coinbase\" or \"coinbase.com\"",
-         "type": "string"
-        },
-        "company_domain": {
-         "description": "Employer domain (older name; company takes a name or a domain)",
-         "type": "string"
-        },
-        "company_name": {
-         "description": "Employer name (older name; company takes a name or a domain)",
-         "type": "string"
-        },
-        "email": {
-         "description": "Email address",
-         "format": "email",
-         "type": "string"
-        },
-        "include_phone": {
-         "default": false,
-         "description": "Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page for up to one person; no phone hit is guaranteed.",
-         "type": "boolean"
-        },
-        "linkedin_url": {
-         "description": "Same as profile_url (older name)",
-         "format": "uri",
-         "type": "string"
-        },
-        "name": {
-         "description": "Full name",
-         "type": "string"
-        },
-        "phone": {
-         "description": "Phone number",
-         "type": "string"
-        },
-        "profile_url": {
-         "description": "Profile URL on LinkedIn, X or GitHub",
-         "format": "uri",
-         "type": "string"
-        },
-        "social_media_url": {
-         "description": "Same as profile_url (older name)",
-         "format": "uri",
-         "type": "string"
-        }
-       }
-      },
-      "bodyType": {
-       "enum": [
-        "json",
-        "form-data",
-        "text"
-       ],
-       "type": "string"
-      },
-      "method": {
-       "enum": [
-        "POST"
-       ],
-       "type": "string"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method",
-      "bodyType",
-      "body"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "company": "Acme",
-      "headline": "Software Engineer",
-      "name": "John Doe"
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "17b03dc834cb5db1"
+   "bazaar": null,
+   "x402_endpoint_id": null
   },
   {
    "id": "d_91ec4bab13c564",
@@ -16894,104 +16732,6 @@
     }
    },
    "x402_endpoint_id": "8b5918356e6645e8"
-  },
-  {
-   "id": "aa74ecc28685151d",
-   "operator": "payto:0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
-   "operator_name": "twit.sh — Plug AI agents into X",
-   "host": "x402.twit.sh",
-   "url": "https://x402.twit.sh/users/by/username",
-   "name": "twit.sh — Plug AI agents into X",
-   "description": "Look up a Twitter/X user profile by their screen name. Returns full profile data including id, name, username, bio, follower count, following count, tweet count, verification status, and profile image URL. Query param: username (string, required) - Twitter screen name without @, e.g. GET /users/by/username?username=elonmusk. Returns X v2 API-compatible JSON.",
-   "category": "search",
-   "price_usd": 0.005,
-   "network": "eip155:8453",
-   "pay_to": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
-   "reasons": {
-    "listed_in": [
-     "most_called"
-    ],
-    "operator_tx": 468,
-    "operator_buyers": 19,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 1089,
-    "endpoint_payers_30d": 12,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
-   },
-   "bazaar": {
-    "input": {
-     "method": "GET",
-     "queryParams": {
-      "username": "elonmusk"
-     },
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "method": {
-       "enum": [
-        "GET"
-       ],
-       "type": "string"
-      },
-      "queryParams": {
-       "properties": {
-        "username": {
-         "description": "Twitter screen name without @",
-         "type": "string"
-        }
-       },
-       "required": [
-        "username"
-       ],
-       "type": "object"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "data": {
-       "description": "Running bitcoin.",
-       "id": "9253672",
-       "name": "Hal Finney",
-       "public_metrics": {
-        "followers_count": 134000,
-        "following_count": 200,
-        "like_count": 300,
-        "tweet_count": 600
-       },
-       "username": "halfin",
-       "verified": false
-      }
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "aa74ecc28685151d"
   },
   {
    "id": "df6d2b92b7ccf38f",

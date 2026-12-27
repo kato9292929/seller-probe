@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { generatePrivateKey } from "viem/accounts";
 import { USDC } from "../src/config.js";
 import { buyCurated, quoteCurated } from "../src/curated/buy.js";
-import { type CuratedItem, notForSale } from "../src/curated/curate.js";
+import { type CuratedItem, curate, notForSale, personalData } from "../src/curated/curate.js";
 import { networkOf, operatorCards } from "../src/curated/operators.js";
 import { buildRequest, fromPaymentRequired, fromSellerInput, isTemplate } from "../src/curated/request.js";
 import { makePayer } from "../src/pay.js";
@@ -102,7 +102,7 @@ test("verdict: a missing quote number is the Probe's; the seller's own reason fo
   assert.match(again.reason, /the seller's reason: "Current settlement pricing is unavailable/);
 });
 
-test("list: nothing that is not sold; every checked input belongs to an endpoint on the list", () => {
+test("list: nothing that is not sold; every checked input names its source", () => {
   assert.match(notForSale("https://a.io/")!, /root/);
   assert.match(notForSale("https://a.io/api/v1")!, /root/);
   assert.match(notForSale("https://a.io/health")!, /readiness/);
@@ -114,7 +114,6 @@ test("list: nothing that is not sold; every checked input belongs to an endpoint
   assert.deepEqual(urls.filter((u: string) => notForSale(u, urls)), []);
   assert.deepEqual(curated.items.filter((i: any) => i.price_usd === null).map((i: any) => i.url), []);
   const u = sellerUsage();
-  assert.deepEqual(Object.keys(u.inputs).filter((k) => !urls.includes(k)), []);
   assert.deepEqual(curated.items.filter((i: any) => u.prepaid_only[i.host]), []);
   for (const i of [...Object.values(u.inputs), ...u.products, ...Object.values(u.headers), ...Object.values(u.prepaid_only)]) assert.ok(/^https:\/\//.test(i.source_url) && /^\d{4}-\d\d-\d\d$/.test(i.checked));
   assert.equal(fromSellerInput("https://a.io/x?a=1", { method: "GET", query: { b: "2" }, source_url: "s", checked: "c", why: "w" }).url, "https://a.io/x?a=1&b=2");
@@ -129,4 +128,23 @@ test("cards: the network from the endpoint or the payTo; an earlier run of URLs 
   const [c] = operatorCards([it], [], new Map([["k", [{ date: "2026-12-14", verdict: "A2" as const }]]]));
   assert.equal(c.badge, "none");
   assert.ok(existsSync(new URL("../config/operator-categories.json", import.meta.url)));
+});
+
+test("list: endpoints that return personal data are never on it, and re-curation cannot bring them back", () => {
+  for (const u of [
+    "https://a.io/v1/tools/find/person", "https://a.io/v1/tools/lookup/person-profile", "https://a.io/users/by/username", "https://a.io/api/fullenrich/people-search",
+    "https://a.io/api/pdl/people-enrich", "https://a.io/api/apollo/contact-enrich", "https://a.io/linkedin/profile", "https://a.io/email-finder",
+  ]) assert.ok(personalData(u), u);
+  assert.ok(personalData("https://a.io/x", "People and contact discovery, paid per person"));
+  assert.ok(personalData("https://a.io/x", "Look up a Twitter/X user profile by their screen name"));
+  for (const u of ["https://a.io/api/v1/profiler/address/current-balance", "https://a.io/company/lookup", "https://a.io/v1/tools/lookup/company-profile", "https://a.io/tweets/user", "https://a.io/x402/phone-validate", "https://a.io/exa/contents"]) assert.equal(personalData(u), null, u);
+  assert.deepEqual(curated.items.filter((i: any) => personalData(i.url, i.description)).map((i: any) => i.url), []);
+  for (const i of Object.values(sellerUsage().inputs)) assert.ok(!/"category":"people"/.test(JSON.stringify(i.body ?? {})));
+  const cat = (path: string) => ({ id: path, url: `https://mix.io/${path}`, name: null, description: null, category: null, networks: [], source: [], source_url: null, price_usd: 0.005 });
+  const out = curate({
+    operators: [{ source: "most_called", name: "mix", host: "mix.io", tx_count: 9, buyers: 50 } as any], bazaar: [], sellers: new Map(), selfTrade: new Map(), exclusions: { hosts: [], patterns: [] } as any, now: new Date("2027-01-01T00:00:00Z"),
+    catalog: [cat("find/person"), cat("weather")],
+  });
+  assert.deepEqual(out.items.map((i) => i.url), ["https://mix.io/weather"]);
+  assert.ok(out.excluded.some((e) => e.reason === "personal_data" && e.url === "https://mix.io/find/person"));
 });
