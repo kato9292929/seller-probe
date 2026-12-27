@@ -194,6 +194,7 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 - `payto_stable` は比較できたときだけ、`latency_paid` は納品できた回だけ数える。
 - 応答時間は 1000 ms 以下を 1、10000 ms 以上を 0 として線形に換算。
 - `not_delivered` は `1 − 発生率`。
+- 2026-12-23 以降の毎日の計測で、Probe 側の名前解決の詰まりによって出たタイムアウト（`dns_ms` のない行）は数えない（`src/probe-fault.ts`。`log/` は書き換えない）。
 - 有料の測定がないホストは無料の項目だけで計算し、`coverage: "free_only"`。`request_rejected` しかないホストもここに入る。
 - `request_rejected` の行は有料の項目（settle_ok・onchain_ok・delivered・not_delivered・latency_paid）のどれにも入れない。
 

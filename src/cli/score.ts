@@ -10,6 +10,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { refreshRfqSnapshot, rfqForHost } from "../rfq.js";
 import { reportSummary } from "../reports.js";
 import { applyReconciliations, outcomeOf } from "../outcome.js";
+import { isProbeTimeout } from "../probe-fault.js";
 import { type Weights, scoreHosts } from "../score.js";
 import { latestTargets } from "../targets.js";
 import { runStatus } from "../run-status.js";
@@ -36,6 +37,7 @@ const HISTORY_KEYS = [
 const pick = (r: Record<string, unknown>) => {
   const o = Object.fromEntries(HISTORY_KEYS.filter((k) => k in r).map((k) => [k, r[k]]));
   if (r.kind === "paid" && outcomeOf(r)) o.outcome = outcomeOf(r);
+  if (isProbeTimeout(r as any)) o.probe_fault = true; // shown in the history, not scored
   return o;
 };
 
