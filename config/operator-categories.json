@@ -1,0 +1,71 @@
+{
+ "_note": "事業者カードの分類。x402jp.com（services.json）の分類の言葉を使い、各社の公式サイトの説明と合わないものだけをここで直す（domain → 分類・見たページ・根拠）。npm run logos が targets/operators.json に書く。",
+ "checked": "2026-12-27",
+ "categories": {
+  "messari.io": {
+   "category": "data",
+   "source_url": "https://messari.io",
+   "basis": "暗号資産の調査・データ会社。買っているのは資金調達のデータ"
+  },
+  "quicknode.com": {
+   "category": "compute",
+   "source_url": "https://www.quicknode.com",
+   "basis": "ブロックチェーンのノード（RPC）の提供"
+  },
+  "claw402.ai": {
+   "category": "compute",
+   "source_url": "https://claw402.ai",
+   "basis": "AI モデルなどの API の従量課金。買っているのは DeepSeek の API"
+  },
+  "agent402.tools": {
+   "category": "compute",
+   "source_url": "https://agent402.tools",
+   "basis": "AI チャット・画像・ブロックチェーンデータなど 500 以上のツール"
+  },
+  "pocket.network": {
+   "category": "data",
+   "source_url": "https://pocket.network",
+   "basis": "データサービスの API を公開・販売する基盤"
+  },
+  "onesource.io": {
+   "category": "data",
+   "source_url": "https://onesource.io",
+   "basis": "AI エージェント向けのブロックチェーンデータ"
+  },
+  "twit.sh": {
+   "category": "data",
+   "source_url": "https://twit.sh",
+   "basis": "X（Twitter）のデータ"
+  },
+  "coingecko.com": {
+   "category": "data",
+   "source_url": "https://docs.coingecko.com/ai-integration/x402.md",
+   "basis": "暗号資産の価格データ"
+  },
+  "botpay.network": {
+   "category": "other",
+   "source_url": "https://botpay.network",
+   "basis": "AI エージェント向けの決済網"
+  },
+  "tbs-digital.com": {
+   "category": "data",
+   "source_url": "https://company-x402.tbs-digital.com/openapi.json",
+   "basis": "企業情報・天気のデータ"
+  },
+  "ssh.autos": {
+   "category": "data",
+   "source_url": "https://ssh.autos",
+   "basis": "Web・公的記録のデータ"
+  },
+  "techswitch.ca": {
+   "category": "compute",
+   "source_url": "https://api.techswitch.ca/v1/chat/completions",
+   "basis": "買っているのは LLM のチャット（公式サイトは応答なし）"
+  },
+  "api-xpay.com": {
+   "category": "compute",
+   "source_url": "https://www.api-xpay.com/openapi.json",
+   "basis": "ハッシュ・UUID・Base64 などの開発者向けツール"
+  }
+ }
+}

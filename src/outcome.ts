@@ -48,9 +48,10 @@ export function classifyPaid(r: Record<string, unknown>): PaidOutcome | null {
   // where no RPC's logs located the tx (seen 2026-11-08).
   const transferred = (typeof r.tx === "string" && r.tx.length > 0 && !unseen) || r.authorization_used === true;
   const status = typeof r.http_status === "number" ? r.http_status : null;
-  if (transferred) return status === 200 && Number(r.response_bytes ?? 0) > 0 ? "delivered" : "not_delivered";
+  const ok = status !== null && status >= 200 && status < 300;
+  if (transferred) return ok && Number(r.response_bytes ?? 0) > 0 ? "delivered" : "not_delivered";
   if (status !== null && status >= 400 && status < 500) return "request_rejected";
-  if (status === 200 && Number(r.response_bytes ?? 0) > 0) return "delivered_unsettled";
+  if (ok && Number(r.response_bytes ?? 0) > 0) return "delivered_unsettled";
   return "failed";
 }
 
@@ -103,7 +104,7 @@ export function applyReconciliations<T extends Record<string, unknown>>(records:
       ...(f.authorization_used ? { authorization_used: true } : {}),
       settled_by: f.settled_by ?? r.settled_by ?? null, reconciled_at: f.ts,
     };
-    merged.not_delivered = merged.onchain_ok === true && merged.http_status !== 200;
+    merged.not_delivered = merged.onchain_ok === true && !(Number(merged.http_status) >= 200 && Number(merged.http_status) < 300);
     merged.outcome = classifyPaid(merged);
     return merged as T;
   });

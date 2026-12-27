@@ -103,6 +103,10 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 - 公式サイト x402jp.com の事業者一覧（「x402 Endpoint」欄）に **1P** として載っている事業者は、x402 の取引件数に関係なく必ず入れる。一覧は選び直しのたびに x402jp.com のページから読み、ホストは同じ元データ（kato9292929/endpoint の `data/services.json`）から引く（ページが読めないときは services.json の先頭 10 件のうち 1P）。1 事業者あたり 0 より大きく $0.05 以下のエンドポイントを呼び出し数の多い順に最大 2 本、無ければ 1 本だけ（買うと A2 価格超過）。この分の枠を先に確保し、残りを下の規則で埋める。3P は入れない。
 - 1 運営者あたり最大 3 件（x402scan が同じ payTo でまとめるホストは 1 運営者）。0 より大きく 1 コールの上限（$0.05。2026-12-01 までは $0.01）以下の価格のエンドポイントを、Bazaar の 30 日呼び出し数の多い順に選ぶ（安い順は優先しない）。全体で 80 件を超えたら運営者の tx 数の多い順に 80 件。各件に「選んだ理由」（出どころ・tx 数・buyer 数）を残す。
 
+売り物ではない URL（口座情報・利用履歴、`/health` などの動作確認、API の入口だけの URL）と、前払いの残高でしか使えない seller（`config/seller-usage.json` の `prepaid_only`）は入れない。個人の情報を返すもの（人物・連絡先の検索、個人のプロフィール）も入れない（応答の先頭を `log/` とサイトで公開しているため。`src/curated/curate.ts` の `personalData`）。価格が載っていないものは、支払いなしの要求に 402 で価格が返ったときだけ入れる。どのカタログにも載っていない売り物は、公式ドキュメントで確かめて `products` に書く。
+
+**公式ドキュメントで確かめた呼び方**（`config/seller-usage.json` の `inputs`・`headers`）：下の定義より先に使う。1 件ずつ、見たページ（`source_url`）と確かめた日（`checked`）を書く。402 の本文に見積もり番号（`context.quote_id`）があれば `X-Quote-ID` に付けて支払い、記録に `quote_id_sent` を残す。402 に支払い方が複数あるとき（前払い $10 と都度払い $0.001 など）は、上限内の都度払いを選ぶ。
+
 **要求の組み立て**（`src/curated/request.ts`）：① 402 の定義（v2 `extensions.bazaar`、v1 `accepts[].outputSchema.input`）→ ② x402 Endpoint `/api/endpoints/:id` → ③ Bazaar → ④ 売り手の OpenAPI・llms.txt・PAY.md の順に探し、最初に見つかったものを使う。値は定義の例、無ければ型の代表値（AAPL・Tokyo・USDC のコントラクトなど）を使い、何を使ったかを `request.values` に残す。冪等キー・nonce は毎回新しく作る。どこにも無ければ払わない（「使い方が公開されていない」）。
 
 **買う前の確認と購入**（`src/curated/buy.ts`、`npm run probe:curated`、毎週月曜）：同じ要求を支払いなしで送り、402 が返ったときだけ払う（400 などなら払わない）。上限・署名・試行の記録・送金の照合は従来の有料の測定と同じ（`src/probe-paid.ts`）。同じホストへの購入は並行しない。
@@ -212,11 +216,11 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 | 順 | ファイル:行 | 内容 |
 |---|---|---|
 | 定義 | `src/config.ts:37` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
-| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:120` で呼ぶ） |
-| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:134` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
+| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:139` で呼ぶ） |
+| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:153` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
 | 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.05"`。上の 2 つを抜けても署名しない二重の柵 |
 
-署名は 1・2 を通った後の `src/probe-paid.ts:146`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
+署名は 1・2 を通った後の `src/probe-paid.ts:165`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
 
 ## payTo の KYA（2026-12-24 から）
 

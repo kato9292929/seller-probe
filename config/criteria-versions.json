@@ -23,7 +23,10 @@
       "version": "v3",
       "effective": "2026-12-27",
       "code": "src/verdict.ts classify(), runResult(), badgeFromRuns()",
-      "summary": "A request that got something other than a 402 (or no answer) before any payment is not measured, instead of B1/B3/B4: the Probe never tried to pay, so it is not counted against the seller. B1-B4 mean a payment was sent and no transfer is confirmed on chain. The seller badge no longer takes the worst endpoint: it is \"partial\" when some endpoints delivered and some did not, \"mixed\" when all delivered with different verdicts; C1 is always shown. A1-A3 and C1-C4 are unchanged."
+      "summary": "A request that got something other than a 402 (or no answer) before any payment is not measured, instead of B1/B3/B4: the Probe never tried to pay, so it is not counted against the seller. B1-B4 mean a payment was sent and no transfer is confirmed on chain. The seller badge no longer takes the worst endpoint: it is \"partial\" when some endpoints delivered and some did not, \"mixed\" when all delivered with different verdicts; C1 is always shown. A1-A3 and C1-C4 are unchanged.",
+      "revisions": [
+        { "date": "2026-12-27", "commit": null, "change": "same day, before any weekly figures under v3: a 400 quote_id_required to a payment sent without the quote number the seller's 402 gave is not measured (the Probe's request was incomplete)" }
+      ]
     }
   ]
 }

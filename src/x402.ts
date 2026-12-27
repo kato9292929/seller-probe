@@ -105,6 +105,18 @@ export function primaryAccept(p: Parsed402): Accept | undefined {
   return onChain.find((a) => a.scheme === "exact" && isOfficialUsdc(a)) ?? onChain[0];
 }
 
+/**
+ * The accept the paid probe pays. A 402 can offer the same call several ways (QuickNode: $10 of
+ * prepaid credits, $0.001 per request, or a Circle Gateway batch): when the first one is above the
+ * cap or needs a Gateway deposit, the cheapest plain transfer within the cap is taken.
+ */
+export function payableAccept(p: Parsed402, cap: bigint): Accept | undefined {
+  const first = primaryAccept(p);
+  const plain = (a: Accept) => a.scheme === "exact" && isOfficialUsdc(a) && (a.extra as any)?.name !== "GatewayWalletBatched" && /^\d+$/.test(a.amount ?? "") && BigInt(a.amount!) > 0n && BigInt(a.amount!) <= cap;
+  if (!first || plain(first)) return first;
+  return p.accepts.filter(plain).sort((a, b) => Number(BigInt(a.amount!) - BigInt(b.amount!)))[0] ?? first;
+}
+
 /** The 402's own `error` text (v2: in the PAYMENT-REQUIRED document; v1: in the JSON body). */
 export function x402Error(p: Parsed402 | null): string | null {
   const e = (p?.raw as any)?.error;

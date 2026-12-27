@@ -12891,6 +12891,118 @@
    "operator": "Tavily",
    "reason": "over_max",
    "detail": "weight -1"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.quicknode.com",
+   "url": "https://x402.quicknode.com",
+   "operator": "QuickNode",
+   "reason": "not_for_sale",
+   "detail": "Pay-per-request JSON-RPC endpoints for 140+ blockchain networks. Each chain is its own path (e.g. solana-mainnet, ethereum-mainnet). Supports SIWX session auth, x402 micropayments, dynamic per-method "
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.quicknode.com",
+   "url": "https://x402.quicknode.com/0g-galileo",
+   "operator": "QuickNode",
+   "reason": "not_for_sale",
+   "detail": "testnet RPC, no price listed; replaced by the mainnet RPC"
+  },
+  {
+   "scope": "endpoint",
+   "host": "api-xpay.com",
+   "url": "https://www.api-xpay.com/x402/ping",
+   "operator": "X Pay",
+   "reason": "not_for_sale",
+   "detail": "Health check ping"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.dtelecom.org",
+   "url": "https://x402.dtelecom.org/v1/account",
+   "operator": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
+   "reason": "prepaid_only",
+   "detail": "音声・翻訳などは前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $0.10）。1件 $0.05 の上限では買えない。"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.dtelecom.org",
+   "url": "https://x402.dtelecom.org/v1/account/sessions",
+   "operator": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
+   "reason": "prepaid_only",
+   "detail": "音声・翻訳などは前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $0.10）。1件 $0.05 の上限では買えない。"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.dtelecom.org",
+   "url": "https://x402.dtelecom.org/v1/account/transactions",
+   "operator": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
+   "reason": "prepaid_only",
+   "detail": "音声・翻訳などは前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $0.10）。1件 $0.05 の上限では買えない。"
+  },
+  {
+   "scope": "endpoint",
+   "host": "pro-api.coingecko.com",
+   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain",
+   "operator": "CoinGecko",
+   "reason": "not_for_sale",
+   "detail": "Query CoinGecko onchain DEX market data through x402 for token prices, token detail lookup, trending pools on a network, and pool/token search."
+  },
+  {
+   "scope": "endpoint",
+   "host": "api.venice.ai",
+   "url": "https://api.venice.ai/api/v1",
+   "operator": "Venice.ai",
+   "reason": "prepaid_only",
+   "detail": "推論は前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $5）。1件 $0.05 の上限では買えない。"
+  },
+  {
+   "scope": "endpoint",
+   "host": "api.botpay.network",
+   "url": "https://api.botpay.network/llmtoken/status",
+   "operator": "BotPay — AI Agent Payment Network and x402 Infrastructure",
+   "reason": "not_for_sale",
+   "detail": "Get a token globalization quote or order status"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.api.agentmail.to",
+   "url": "https://x402.api.agentmail.to",
+   "operator": "AgentMail | Email Inbox API for AI Agents",
+   "reason": "not_for_sale",
+   "detail": "Create and operate dedicated email inboxes for AI agents. Supports programmatic inbox creation, outbound sending, inbound message retrieval, unique agent addresses, workflow automation, and no manual "
+  },
+  {
+   "scope": "endpoint",
+   "host": "company-x402.tbs-digital.com",
+   "url": "https://company-x402.tbs-digital.com/health",
+   "operator": "TBS Company SIREN/VAT/LEI API",
+   "reason": "not_for_sale",
+   "detail": "Free readiness probe"
+  },
+  {
+   "scope": "endpoint",
+   "host": "win.oneshotagent.com",
+   "url": "https://win.oneshotagent.com/v1/tools/find/person",
+   "operator": "OneShot Agent API",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
+  },
+  {
+   "scope": "endpoint",
+   "host": "win.oneshotagent.com",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
+   "operator": "OneShot Agent API",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
+  },
+  {
+   "scope": "endpoint",
+   "host": "x402.twit.sh",
+   "url": "https://x402.twit.sh/users/by/username",
+   "operator": "twit.sh — Plug AI agents into X",
+   "reason": "personal_data",
+   "detail": "returns data about a person"
   }
  ],
  "excluded_counts": {
@@ -12900,18 +13012,21 @@
   "test_demo": 24,
   "per_operator_cap": 47,
   "template_url": 312,
-  "over_max": 55
+  "over_max": 55,
+  "not_for_sale": 7,
+  "prepaid_only": 4,
+  "personal_data": 3
  },
  "cut_at_max": 80,
  "items": [
   {
-   "id": "0a8a1a2ed6f52daf",
+   "id": "d_93a59a672a1fdf",
    "operator": "host:x402.quicknode.com",
    "operator_name": "QuickNode",
    "host": "x402.quicknode.com",
-   "url": "https://x402.quicknode.com",
-   "name": "Quicknode",
-   "description": "Pay-per-request JSON-RPC endpoints for 140+ blockchain networks. Each chain is its own path (e.g. solana-mainnet, ethereum-mainnet). Supports SIWX session auth, x402 micropayments, dynamic per-method pricing, and direct node access without infrastructure.",
+   "url": "https://x402.quicknode.com/base-mainnet",
+   "name": "Base JSON-RPC",
+   "description": "JSON-RPC, Base mainnet, paid per request",
    "category": "compute",
    "price_usd": 0.001,
    "network": null,
@@ -12926,21 +13041,21 @@
     "operator_stats_source": "none",
     "endpoint_calls_30d": null,
     "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
+    "endpoint_stats_source": "none: from the seller's docs"
    },
    "bazaar": null,
-   "x402_endpoint_id": "0a8a1a2ed6f52daf"
+   "x402_endpoint_id": null
   },
   {
-   "id": "929eed8af6b7c718",
+   "id": "d_800ec5aa6a6819",
    "operator": "host:x402.quicknode.com",
    "operator_name": "QuickNode",
    "host": "x402.quicknode.com",
-   "url": "https://x402.quicknode.com/0g-galileo",
-   "name": "Quicknode x402",
-   "description": "JSON-RPC proxy — 0g-galileo",
+   "url": "https://x402.quicknode.com/solana-mainnet",
+   "name": "Solana JSON-RPC",
+   "description": "JSON-RPC, Solana mainnet, paid per request",
    "category": "other",
-   "price_usd": null,
+   "price_usd": 0.001,
    "network": null,
    "pay_to": null,
    "reasons": {
@@ -12953,10 +13068,10 @@
     "operator_stats_source": "none",
     "endpoint_calls_30d": null,
     "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
+    "endpoint_stats_source": "none: from the seller's docs"
    },
    "bazaar": null,
-   "x402_endpoint_id": "929eed8af6b7c718"
+   "x402_endpoint_id": null
   },
   {
    "id": "bef0cf80ccf3c770",
@@ -14101,14 +14216,14 @@
       "coin": "BTC",
       "current": {
        "aprPct": 10.95,
-       "hourly": 0.0000125,
+       "hourly": 1.25e-05,
        "per8h": 0.0001,
        "premiumPct": 0.0388
       },
       "fetchedAt": "2026-08-22T12:00:00.000Z",
       "history": [
        {
-        "fundingRate": 0.0000125,
+        "fundingRate": 1.25e-05,
         "premium": 0.00043,
         "time": "2026-08-22T11:00:00.000Z"
        }
@@ -14117,10 +14232,10 @@
       "source": "hyperliquid",
       "stats": {
        "avgAprPct": 10.95,
-       "avgHourly": 0.0000125,
+       "avgHourly": 1.25e-05,
        "avgPer8h": 0.0001,
-       "maxHourly": 0.0000125,
-       "minHourly": 0.0000125,
+       "maxHourly": 1.25e-05,
+       "minHourly": 1.25e-05,
        "points": 24,
        "positiveSharePct": 100
       }
@@ -15041,17 +15156,17 @@
    "x402_endpoint_id": "41f4c0f0c03a6ca1"
   },
   {
-   "id": "f0f6c7887e2096ec",
+   "id": "d_bb1eaf2c6edafd",
    "operator": "payto:0x9fb365e4e9385e2a39febad70368267e6f571d9a",
    "operator_name": "OneShot Agent API",
    "host": "win.oneshotagent.com",
-   "url": "https://win.oneshotagent.com/v1/tools/find/person",
-   "name": "OneShot Agent API",
-   "description": "People and contact discovery, paid per person requested: the rate on the pricing page × requested limit (default 25), with no refund for rows not found. Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page × requested limit for up to that many people; no phone hit is guaranteed. The advertised amount is a discovery placeholder; pricing is quoted per request. Send X-Agent-ID with a valid wallet address to receive a priced 402.",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/place-earthquakes",
+   "name": "Earthquakes",
+   "description": "Earthquakes recorded near a point, newest first",
    "category": "search",
-   "price_usd": 0.001,
-   "network": "eip155:8453",
-   "pay_to": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+   "price_usd": 0.005,
+   "network": null,
+   "pay_to": null,
    "reasons": {
     "listed_in": [
      "most_called"
@@ -15059,101 +15174,25 @@
     "operator_tx": 3334,
     "operator_buyers": 15,
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 11109,
-    "endpoint_payers_30d": 2,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
+    "endpoint_calls_30d": null,
+    "endpoint_payers_30d": null,
+    "endpoint_stats_source": "none: from the seller's docs"
    },
-   "bazaar": {
-    "input": {
-     "body": {
-      "query": "CTO at Coinbase"
-     },
-     "bodyType": "json",
-     "method": "POST",
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "body": {
-       "properties": {
-        "include_phone": {
-         "default": false,
-         "description": "Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page × requested limit (default 25) for up to that many people; no phone hit is guaranteed.",
-         "type": "boolean"
-        },
-        "query": {
-         "description": "Person search query",
-         "type": "string"
-        }
-       },
-       "required": [
-        "query"
-       ]
-      },
-      "bodyType": {
-       "enum": [
-        "json",
-        "form-data",
-        "text"
-       ],
-       "type": "string"
-      },
-      "method": {
-       "enum": [
-        "POST"
-       ],
-       "type": "string"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method",
-      "bodyType",
-      "body"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "request_id": "uuid",
-      "status": "processing"
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "f0f6c7887e2096ec"
+   "bazaar": null,
+   "x402_endpoint_id": null
   },
   {
-   "id": "17b03dc834cb5db1",
+   "id": "d_07e1e47b8afb97",
    "operator": "payto:0x9fb365e4e9385e2a39febad70368267e6f571d9a",
    "operator_name": "OneShot Agent API",
    "host": "win.oneshotagent.com",
-   "url": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
-   "name": "OneShot Agent API",
-   "description": "Profile enrichment from a name and company, an email, a phone or a profile URL. Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page for up to one person; no phone hit is guaranteed. The advertised amount is a discovery placeholder; pricing is quoted per request. Send X-Agent-ID with a valid wallet address to receive a priced 402.",
+   "url": "https://win.oneshotagent.com/v1/tools/lookup/vehicle-recalls",
+   "name": "Vehicle recalls",
+   "description": "Safety recalls issued for a vehicle make, model and model year",
    "category": "messaging",
-   "price_usd": 0.001,
-   "network": "eip155:8453",
-   "pay_to": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+   "price_usd": 0.005,
+   "network": null,
+   "pay_to": null,
    "reasons": {
     "listed_in": [
      "most_called"
@@ -15161,136 +15200,25 @@
     "operator_tx": 3334,
     "operator_buyers": 15,
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 8535,
-    "endpoint_payers_30d": 2,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
+    "endpoint_calls_30d": null,
+    "endpoint_payers_30d": null,
+    "endpoint_stats_source": "none: from the seller's docs"
    },
-   "bazaar": {
-    "input": {
-     "body": {
-      "company": "Example",
-      "name": "Jane Doe"
-     },
-     "bodyType": "json",
-     "method": "POST",
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "body": {
-       "properties": {
-        "company": {
-         "description": "Employer name or domain, e.g. \"Coinbase\" or \"coinbase.com\"",
-         "type": "string"
-        },
-        "company_domain": {
-         "description": "Employer domain (older name; company takes a name or a domain)",
-         "type": "string"
-        },
-        "company_name": {
-         "description": "Employer name (older name; company takes a name or a domain)",
-         "type": "string"
-        },
-        "email": {
-         "description": "Email address",
-         "format": "email",
-         "type": "string"
-        },
-        "include_phone": {
-         "default": false,
-         "description": "Phone lookup is off by default. include_phone=true adds the per-person add-on on the pricing page for up to one person; no phone hit is guaranteed.",
-         "type": "boolean"
-        },
-        "linkedin_url": {
-         "description": "Same as profile_url (older name)",
-         "format": "uri",
-         "type": "string"
-        },
-        "name": {
-         "description": "Full name",
-         "type": "string"
-        },
-        "phone": {
-         "description": "Phone number",
-         "type": "string"
-        },
-        "profile_url": {
-         "description": "Profile URL on LinkedIn, X or GitHub",
-         "format": "uri",
-         "type": "string"
-        },
-        "social_media_url": {
-         "description": "Same as profile_url (older name)",
-         "format": "uri",
-         "type": "string"
-        }
-       }
-      },
-      "bodyType": {
-       "enum": [
-        "json",
-        "form-data",
-        "text"
-       ],
-       "type": "string"
-      },
-      "method": {
-       "enum": [
-        "POST"
-       ],
-       "type": "string"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method",
-      "bodyType",
-      "body"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "company": "Acme",
-      "headline": "Software Engineer",
-      "name": "John Doe"
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "17b03dc834cb5db1"
+   "bazaar": null,
+   "x402_endpoint_id": null
   },
   {
-   "id": "f283020160f0386a",
+   "id": "d_91ec4bab13c564",
    "operator": "payto:0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
    "operator_name": "X Pay",
    "host": "api-xpay.com",
-   "url": "https://www.api-xpay.com/x402/ping",
-   "name": "X Pay",
-   "description": "Health check ping",
+   "url": "https://www.api-xpay.com/x402/uuid",
+   "name": "UUID Generator",
+   "description": "UUID Generator",
    "category": "data",
    "price_usd": 0.005,
-   "network": "eip155:8453",
-   "pay_to": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+   "network": null,
+   "pay_to": null,
    "reasons": {
     "listed_in": [
      "most_called"
@@ -15298,75 +15226,12 @@
     "operator_tx": 2325,
     "operator_buyers": 7,
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 121005,
-    "endpoint_payers_30d": 80,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
+    "endpoint_calls_30d": null,
+    "endpoint_payers_30d": null,
+    "endpoint_stats_source": "none: from the seller's docs"
    },
-   "bazaar": {
-    "input": {
-     "method": "GET",
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "headers": {
-       "additionalProperties": {
-        "type": "string"
-       },
-       "type": "object"
-      },
-      "method": {
-       "enum": [
-        "GET",
-        "HEAD",
-        "DELETE"
-       ],
-       "type": "string"
-      },
-      "queryParams": {
-       "additionalProperties": {
-        "type": "string"
-       },
-       "type": "object"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "asset": "USDC",
-      "message": "pong",
-      "network": "base",
-      "service": "X Pay",
-      "success": true
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "f283020160f0386a"
+   "bazaar": null,
+   "x402_endpoint_id": null
   },
   {
    "id": "537fadaae3617cc5",
@@ -16712,87 +16577,6 @@
    "x402_endpoint_id": "b11a790aa6b7517c"
   },
   {
-   "id": "863ef7d05fa5be0f",
-   "operator": "payto:0x47d3394c7234714e4b9e9b74827c12be847f9dda",
-   "operator_name": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
-   "host": "x402.dtelecom.org",
-   "url": "https://x402.dtelecom.org/v1/account",
-   "name": "dTelecom x402 Gateway — Communication & AI APIs",
-   "description": "Get account info and balance",
-   "category": "compute",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "most_called",
-     "other_provider"
-    ],
-    "operator_tx": 552,
-    "operator_buyers": 25,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "863ef7d05fa5be0f"
-  },
-  {
-   "id": "9cea3856574f132f",
-   "operator": "payto:0x47d3394c7234714e4b9e9b74827c12be847f9dda",
-   "operator_name": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
-   "host": "x402.dtelecom.org",
-   "url": "https://x402.dtelecom.org/v1/account/sessions",
-   "name": "dTelecom x402 Gateway — Communication & AI APIs",
-   "description": "Get session list",
-   "category": "compute",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "most_called",
-     "other_provider"
-    ],
-    "operator_tx": 552,
-    "operator_buyers": 25,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "9cea3856574f132f"
-  },
-  {
-   "id": "98957f0daf0b6b05",
-   "operator": "payto:0x47d3394c7234714e4b9e9b74827c12be847f9dda",
-   "operator_name": "dTelecom x402 Gateway — WebRTC, STT & TTS API",
-   "host": "x402.dtelecom.org",
-   "url": "https://x402.dtelecom.org/v1/account/transactions",
-   "name": "dTelecom x402 Gateway — Communication & AI APIs",
-   "description": "Get credit transaction history",
-   "category": "compute",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "most_called",
-     "other_provider"
-    ],
-    "operator_tx": 552,
-    "operator_buyers": 25,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "98957f0daf0b6b05"
-  },
-  {
    "id": "8b5918356e6645e8",
    "operator": "payto:0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
    "operator_name": "twit.sh — Plug AI agents into X",
@@ -16948,104 +16732,6 @@
     }
    },
    "x402_endpoint_id": "8b5918356e6645e8"
-  },
-  {
-   "id": "aa74ecc28685151d",
-   "operator": "payto:0x9dba414637c611a16bea6f0796bfcbcbdc410df8",
-   "operator_name": "twit.sh — Plug AI agents into X",
-   "host": "x402.twit.sh",
-   "url": "https://x402.twit.sh/users/by/username",
-   "name": "twit.sh — Plug AI agents into X",
-   "description": "Look up a Twitter/X user profile by their screen name. Returns full profile data including id, name, username, bio, follower count, following count, tweet count, verification status, and profile image URL. Query param: username (string, required) - Twitter screen name without @, e.g. GET /users/by/username?username=elonmusk. Returns X v2 API-compatible JSON.",
-   "category": "search",
-   "price_usd": 0.005,
-   "network": "eip155:8453",
-   "pay_to": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
-   "reasons": {
-    "listed_in": [
-     "most_called"
-    ],
-    "operator_tx": 468,
-    "operator_buyers": 19,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": 1089,
-    "endpoint_payers_30d": 12,
-    "endpoint_stats_source": "CDP Bazaar quality (30 days)"
-   },
-   "bazaar": {
-    "input": {
-     "method": "GET",
-     "queryParams": {
-      "username": "elonmusk"
-     },
-     "type": "http"
-    },
-    "inputSchema": {
-     "additionalProperties": false,
-     "properties": {
-      "method": {
-       "enum": [
-        "GET"
-       ],
-       "type": "string"
-      },
-      "queryParams": {
-       "properties": {
-        "username": {
-         "description": "Twitter screen name without @",
-         "type": "string"
-        }
-       },
-       "required": [
-        "username"
-       ],
-       "type": "object"
-      },
-      "type": {
-       "const": "http",
-       "type": "string"
-      }
-     },
-     "required": [
-      "type",
-      "method"
-     ],
-     "type": "object"
-    },
-    "output": {
-     "example": {
-      "data": {
-       "description": "Running bitcoin.",
-       "id": "9253672",
-       "name": "Hal Finney",
-       "public_metrics": {
-        "followers_count": 134000,
-        "following_count": 200,
-        "like_count": 300,
-        "tweet_count": 600
-       },
-       "username": "halfin",
-       "verified": false
-      }
-     },
-     "type": "json"
-    },
-    "outputSchema": {
-     "properties": {
-      "example": {
-       "type": "object"
-      },
-      "type": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "type"
-     ],
-     "type": "object"
-    }
-   },
-   "x402_endpoint_id": "aa74ecc28685151d"
   },
   {
    "id": "df6d2b92b7ccf38f",
@@ -17502,15 +17188,15 @@
    "x402_endpoint_id": null
   },
   {
-   "id": "7dbd1623c29af0b0",
+   "id": "d_0d215055503133",
    "operator": "payto:0x110cdbba7fe6434ec4ce3464cc523942ad6fb784",
    "operator_name": "CoinGecko",
    "host": "pro-api.coingecko.com",
-   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain",
-   "name": "CoinGecko Onchain DEX API",
-   "description": "Query CoinGecko onchain DEX market data through x402 for token prices, token detail lookup, trending pools on a network, and pool/token search.",
+   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/trending_pools",
+   "name": "Trending Pools by Network",
+   "description": "Trending onchain DEX pools on Base",
    "category": "data",
-   "price_usd": 0.01,
+   "price_usd": 0.005,
    "network": null,
    "pay_to": null,
    "reasons": {
@@ -17522,10 +17208,10 @@
     "operator_stats_source": "x402scan sellers, 7 days",
     "endpoint_calls_30d": null,
     "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
+    "endpoint_stats_source": "none: from the seller's docs"
    },
    "bazaar": null,
-   "x402_endpoint_id": "7dbd1623c29af0b0"
+   "x402_endpoint_id": null
   },
   {
    "id": "89f30cd9ffaceb16",
@@ -17552,58 +17238,6 @@
    },
    "bazaar": null,
    "x402_endpoint_id": "89f30cd9ffaceb16"
-  },
-  {
-   "id": "515a5e8e9bde8621",
-   "operator": "payto:0x2670b922ef37c7df47158725c0cc407b5382293f",
-   "operator_name": "Venice.ai",
-   "host": "api.venice.ai",
-   "url": "https://api.venice.ai/api/v1",
-   "name": "Venice.ai — Private AI Inference",
-   "description": "OpenAI-compatible inference API for text, image, audio, and video generation with x402 wallet access. No API key required — authenticate with an EVM or Solana wallet via SIWX and pay with USDC credits.",
-   "category": "compute",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "known_company"
-    ],
-    "operator_tx": 359,
-    "operator_buyers": 34,
-    "operator_stats_source": "x402scan sellers, 7 days",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "515a5e8e9bde8621"
-  },
-  {
-   "id": "58ff96f9c6996dc4",
-   "operator": "payto:0xcc1984e79726e7a0ae2b9df2ac9e79fb4983930e",
-   "operator_name": "BotPay — AI Agent Payment Network and x402 Infrastructure",
-   "host": "api.botpay.network",
-   "url": "https://api.botpay.network/llmtoken/status",
-   "name": "BotPay — AI Agent Payment Network and x402 Infrastructure",
-   "description": "Get a token globalization quote or order status",
-   "category": "trading",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "most_called"
-    ],
-    "operator_tx": 318,
-    "operator_buyers": 318,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "58ff96f9c6996dc4"
   },
   {
    "id": "8b997a95f4d05b05",
@@ -18994,33 +18628,6 @@
    "x402_endpoint_id": "51205f1734e28fd0"
   },
   {
-   "id": "c0c6a4d4904a5653",
-   "operator": "payto:7r4e5dwns68mdaxbw7n8jbzhq7rcmbp9z6smhfh4nxww",
-   "operator_name": "AgentMail | Email Inbox API for AI Agents",
-   "host": "x402.api.agentmail.to",
-   "url": "https://x402.api.agentmail.to",
-   "name": "AgentMail",
-   "description": "Create and operate dedicated email inboxes for AI agents. Supports programmatic inbox creation, outbound sending, inbound message retrieval, unique agent addresses, workflow automation, and no manual account setup for email-based agent tasks.",
-   "category": "messaging",
-   "price_usd": null,
-   "network": null,
-   "pay_to": null,
-   "reasons": {
-    "listed_in": [
-     "most_called",
-     "other_provider"
-    ],
-    "operator_tx": 192,
-    "operator_buyers": 2,
-    "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
-    "endpoint_calls_30d": null,
-    "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
-   },
-   "bazaar": null,
-   "x402_endpoint_id": "c0c6a4d4904a5653"
-  },
-  {
    "id": "f3635f48a5d931f4",
    "operator": "payto:7r4e5dwns68mdaxbw7n8jbzhq7rcmbp9z6smhfh4nxww",
    "operator_name": "AgentMail | Email Inbox API for AI Agents",
@@ -19178,15 +18785,15 @@
    "x402_endpoint_id": "a6c65ecaf8804126"
   },
   {
-   "id": "747173ccfc09dbb7",
+   "id": "d_40b688303db983",
    "operator": "payto:0xd6fce15298fc9d60f867d9455d497177da9bfb0a",
    "operator_name": "TBS Company SIREN/VAT/LEI API",
    "host": "company-x402.tbs-digital.com",
-   "url": "https://company-x402.tbs-digital.com/health",
-   "name": "TBS Company SIREN/VAT/LEI API",
-   "description": "Free readiness probe",
+   "url": "https://company-x402.tbs-digital.com/weather/current",
+   "name": "Current weather",
+   "description": "Weather forecast by city name or coordinates",
    "category": "data",
-   "price_usd": null,
+   "price_usd": 0.002,
    "network": null,
    "pay_to": null,
    "reasons": {
@@ -19198,10 +18805,10 @@
     "operator_stats_source": "x402 Endpoint Most-called (x402scan)",
     "endpoint_calls_30d": null,
     "endpoint_payers_30d": null,
-    "endpoint_stats_source": "none: not in the Bazaar"
+    "endpoint_stats_source": "none: from the seller's docs"
    },
    "bazaar": null,
-   "x402_endpoint_id": "747173ccfc09dbb7"
+   "x402_endpoint_id": null
   },
   {
    "id": "c58b630780c38d4e",

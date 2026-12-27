@@ -12,7 +12,7 @@ export type FieldDef = { type?: string; required?: boolean; example?: unknown; e
 
 /** One endpoint's usage, normalized from any source. */
 export type Definition = {
-  source: "402" | "x402_endpoint" | "bazaar" | "openapi" | "llms_txt" | "pay_md";
+  source: "seller_docs" | "402" | "x402_endpoint" | "bazaar" | "openapi" | "llms_txt" | "pay_md";
   source_detail: string;
   method: string;
   query: Record<string, FieldDef>;
@@ -24,7 +24,7 @@ export type Definition = {
   output: { type: string | null; example: unknown; schema: any } | null;
 };
 
-export type ValueUsed = { in: "query" | "body"; name: string; value: unknown; from: "definition example" | "schema example" | "schema default" | "enum" | "representative" | "fresh per request" };
+export type ValueUsed = { in: "query" | "body"; name: string; value: unknown; from: "definition example" | "schema example" | "schema default" | "enum" | "representative" | "fresh per request" | "seller docs" };
 
 export type BuiltRequest = {
   method: string;
@@ -66,7 +66,9 @@ function mergeFields(a: Record<string, FieldDef>, b: Record<string, FieldDef>): 
   const out: Record<string, FieldDef> = { ...a };
   for (const [k, v] of Object.entries(b)) {
     const def = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined));
-    out[k] = { ...(a[k] ?? {}), ...def, required: !!(a[k]?.required || v.required) };
+    // Both descriptions are kept: only one of them may carry the example ("e.g. …") for a value.
+    const desc = [v.description, a[k]?.description].filter((x, i, all) => x && all.indexOf(x) === i).join(" / ");
+    out[k] = { ...(a[k] ?? {}), ...def, ...(desc ? { description: desc } : {}), required: !!(a[k]?.required || v.required) };
   }
   return out;
 }
@@ -226,6 +228,20 @@ export function fromText(text: string, url: string, source: "llms_txt" | "pay_md
 const PLACEHOLDER = /^(example[_-]|your[_-]|<.*>$|\{.*\}$|xxx|(string|number|integer|boolean|array|object)$|placeholder|todo|\.\.\.$|0x\.\.\.)/i;
 export const isPlaceholder = (v: unknown) => typeof v === "string" && PLACEHOLDER.test(v.trim());
 
+/** An example whose inside is only type names, e.g. messages: [{ role: "string", content: "string" }]. */
+const TYPE_NAME = /^(string|number|integer|boolean|array|object)$/i;
+export const isTemplate = (v: unknown): boolean =>
+  Array.isArray(v) ? v.some((x) => isTemplate(x) || (typeof x === "string" && TYPE_NAME.test(x)))
+  : isObj(v) ? Object.entries(v).some(([k, x]) => isTemplate(x) || (k !== "type" && typeof x === "string" && TYPE_NAME.test(x)))
+  : false;
+
+/** A representative value in the type the field declares (size: "1024x1024" for an image, not 1). */
+function fit(name: string, v: unknown, f: FieldDef, context: string): unknown {
+  const image = /image|picture|photo|draw/i.test(`${f.description ?? ""} ${context}`);
+  if (/^(size|resolution|dimensions)$/i.test(name) && image && f.type !== "integer" && f.type !== "number") return "1024x1024";
+  return f.type === "string" && typeof v === "number" ? String(v) : v;
+}
+
 /** An example the field's own description gives: "e.g. X", "如 X", "例: X", "?name=X", "X (default)". */
 export function exampleFromDescription(name: string, description: string | undefined): string | null {
   if (!description) return null;
@@ -294,7 +310,7 @@ function pick(name: string, f: FieldDef, where: "query" | "body", ctx: { descrip
       used.push({ in: where, name, value: v, from });
       return v;
     }
-  const r = representative(name, f, ctx);
+  const r = fit(name, representative(name, f, ctx), f, ctx.description ?? "");
   if (r !== null) used.push({ in: where, name, value: r, from: "representative" });
   return r;
 }
@@ -325,8 +341,10 @@ export function fill(d: Definition, url: string, ctx: { description?: string | n
     if (isObj(d.body_example)) {
       const b: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(d.body_example)) {
-        if (isPlaceholder(v) || FRESH.test(k)) {
-          const val = pick(k, { ...(d.body?.[k] ?? {}), example: undefined }, "body", ctx, used);
+        if (isPlaceholder(v) || isTemplate(v) || FRESH.test(k)) {
+          // An example that is a type name ("string") says the type, when the schema does not.
+          const t = typeof v === "string" && TYPE_NAME.test(v.trim()) ? v.trim().toLowerCase() : undefined;
+          const val = pick(k, { ...(t ? { type: t } : {}), ...(d.body?.[k] ?? {}), example: undefined }, "body", ctx, used);
           if (val === null || val === undefined) return { ok: false, reason: `body ${k}: example is a placeholder and no representative value fits` };
           b[k] = val;
         } else {
@@ -347,8 +365,8 @@ export function fill(d: Definition, url: string, ctx: { description?: string | n
     }
   } else if (d.body) {
     const b: Record<string, unknown> = {};
-    // chat-completions shape: messages is required in practice even when not marked
-    let needs = Object.entries(d.body).filter(([k, f]) => f.required || (k === "messages" && "messages" in d.body!) || (k === "model" && "messages" in d.body!));
+    // chat-completions shape: messages is required in practice even when not marked; so is model, when the definition gives one to send
+    let needs = Object.entries(d.body).filter(([k, f]) => f.required || (k === "messages" && "messages" in d.body!) || (k === "model" && ("messages" in d.body! || "prompt" in d.body!) && (!!f.enum?.length || f.default !== undefined || f.example !== undefined || !!exampleFromDescription(k, f.description))));
     // Nothing marked required: send the field(s) the call is about (query, url, text, ...).
     if (!needs.length) needs = Object.entries(d.body).filter(([k]) => PRIMARY.test(k)).slice(0, 2);
     for (const [k, f] of needs) {
@@ -366,6 +384,23 @@ export function fill(d: Definition, url: string, ctx: { description?: string | n
       method: d.method, url: full.toString(), query, body, content_type: body !== null ? "application/json" : null,
       source: d.source, source_detail: d.source_detail, values: used,
     },
+  };
+}
+
+/** The request as the seller's own docs give it, checked by hand (config/seller-usage.json). */
+export type SellerInput = { method: string; query?: Record<string, string>; body?: unknown; source_url: string; checked: string; why: string };
+export function fromSellerInput(url: string, i: SellerInput): BuiltRequest {
+  const full = new URL(url);
+  const query = { ...Object.fromEntries(full.searchParams), ...(i.query ?? {}) };
+  full.search = new URLSearchParams(query).toString();
+  const body = i.body ?? null;
+  return {
+    method: i.method, url: full.toString(), query, body, content_type: body !== null ? "application/json" : null,
+    source: "seller_docs", source_detail: i.source_url,
+    values: [
+      ...Object.entries(i.query ?? {}).map(([name, value]) => ({ in: "query" as const, name, value, from: "seller docs" as const })),
+      ...(isObj(body) ? Object.entries(body).map(([name, value]) => ({ in: "body" as const, name, value, from: "seller docs" as const })) : []),
+    ],
   };
 }
 

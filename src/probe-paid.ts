@@ -4,15 +4,17 @@ import { BudgetError, type SpendTracker, assertWithinBudget, spentLast7Days } fr
 import type { Target } from "./catalog.js";
 import { checkBaseTransfer, findBasePayment, verifyBaseTransfer } from "./chains/base.js";
 import { checkSolanaTransfer, findSolanaPayment, verifySolanaTransfer } from "./chains/solana.js";
+import { LIMITS } from "./config.js";
 import { exclusionReason } from "./exclusions.js";
 import { RECEIPT_HEADER, receiptCheck } from "./receipt.js";
 import { facilitatorFromExtra, loadFeePayerMap } from "./facilitator.js";
 import { bodySnippet, errMsg, timedGet, timedRequest } from "./http.js";
 import { type Kind, append } from "./log.js";
+import { fillHeaders } from "./seller-usage.js";
 import { type Payer, refuseReason, settleFrom, signFor } from "./pay.js";
 import { createHash } from "node:crypto";
 import { type PaidOutcome, type PriceCheck, classifyPaid, priceCheck } from "./outcome.js";
-import { type Accept, type Parsed402, inputRequirement, parse402, primaryAccept, x402Error } from "./x402.js";
+import { type Accept, type Parsed402, inputRequirement, parse402, payableAccept, x402Error } from "./x402.js";
 
 export type PaidResult = {
   kind: "paid" | "self_check";
@@ -67,6 +69,8 @@ export type PaidResult = {
   response_content_type?: string | null;
   /** Base: our authorization nonce is used on chain (the transfer happened) though no log located its tx. */
   authorization_used?: true;
+  /** The 402 gave a quote number and it was sent back as X-Quote-ID with the payment. */
+  quote_id_sent?: true;
   /** The 402 named official USDC on Base without EIP-712 name/version; the known values were filled in to sign. */
   eip712_filled?: true;
 };
@@ -80,7 +84,7 @@ type Ctx = {
   payer: Payer; logDir: string; attemptKind: Kind; resultKind: "paid" | "self_check"; extra?: Record<string, unknown>; dryRun?: boolean;
   reserve?: (chain: string, amount: bigint) => string | null; tracker?: SpendTracker;
   /** Curated purchase: the documented request (method, URL with query, body). Without it, a bare GET of t.url. */
-  request?: { method: string; url: string; body?: unknown; content_type?: string | null };
+  request?: { method: string; url: string; body?: unknown; content_type?: string | null; headers?: Record<string, string> };
 };
 
 function empty(kind: PaidResult["kind"], t: Target): PaidResult {
@@ -92,23 +96,38 @@ function empty(kind: PaidResult["kind"], t: Target): PaidResult {
   };
 }
 
+/** The quote number in a 402 body ({ context: { quote_id } } or { quote_id }), to send back with the payment. */
+export function quoteIdOf(body: string): string | null {
+  try {
+    const j = JSON.parse(body);
+    const q = j?.context?.quote_id ?? j?.quote_id;
+    return typeof q === "string" && /^[\w.:-]{1,200}$/.test(q) ? q : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   // Never buy from an excluded seller (config/exclusions.json), whatever the targets file says.
   const ex = exclusionReason(t);
   const out: PaidRun = { ...empty(ctx.resultKind, t), ...(ctx.dryRun ? { dry_run: true as const, cap_check: null } : {}) };
   if (ex) return { ...out, skipped: ex };
+  // Headers the seller's docs ask for (config/seller-usage.json), and the quote number its 402 gave.
+  const docHeaders = fillHeaders(ctx.request?.headers, ctx.payer.address.base);
+  let quoteId: string | null = null;
   // 1. unpaid GET → 402
   let parsed: Parsed402;
   let a: Accept | undefined;
   try {
-    const r = ctx.request ? await timedRequest(ctx.request) : await timedGet(t.url);
+    const r = ctx.request ? await timedRequest(ctx.request, docHeaders) : await timedGet(t.url);
     // Without a documented request only a bare GET is bought: a POST-only endpoint needs an
     // input we do not know, and a 4xx after payment would be our fault, not the seller's.
     // With one, the same request unpaid must answer 402 first, or nothing is paid.
     if (r.res.status !== 402)
       return { ...out, skipped: `HTTP ${r.res.status} on ${ctx.request?.method ?? "GET"}, not 402`, http_status: r.res.status, error_body: bodySnippet(r.body) };
     parsed = parse402((n) => r.res.headers.get(n), r.body.toString("utf8"));
-    a = primaryAccept(parsed);
+    a = payableAccept(parsed, LIMITS.perCall);
+    quoteId = quoteIdOf(r.body.toString("utf8"));
   } catch (e) {
     return { ...out, skipped: `unreachable: ${errMsg(e)}` };
   }
@@ -165,11 +184,12 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   const signed = g.signed;
 
   // 4. paid request
+  if (quoteId) out.quote_id_sent = true;
   let status: number;
   let body: Buffer;
   let getHeader: (n: string) => string | null;
   try {
-    const r = ctx.request ? await timedRequest(ctx.request, signed.headers, 60_000) : await timedGet(t.url, signed.headers, 60_000);
+    const r = ctx.request ? await timedRequest(ctx.request, { ...docHeaders, ...(quoteId ? { "X-Quote-ID": quoteId } : {}), ...signed.headers }, 60_000) : await timedGet(t.url, signed.headers, 60_000);
     status = r.res.status;
     body = r.body;
     getHeader = (n) => r.res.headers.get(n);
@@ -183,7 +203,7 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   out.http_status = status || null;
   out.response_bytes = body.length;
   out.response_sha256 = body.length ? createHash("sha256").update(body).digest("hex") : null;
-  if (status !== 200) {
+  if (status < 200 || status >= 300) {
     out.error_body = bodySnippet(body);
     if (status === 402) out.x402_error = x402Error(parse402(getHeader, body.toString("utf8")));
   }
@@ -193,7 +213,9 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   out.cache_control = getHeader("cache-control");
   out.response_content_type = getHeader("content-type");
   out.cache_header = status === 200 ? /(^|,)\s*no-store\s*(,|$)/i.test(out.cache_control ?? "") : null;
-  out.delivered = status === 200 && body.length > 0;
+  // Any 2xx with a body is a delivery (202: an accepted job, as the seller's example shows).
+  const ok2xx = status >= 200 && status < 300;
+  out.delivered = ok2xx && body.length > 0;
   out._payment_headers = signed.headers;
   out._body = body;
   const want = { payer: out.payer!, payTo: a.payTo!, amount };
@@ -247,7 +269,7 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   out.receipt = receipt;
   Object.assign(out, await receiptCheck(receipt, body, t.url, a.chain === "solana" ? out.tx : signed.payer_key.authorization_nonce));
   // RFQ reason code 5: the transfer landed, the data did not come back.
-  out.not_delivered = out.onchain_ok === true && status !== 200;
+  out.not_delivered = out.onchain_ok === true && !ok2xx;
   // Catalog / 402 / chain: one record per purchase. Self-check targets carry no catalog price (0).
   out.price_check = priceCheck(t.price_usd || null, amount, transferred);
   out.price_mismatch = out.price_check.mismatch.length > 0;
