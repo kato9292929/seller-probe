@@ -27,7 +27,9 @@ function outcome(r: Record<string, unknown>, t: (s: L) => string): string {
       ? `402 ${r.spec_version ?? ""}`
       : r.reachable
         ? `HTTP ${r.http_status}`
-        : t({ ja: "応答なし", en: "No response", zh: "无响应" }) + (r.error ? `（${r.error}）` : "");
+        : r.probe_fault
+          ? t({ ja: "Probe 側の不具合によるタイムアウト（スコアに数えない）", en: "Timed out on the Probe's side (not scored)", zh: "Probe 侧故障导致超时（不计分）" })
+          : t({ ja: "応答なし", en: "No response", zh: "无响应" }) + (r.error ? `（${r.error}）` : "");
   if (r.dry_run) return t({ ja: "dry-run（送信なし）", en: "dry run (not sent)", zh: "dry-run（未发送）" });
   if (r.skipped) return t({ ja: "購入せず：", en: "Not bought: ", zh: "未购买：" }) + String(r.skipped);
   switch (r.outcome) {

@@ -1,5 +1,6 @@
 // §3.1 Free probe: GET without paying, check the 402.
 import type { Target } from "./catalog.js";
+import { type Resolved, resolveHost } from "./dns.js";
 import { bodySnippet, errMsg, timedGet } from "./http.js";
 import { wellKnownOf } from "./receipt.js";
 import { type Parsed402, fieldProblems, isOfficialUsdc, parse402, primaryAccept } from "./x402.js";
@@ -27,6 +28,8 @@ export type FreeResult = {
   previous_pay_to: string | null;
   latency_402_ms: number | null;
   error: string | null;
+  /** Time to resolve the name before the request (dns.ts). Absent on rows before that step existed. */
+  dns_ms?: number;
   /** On a non-402 answer: the first 300 characters of the body. */
   error_body?: string | null;
   /** Delivery Receipt: /.well-known/x402-receipt.json with ≥ 1 key (asked only of hosts that answered 402). */
@@ -34,11 +37,13 @@ export type FreeResult = {
 };
 
 /** previousPayTo(host, chain) → payTo from this host's last free measurement on that chain. */
-export async function probeFree(t: Target, previousPayTo: (host: string, chain: string) => string | null): Promise<FreeResult> {
+export async function probeFree(t: Target, previousPayTo: (host: string, chain: string) => string | null, resolve: (host: string) => Promise<Resolved> = resolveHost): Promise<FreeResult> {
   const base = { kind: "free" as const, host: t.host, url: t.url };
   let r;
   let method: "GET" | "POST" = "GET";
+  const name = await resolve(new URL(t.url).hostname);
   try {
+    if (!name.ok) throw new Error(`dns failed (${name.code})`);
     r = await timedGet(t.url);
     if (r.res.status === 405) {
       method = "POST";
@@ -48,7 +53,7 @@ export async function probeFree(t: Target, previousPayTo: (host: string, chain: 
     return {
       ...base, method, reachable: false, http_status: null, status_402: false, spec_version: null, fields_valid: false, field_problems: [],
       asset_known: false, network: null, chain: null, asset: null, pay_to: null, amount: null, payto_stable: null, previous_pay_to: null,
-      latency_402_ms: null, error: errMsg(e),
+      latency_402_ms: null, error: errMsg(e), dns_ms: name.ms,
     };
   }
   const res = r.res;
@@ -57,7 +62,7 @@ export async function probeFree(t: Target, previousPayTo: (host: string, chain: 
   // entries that answered 2xx (the catalog sometimes lists a seller by its site root, e.g. JIN/OSD).
   const ask = j.status_402 || (j.http_status !== null && j.http_status >= 200 && j.http_status < 300 && t.price_usd > 0);
   const receipt_advertised = ask ? (await wellKnownOf(t.url)).advertised : null;
-  return { ...j, method, receipt_advertised };
+  return { ...j, method, receipt_advertised, dns_ms: name.ms };
 }
 
 /** Pure part of the free probe (fixture-testable). */
