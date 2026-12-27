@@ -1,6 +1,6 @@
 {
   "_note": "Judgment criteria, by version. Every verdict carries criteria_version. When the criteria change the version goes up and the whole history is judged again at read time (log/ is never rewritten); weekly comparisons are made within one version only. Published articles keep their numbers; config/published-figures.json says which version produced them.",
-  "current": "v2",
+  "current": "v3",
   "versions": [
     {
       "version": "v1",
@@ -18,6 +18,12 @@
       "effective": "2026-12-02",
       "code": "src/verdict.ts classify()",
       "summary": "A1-A3 stopped before payment, B1-B4 no transfer on chain, C1-C4 transfer on chain. Transfer from the chain only. Shape checks against the seller's published output only (required fields, types, content-type; an input echo only where the published schema requires it). No category rests on whose fault it was. Seller badge from the last three runs."
+    },
+    {
+      "version": "v3",
+      "effective": "2026-12-27",
+      "code": "src/verdict.ts classify(), runResult(), badgeFromRuns()",
+      "summary": "A request that got something other than a 402 (or no answer) before any payment is not measured, instead of B1/B3/B4: the Probe never tried to pay, so it is not counted against the seller. B1-B4 mean a payment was sent and no transfer is confirmed on chain. The seller badge no longer takes the worst endpoint: it is \"partial\" when some endpoints delivered and some did not, \"mixed\" when all delivered with different verdicts; C1 is always shown. A1-A3 and C1-C4 are unchanged."
     }
   ]
 }

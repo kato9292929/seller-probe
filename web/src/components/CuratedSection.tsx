@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getJson } from "@/lib/data";
 import { type Lang, useLang } from "@/lib/i18n";
-import { BADGE_NOTE, RESULT_GROUPS, groupOf, resultLabel } from "@/lib/results";
+import { BADGE_NOTE, NOT_MEASURED, NOT_MEASURED_WHY, RESULT_GROUPS, groupOf, resultLabel } from "@/lib/results";
 import { SectionTitle } from "./SectionTitle";
 
 type Check = { name: string; result: "pass" | "fail" | "not_checked"; detail: string };
@@ -37,7 +37,7 @@ export type Curated = {
   own_sellers: { target: string; host: string; date: string; url: string | null; category: string | null; category_key?: string | null; reason: string | null; http_status: number | null; tx: string | null; chain: string | null; response_sha256: string | null; receipt_ok: boolean | null }[];
 };
 
-/** Criteria v2 verdicts: C3 green, C1/C2 filled, the rest outlined (the code is always shown with the word). */
+/** Criteria v3 verdicts: C3 green, C1/C2 filled, the rest outlined (the code is always shown with the word). */
 export const TONE: Record<string, "accent" | "outline" | "default"> = {
   C3: "accent", C2: "default", C1: "default",
   C4: "outline", B1: "outline", B2: "outline", B3: "outline", B4: "outline", A1: "outline", A2: "outline", A3: "outline",
@@ -108,7 +108,7 @@ export function CuratedSection() {
       el.scrollIntoView();
     }
   }, [d]);
-  const items = (d?.items ?? []).filter((i) => !cat || groupOf(i.last?.category) === cat || i.last?.category === cat);
+  const items = (d?.items ?? []).filter((i) => !cat || (cat === "N" && !!i.last && !i.last.category) || groupOf(i.last?.category) === cat || i.last?.category === cat);
   const countOf = (codes: string[]) => (d?.categories ?? []).filter((c) => codes.includes(c.key)).reduce((n, c) => n + c.count, 0);
   const notBought = t({ ja: "未購入", en: "Not bought", zh: "未购买" });
   const slash = lang === "en" ? " / " : "／";
@@ -152,6 +152,13 @@ export function CuratedSection() {
                 <TableCell className="text-right tabular-nums">{d?.last_run ? countOf(g.codes) : "—"}</TableCell>
               </TableRow>
             ))}
+            <TableRow className="cursor-pointer" onClick={() => setCat(cat === "N" ? "" : "N")}>
+              <TableCell className="whitespace-normal">
+                <Badge variant="outline" className="whitespace-normal">{t(NOT_MEASURED)}</Badge>
+              </TableCell>
+              <TableCell className="whitespace-normal text-sm text-muted-foreground">{t(NOT_MEASURED_WHY)}</TableCell>
+              <TableCell className="text-right tabular-nums">{d?.last_run ? (d.not_measured ?? 0) : "—"}</TableCell>
+            </TableRow>
           </TableBody>
         </Table>
       </div>
@@ -210,6 +217,12 @@ export function CuratedSection() {
                     ))}
                   </TableRow>
                 ))}
+                <TableRow>
+                  <TableCell className="whitespace-nowrap text-sm">{t(NOT_MEASURED)}</TableCell>
+                  {d.runs.slice(-6).map((r) => (
+                    <TableCell key={r.date} className="text-right tabular-nums">{r.counts.not_measured ?? 0}</TableCell>
+                  ))}
+                </TableRow>
               </TableBody>
             </Table>
           </div>
@@ -237,7 +250,7 @@ export function CuratedSection() {
         {items.map((i) => (
           <details key={i.id} id={`ep-${i.id}`} className="scroll-mt-8 rounded-lg border bg-card/60 px-4 py-3">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
-              <Badge variant={TONE[i.last?.category ?? ""] ?? "outline"}>{categoryLabel(d?.categories, i.last?.category, lang, notBought)}</Badge>
+              <Badge variant={TONE[i.last?.category ?? ""] ?? "outline"}>{categoryLabel(d?.categories, i.last?.category, lang, i.last ? NOT_MEASURED[lang] : notBought)}</Badge>
               <span className="font-medium">{i.host}</span>
               <span className="break-all text-sm text-muted-foreground">
                 {i.last?.request?.method ?? ""} {new URL(i.url).pathname}
@@ -381,7 +394,7 @@ export function EndpointDetail({ i }: { i: Item }) {
         <>
           {i.last.reason && (
             <p>
-              {t({ ja: "判定の根拠：", en: "Basis: ", zh: "判定依据：" })}
+              {i.last.category ? t({ ja: "判定の根拠：", en: "Basis: ", zh: "判定依据：" }) : t({ ja: "未測定（Probe側で購入を試せていない）：", en: "Not measured (the Probe could not try the purchase): ", zh: "未测量（Probe 一侧未能尝试购买）：" })}
               {i.last.reason}
             </p>
           )}

@@ -67,7 +67,8 @@ test("old Probe rows are read as v2 facts", () => {
   assert.equal(classify(row({ skipped: "no_usage: nothing" })).verdict, "A1");
   assert.equal(classify(row({ skipped: "not paid: amount 20000 > per-call cap 10000" })).verdict, "A2");
   assert.equal(classify(row({ skipped: "not paid: scheme upto (only exact is paid)" })).verdict, "A3");
-  assert.equal(classify(row({ skipped: "HTTP 400 on POST, not 402" })).verdict, "B1", "was input_mismatch in v1");
+  assert.equal(classify(row({ skipped: "HTTP 400 on POST, not 402" })).verdict, null, "no payment was sent: not measured (v3; B1 in v2)");
+  assert.equal(classify(row({ skipped: "unreachable: timeout" })).verdict, null);
   assert.equal(classify(row({ http_status: 422, tx: null })).verdict, "B1", "was input_rejected_unpaid in v1");
   assert.equal(classify(row({ http_status: 402, tx: null })).verdict, "B2");
   assert.equal(classify(row({ http_status: 502, tx: "0xa", onchain_ok: true, chain: "base" })).verdict, "C1");

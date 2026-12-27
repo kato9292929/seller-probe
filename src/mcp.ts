@@ -88,9 +88,17 @@ const REC_TEXT: Record<Recommendation, Record<CheckLang, string>> = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "決済が通らない可能性：前回は送金がチェーンに載らなかった。", zh: "付款可能无法完成：上次没有转账上链。" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "購入記録なし：Probe はこのエンドポイントを買っていない（または支払い前に止まった）。", zh: "无购买记录：Probe 未购买该端点（或在付款前停止）。" },
 };
+/** The Probe asked, but could not try a purchase (the request got no 402): says nothing about the seller. */
+const NOT_MEASURED_TEXT: Record<CheckLang, string> = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "未測定：Probe側で購入を試せていない。seller の良し悪しを示すものではない。",
+  zh: "未测量：Probe 一侧未能尝试购买。这不说明卖家的好坏。",
+};
+const notMeasured = (e: IndexEndpoint) => !e.badge && !!e.latest;
+const NOT_MEASURED: Record<CheckLang, string> = { en: "Not measured", ja: "未測定", zh: "未测量" };
 const RECS: Recommendation[] = ["pay_ok", "pay_ok_unverified", "caution", "do_not_pay", "may_not_settle", "unknown"];
 const REC_RULE: Record<Recommendation, string> = {
-  pay_ok: "C3", pay_ok_unverified: "C4", caution: "C2, varies", do_not_pay: "C1", may_not_settle: "B1, B2, B3, B4", unknown: "A1, A2, A3, no record",
+  pay_ok: "C3", pay_ok_unverified: "C4", caution: "C2, varies", do_not_pay: "C1", may_not_settle: "B1, B2, B3, B4", unknown: "A1, A2, A3, not measured, no record",
 };
 
 const label = (v: Verdict | "varies" | null | undefined, lang: CheckLang) =>
@@ -104,7 +112,8 @@ function endpointView(e: IndexEndpoint, lang: CheckLang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l!.date, reason: l!.reason } : null,
     evidence: l
       ? {
           amount_usd: l.evidence.amount_usd, network: l.evidence.network, tx: l.evidence.tx, explorer_url: l.evidence.explorer_url,
@@ -177,7 +186,7 @@ function checkBeforePayingBase(index: Index, raw: string, method: string | undef
   return {
     ...base, recommendation: "unknown" as Recommendation, recommendation_text: REC_TEXT.unknown[lang], note,
     same_host_endpoints: m.host_endpoints.map((e) => ({
-      url: e.url, method: e.method, badge: e.badge, badge_label: label(e.badge, lang), last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e),
+      url: e.url, method: e.method, badge: e.badge, badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang), last_purchase: e.badge ? (e.latest?.date ?? null) : null, probe_page: pageUrl(e),
     })),
     probe_page: pageUrl(null),
   };
@@ -253,7 +262,7 @@ export function methodology(index: Index, lang: CheckLang) {
     criteria_version: index.criteria_version,
     criteria_versions: index.criteria?.versions ?? null,
     verdicts: VERDICTS.map((k) => ({ code: k, label: VERDICT_LABEL[k][lang], definition: VERDICT_DEFINITION[k][lang] })),
-    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count).", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。" }[lang],
+    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count.", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。決済の前に402が返らなかった要求は未測定とし、数えない。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。付款前未返回 402 的请求视为未测量，不计入。" }[lang],
     recommendation_table: RECS.map((r) => ({ recommendation: r, from_badge: REC_RULE[r], meaning: REC_TEXT[r][lang] })),
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "毎週月曜、Probe は自分のウォレットで対象の各エンドポイントを1回ずつ買う。対象の一覧は毎月1日に選び直す。", zh: "每周一 Probe 用自己的钱包将名单中的每个端点各购买一次。名单每月 1 日重新选定。" }[lang],
@@ -458,7 +467,7 @@ export function badgeSvg(index: Index, raw: string | null, method: string | null
   const t = raw ? targetOf(raw, method ?? "GET") : null;
   const e = t ? match(index, t).endpoint : null;
   const code = e?.badge ?? null;
-  const value = code && e?.latest ? `${label(code, "en")} · ${e.latest.date}` : "Not checked yet";
+  const value = code && e?.latest ? `${label(code, "en")} · ${e.latest.date}` : e && notMeasured(e) ? NOT_MEASURED.en : "Not checked yet";
   const color = BADGE_COLOR[code ? (code.startsWith("A") ? "A" : code.startsWith("B") ? "B" : code) : "none"] ?? BADGE_COLOR.none;
   const left = "Seller Probe";
   const w = (s: string) => Math.round(s.length * 6.4 + 12);

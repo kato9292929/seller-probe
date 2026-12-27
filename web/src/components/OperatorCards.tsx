@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getJson } from "@/lib/data";
 import { type L, type Lang, fmtDate, useLang } from "@/lib/i18n";
 import { type Category, type Curated, EndpointDetail, type Item, categoryLabel } from "./CuratedSection";
-import { BADGE_NOTE, RESULT_GROUPS, VARIES } from "@/lib/results";
+import { BADGE_NOTE, MIXED, NOT_MEASURED, NOT_MEASURED_WHY, PARTIAL, RESULT_GROUPS, VARIES } from "@/lib/results";
 
 
 // The cards follow x402jp.com's "x402 Endpoint" section: logo, name and 1P/3P badge, host ·
@@ -14,7 +14,7 @@ type Card = {
   operator: string; slug: string; name: string; party: "1P" | "3P"; via: string | null; host: string; domain: string | null; category: string | null;
   logo: string | null; logo_source: string; initials: string;
   badge: string; badge_label: string; badge_runs?: number;
-  endpoints: number; bought: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
+  endpoints: number; bought: number; delivered: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
   delivered_without_payment: number; not_bought_reason: string | null; not_bought_codes?: { code: string; price?: number }[];
   item_ids: string[];
 };
@@ -30,12 +30,14 @@ const STYLE = {
   grey: "border-white/20 bg-white/10 text-white/60",
 };
 const badgeStyle = (b: string) =>
-  b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : STYLE.grey;
+  b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : b === "partial" ? STYLE.amber : b === "mixed" ? STYLE.teal : STYLE.grey;
 const NONE: L = RESULT_GROUPS.find((g) => g.key === "A")!.label;
+
+const untried = (c: Card) => !!c.not_bought_codes?.some((x) => x.code === "not_measured");
 
 /** The badge word: the verdict (code + label from the data), "varies", and "記録N回" under three runs. */
 function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
-  const base = c.badge === "varies" ? VARIES[lang] : c.badge === "none" ? NONE[lang] : categoryLabel(cats, c.badge, lang, c.badge_label);
+  const base = c.badge === "varies" ? VARIES[lang] : c.badge === "partial" ? PARTIAL[lang] : c.badge === "mixed" ? MIXED[lang] : c.badge === "none" ? (untried(c) ? NOT_MEASURED : NONE)[lang] : categoryLabel(cats, c.badge, lang, c.badge_label);
   const n = c.badge_runs ?? 0;
   const runs = c.badge !== "none" && n > 0 && n < 3 ? { ja: `（記録${n}回）`, en: ` (${n} run${n > 1 ? "s" : ""} on record)`, zh: `（记录 ${n} 次）` }[lang] : "";
   return base + runs;
@@ -43,12 +45,14 @@ function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
 
 function notBoughtText(c: Card, _cats: Category[] | undefined, lang: Lang): string {
   if (!c.not_bought_codes?.length) return NONE[lang];
+  if (untried(c)) return NOT_MEASURED_WHY[lang];
   if (c.not_bought_codes.every((x) => x.code === "not_yet")) return ({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" } as L)[lang];
   const price = c.not_bought_codes.find((x) => x.price !== undefined)?.price;
   return NONE[lang] + (price !== undefined ? (lang === "en" ? ` ($${price})` : `（$${price}）`) : "");
 }
 
 function countText(c: Card, lang: Lang): string {
+  if (c.badge === "partial") return { ja: `${c.bought}件中${c.delivered}件が届いた`, en: `${c.delivered} of ${c.bought} delivered`, zh: `${c.bought} 个中 ${c.delivered} 个已交付` }[lang];
   const extra = c.delivered_without_payment
     ? { ja: `＋送金なしで届いた${c.delivered_without_payment}件`, en: ` + ${c.delivered_without_payment} delivered without a transfer`, zh: `＋未转账即交付 ${c.delivered_without_payment} 个` }[lang]
     : "";
@@ -84,7 +88,7 @@ function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: b
             {c.category ? ` · ${c.category}` : ""}
           </p>
         </div>
-        <div className="shrink-0 text-right">
+        <div className="max-w-[11rem] shrink-0 text-right">
           <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(c.badge)}`}>{badgeText(c, cats, lang)}</span>
           <p className="mt-1 text-[11px] text-white/45">
             {c.bought ? countText(c, lang) : notBoughtText(c, cats, lang)}
@@ -139,7 +143,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[11px] ${i.last?.category ? badgeStyle(i.last.category) : "border-white/20 text-white/70"}`}
                     >
-                      {categoryLabel(categories, i.last?.category, lang, t({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" }))}
+                      {categoryLabel(categories, i.last?.category, lang, t(i.last ? NOT_MEASURED : { ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" }))}
                     </span>
                     <span className="break-all text-white/80">
                       {i.last?.request?.method ?? ""} {new URL(i.url).pathname}
