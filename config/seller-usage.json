@@ -1,0 +1,263 @@
+{
+ "_note": "売り手の公式ドキュメントに書いてあり、402・Bazaar の定義には無い（または定義の例が型の名前だけの）使い方。1件ずつドキュメントで確かめ、支払いなしで 402 が返ることを見てから足す（source_url と checked）。inputs のキーは targets/curated.json の url。",
+ "inputs": {
+  "https://sol.blockrun.ai/api/v1/chat/completions": {
+   "method": "POST",
+   "body": {
+    "model": "openai/gpt-4o-mini",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Reply with the single word: hello"
+     }
+    ],
+    "max_tokens": 16
+   },
+   "source_url": "https://sol.blockrun.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "402 の例は型の名前だけ（role: \"string\"）。role は system / user / assistant のどれか。"
+  },
+  "https://sol.blockrun.ai/api/v1/images/generations": {
+   "method": "POST",
+   "body": {
+    "model": "zai/cogview-4",
+    "prompt": "a red circle on a white background",
+    "size": "1024x1024",
+    "n": 1
+   },
+   "source_url": "https://sol.blockrun.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "size は文字列（1024x1024 など）。上限 $0.05 以内のモデルを指定する。"
+  },
+  "https://sol.blockrun.ai/api/v1/images/image2image": {
+   "method": "POST",
+   "body": {
+    "model": "google/nano-banana-2-lite",
+    "prompt": "make it blue",
+    "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+   },
+   "source_url": "https://sol.blockrun.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "image は画像の data URI。"
+  },
+  "https://blockrun.ai/api/v1/messages": {
+   "method": "POST",
+   "body": {
+    "model": "anthropic/claude-haiku-4.5",
+    "max_tokens": 16,
+    "messages": [
+     {
+      "role": "user",
+      "content": "Reply with the single word: hello"
+     }
+    ]
+   },
+   "source_url": "https://blockrun.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "model は anthropic/… の一覧から選ぶ。"
+  },
+  "https://blockrun.ai/api/v1/images/generations": {
+   "method": "POST",
+   "body": {
+    "model": "zai/cogview-4",
+    "prompt": "a red circle on a white background",
+    "size": "1024x1024",
+    "n": 1
+   },
+   "source_url": "https://blockrun.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "model を付けないと 400 で断られる。上限 $0.05 以内のモデルを指定する。"
+  },
+  "https://api.agents-trust.com/inspect": {
+   "method": "GET",
+   "query": {
+    "url": "https://blockrun.ai/api/v1/chat/completions"
+   },
+   "source_url": "https://api.agents-trust.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "url には、同社の索引に載っている x402 のエンドポイントを渡す（載っていないと 404）。"
+  },
+  "https://win.oneshotagent.com/v1/tools/find/person": {
+   "method": "POST",
+   "body": {
+    "query": "CTO at Coinbase",
+    "limit": 1
+   },
+   "source_url": "https://win.oneshotagent.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "料金は 1人あたりの単価 × limit（省くと 25）。1人分を買う。"
+  },
+  "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/trending_pools": {
+   "method": "GET",
+   "query": {
+    "page": "1"
+   },
+   "source_url": "https://docs.coingecko.com/ai-integration/x402.md",
+   "checked": "2026-12-27",
+   "why": "ドキュメントの x402 対応エンドポイント一覧にある。"
+  },
+  "https://company-x402.tbs-digital.com/weather/current": {
+   "method": "GET",
+   "query": {
+    "city": "Paris"
+   },
+   "source_url": "https://company-x402.tbs-digital.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "city か緯度・経度。"
+  },
+  "https://x402.quicknode.com/base-mainnet": {
+   "method": "POST",
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "eth_blockNumber",
+    "params": []
+   },
+   "source_url": "https://x402.quicknode.com/llms.txt",
+   "checked": "2026-12-27",
+   "why": "JSON-RPC を POST する。"
+  },
+  "https://x402.quicknode.com/solana-mainnet": {
+   "method": "POST",
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getSlot",
+    "params": []
+   },
+   "source_url": "https://x402.quicknode.com/llms.txt",
+   "checked": "2026-12-27",
+   "why": "JSON-RPC を POST する。"
+  },
+  "https://claw402.ai/api/v1/ai/deepseek/v4-flash": {
+   "method": "POST",
+   "body": {
+    "messages": [
+     {
+      "role": "user",
+      "content": "Reply with the single word: hello"
+     }
+    ],
+    "max_tokens": 16
+   },
+   "source_url": "https://claw402.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "model はエンドポイントごとに固定で、省いてよい。"
+  },
+  "https://claw402.ai/api/v1/ai/deepseek/v4-pro": {
+   "method": "POST",
+   "body": {
+    "messages": [
+     {
+      "role": "user",
+      "content": "Reply with the single word: hello"
+     }
+    ],
+    "max_tokens": 16
+   },
+   "source_url": "https://claw402.ai/openapi.json",
+   "checked": "2026-12-27",
+   "why": "model はエンドポイントごとに固定で、省いてよい。"
+  },
+  "https://api.x402node.dev/stock/cn-moneyflow": {
+   "method": "GET",
+   "query": {
+    "code": "600519",
+    "days": "5"
+   },
+   "source_url": "https://api.x402node.dev/stock/cn-moneyflow",
+   "checked": "2026-12-27",
+   "why": "402 の定義の説明に、例（600519）と既定の日数（5）がある。"
+  },
+  "https://api.strale.io/x402/phone-validate": {
+   "method": "GET",
+   "query": {
+    "phone_number": "+14155552671"
+   },
+   "source_url": "https://api.strale.io/x402/phone-validate",
+   "checked": "2026-12-27",
+   "why": "E.164 形式の電話番号。例示用の番号（415-555）を送る。"
+  },
+  "https://stableenrich.dev/api/exa/contents": {
+   "method": "POST",
+   "body": {
+    "urls": [
+     "https://example.com"
+    ]
+   },
+   "source_url": "https://stableenrich.dev/openapi.json",
+   "checked": "2026-12-27",
+   "why": "urls は URL の配列。"
+  },
+  "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/tokens/0xc0634090f2fe6c6d75e61be2b949464abb498973": {
+   "method": "GET",
+   "source_url": "https://docs.coingecko.com/ai-integration/x402.md",
+   "checked": "2026-12-27",
+   "why": "ドキュメントの例と同じ呼び方。"
+  }
+ },
+ "headers": {
+  "win.oneshotagent.com": {
+   "headers": {
+    "X-Agent-ID": "{payer}"
+   },
+   "source_url": "https://win.oneshotagent.com/openapi.json",
+   "checked": "2026-12-27",
+   "why": "支払うウォレットのアドレスを付けると、402 に本当の価格と見積もり番号（quote_id）が入る。番号は X-Quote-ID で返す。"
+  }
+ },
+ "prepaid_only": {
+  "x402.dtelecom.org": {
+   "source_url": "https://x402.dtelecom.org/openapi.json",
+   "checked": "2026-12-27",
+   "why": "音声・翻訳などは前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $0.10）。1件 $0.05 の上限では買えない。"
+  },
+  "api.venice.ai": {
+   "source_url": "https://docs.venice.ai/guides/integrations/x402-venice-api.md",
+   "checked": "2026-12-27",
+   "why": "推論は前払いの残高から引かれ、x402 で払うのは残高の購入だけ（最低 $5）。1件 $0.05 の上限では買えない。"
+  }
+ },
+ "products": [
+  {
+   "url": "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/base/trending_pools",
+   "name": "Trending Pools by Network",
+   "description": "Trending onchain DEX pools on Base",
+   "price_usd": 0.005,
+   "source_url": "https://docs.coingecko.com/ai-integration/x402.md",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://company-x402.tbs-digital.com/weather/current",
+   "name": "Current weather",
+   "description": "Weather forecast by city name or coordinates",
+   "price_usd": 0.002,
+   "source_url": "https://company-x402.tbs-digital.com/openapi.json",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://x402.quicknode.com/base-mainnet",
+   "name": "Base JSON-RPC",
+   "description": "JSON-RPC, Base mainnet, paid per request",
+   "price_usd": 0.001,
+   "source_url": "https://x402.quicknode.com/llms.txt",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://x402.quicknode.com/solana-mainnet",
+   "name": "Solana JSON-RPC",
+   "description": "JSON-RPC, Solana mainnet, paid per request",
+   "price_usd": 0.001,
+   "source_url": "https://x402.quicknode.com/llms.txt",
+   "checked": "2026-12-27"
+  },
+  {
+   "url": "https://www.api-xpay.com/x402/uuid",
+   "name": "UUID Generator",
+   "description": "UUID Generator",
+   "price_usd": 0.005,
+   "source_url": "https://www.api-xpay.com/openapi.json",
+   "checked": "2026-12-27"
+  }
+ ]
+}

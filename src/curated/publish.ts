@@ -52,7 +52,7 @@ export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: C
   }
   const items = (a.curated?.items ?? []).map((i) => ({
     id: i.id, operator: i.operator_name, operator_key: i.operator, host: i.host, url: i.url, name: i.name, description: i.description, category: i.category,
-    price_usd: i.price_usd, reasons: i.reasons,
+    price_usd: i.price_usd, network: i.network ?? null, reasons: i.reasons,
     last: latest.has(i.id) ? evidence(latest.get(i.id)!, a.shapes) : null,
   }));
   const counts = zero();

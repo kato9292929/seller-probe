@@ -4,7 +4,10 @@
 //   CURATE_CACHE=dir npm run curate   reuse/save the raw downloads in dir (local runs)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { ROOT } from "../config.js";
+import { quoteCurated } from "../curated/buy.js";
+import { sellerUsage } from "../seller-usage.js";
 import { curate } from "../curated/curate.js";
 import { BAZAAR_URL, CATALOG_URL, ENDPOINT_SITE, OFFICIAL_SITE, SERVICES_URL, baseSelfTrade, fetchBazaar, fetchCatalog, fetchEndpointTables, fetchOfficialFirstParty, fetchSellers } from "../curated/sources.js";
 
@@ -62,8 +65,14 @@ for (const h of hosts) {
   checked[h] = notes.join("; ");
 }
 
-const out = curate({
-  operators, bazaar, sellers, catalog, selfTrade, pinned: official.sellers,
+// What the sellers' own docs sell and no catalog lists (config/seller-usage.json).
+const usage = sellerUsage();
+for (const p of usage.products) if (!catalog.some((c) => c.url === p.url)) catalog.push({ id: `d_${createHash("sha256").update(p.url).digest("hex").slice(0, 14)}`, url: p.url, name: p.name, description: p.description, category: null, networks: [], source: ["seller docs"], source_url: p.source_url, price_usd: p.price_usd });
+
+// Endpoints listed without a price are asked once, unpaid; without a price in the 402 they are left out.
+const asked = new Map<string, number | null>();
+const select = () => curate({
+  operators, bazaar, sellers, catalog, selfTrade, asked, prepaidOnly: usage.prepaid_only, pinned: official.sellers,
   sources: {
     official_1p: `${OFFICIAL_SITE} (x402 Endpoint section, 1P), hosts from ${SERVICES_URL}; read from the ${official.from}`,
     tables: `${ENDPOINT_SITE}/ (Most-called endpoints, Companies you already know, Other providers on their own domain)`,
@@ -73,6 +82,18 @@ const out = curate({
     self_trade: "Base USDC Transfer logs from payTo to payTo, last 7 days (Solana not checked)",
   },
 });
+let out = select();
+const today = new Date().toISOString().slice(0, 10);
+for (let round = 0; round < 10; round++) {
+  const todo = out.items.filter((i) => i.price_usd === null && !asked.has(i.url));
+  if (!todo.length) break;
+  await Promise.all(todo.map(async (i) => {
+    const q = await quoteCurated(i, today);
+    asked.set(i.url, q.price_usd);
+    console.log(`no price listed: ${i.url} → ${q.price_usd === null ? `left out (${q.status ?? "-"} ${q.detail.slice(0, 100)})` : `$${q.price_usd}`}`);
+  }));
+  out = select();
+}
 const file = resolve(ROOT, "targets/curated.json");
 writeFileSync(file, JSON.stringify({ ...out, self_trade_checks: checked }, null, 1) + "\n");
 console.log(`curated: ${out.items.length} endpoints from ${new Set(out.items.map((i) => i.operator)).size} operators; excluded ${JSON.stringify(out.excluded_counts)} → ${file}`);

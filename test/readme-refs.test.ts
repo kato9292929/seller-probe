@@ -12,9 +12,9 @@ const REFS: [string, number, string][] = [
   ["src/pay.ts", 56, "BigInt(a.amount) > LIMITS.perCall"],
   ["src/budget.ts", 41, "amount > LIMITS.perCall"],
   ["src/budget.ts", 42, "spent + amount > LIMITS.perWeek"],
-  ["src/probe-paid.ts", 120, "refuseReason(a, ctx.payer.address)"],
-  ["src/probe-paid.ts", 134, "assertWithinBudget(amount, ctx.tracker ? ctx.tracker.spent : spentLast7Days())"],
-  ["src/probe-paid.ts", 146, "signFor(ctx.payer, parsed, a)"],
+  ["src/probe-paid.ts", 139, "refuseReason(a, ctx.payer.address)"],
+  ["src/probe-paid.ts", 153, "assertWithinBudget(amount, ctx.tracker ? ctx.tracker.spent : spentLast7Days())"],
+  ["src/probe-paid.ts", 165, "signFor(ctx.payer, parsed, a)"],
 ];
 
 const root = new URL("../", import.meta.url);

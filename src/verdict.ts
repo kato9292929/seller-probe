@@ -101,6 +101,8 @@ export type PurchaseRecord = {
   /** The transfer, from the chain only (filled by the ingest's RPC check or the Probe's own check). */
   transfer?: { confirmed: boolean; how: string } | null;
   shape_check?: ShapeCheck | null;
+  /** The reason the seller's second 402 gave (its `error` field). */
+  seller_said?: string | null;
   /** Not a measurement (budget, dry run, signing failed, excluded seller, the Probe's own mistake). */
   not_measured?: string | null;
 };
@@ -118,7 +120,7 @@ export function classify(r: PurchaseRecord): Judgment {
   if (r.transfer?.confirmed !== true) {
     const why = r.transfer ? `no transfer on chain (${r.transfer.how})` : "no transfer on chain";
     if (s === null) return j("B3", `${why}; ${st}`);
-    if (s === 402) return j("B2", `${why}; 402 again`);
+    if (s === 402) return j("B2", `${why}; 402 again${r.seller_said ? `, the seller's reason: "${r.seller_said}"` : ""}`);
     if (s >= 400 && s < 500) return j("B1", `${why}; ${st}`);
     if (s >= 200 && s < 300) return j("B4", `${why}; ${st} with a body`);
     return j("B3", `${why}; ${st}`);
@@ -303,6 +305,9 @@ export function fromProbeRow(r: Record<string, any>, shapes?: ShapeMap): Purchas
     if (/^unreachable/.test(skipped)) return { ...rec, http_status: null, not_measured: `${NOT_TRIED}: ${skipped}` };
     return { ...rec, not_measured: skipped };
   }
+  // The Probe did not send back the quote number the 402 gave (sent since 2026-12-27): its own mistake.
+  if (r.http_status === 400 && !r.tx && !r.quote_id_sent && /quote_id_required/.test(String(r.error_body ?? r.body_head ?? "")))
+    return { ...rec, not_measured: `${NOT_TRIED}: it did not send the seller's quote number (X-Quote-ID)` };
   // The transfer, from the chain only: our EIP-3009 authorization used on Base, or the tx verified on
   // chain (Base receipt / Solana finalized signature). A later chain-based resolution overrides.
   let confirmed: boolean;
@@ -322,6 +327,7 @@ export function fromProbeRow(r: Record<string, any>, shapes?: ShapeMap): Purchas
     how = r.tx ? `tx ${String(r.tx).slice(0, 10)}… not on chain` : "no tx found on chain for our signature";
   }
   rec.transfer = { confirmed, how };
+  rec.seller_said = typeof r.x402_error === "string" ? r.x402_error.slice(0, 200) : null;
   if (r.shape_check) rec.shape_check = r.shape_check as ShapeCheck;
   else rec.shape_check = shapeFromV1(r, shapes);
   // An empty body under the old "not_empty" check, where the byte count was not kept.

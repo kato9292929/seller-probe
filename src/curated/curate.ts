@@ -70,6 +70,9 @@ export const REASONS = {
   pinned_excluded: "公式サイトの 1P だが除外リストに載っている",
   over_cap_alternative: "$0.05 超（同じ運営者の $0.05 以下を優先）",
   free_endpoint: "$0（無料。買うものがない）",
+  not_for_sale: "売り物ではない URL（口座情報・利用履歴、動作確認、API の入口）",
+  prepaid_only: "前払いの残高でしか使えない（最低額が $0.05 超）",
+  no_price: "価格が載っておらず、402 でも価格が返らない",
 } as const;
 export type ReasonCode = keyof typeof REASONS;
 export const REASONS_EN: Record<ReasonCode, string> = {
@@ -86,6 +89,9 @@ export const REASONS_EN: Record<ReasonCode, string> = {
   pinned_excluded: "1P on x402jp.com, but on the exclusion list",
   over_cap_alternative: "Above $0.05 (the seller's endpoints at $0.05 or less come first)",
   free_endpoint: "$0 (free; nothing to buy)",
+  not_for_sale: "Not something sold (account data, health checks, an API's root)",
+  prepaid_only: "Usable only from a prepaid balance (minimum above $0.05)",
+  no_price: "No price listed, and no price in its 402",
 };
 export const REASONS_ZH: Record<ReasonCode, string> = {
   single_buyer: "买家只有 1 个",
@@ -101,6 +107,9 @@ export const REASONS_ZH: Record<ReasonCode, string> = {
   pinned_excluded: "官网列为 1P，但在排除列表中",
   over_cap_alternative: "高于 $0.05（优先同一卖家 $0.05 以内的端点）",
   free_endpoint: "$0（免费，没有可购买的）",
+  not_for_sale: "并非出售的 URL（账户信息・使用记录、健康检查、API 入口）",
+  prepaid_only: "只能从预付余额使用（最低金额高于 $0.05）",
+  no_price: "未标价，402 也未返回价格",
 };
 
 /** The selection rules as published, in each language (numbers from the constants above). */
@@ -112,6 +121,7 @@ export function rulesFor(lang: "ja" | "en" | "zh"): string[] {
       `At most ${PER_OPERATOR} per seller. Candidates come from the Bazaar (with 30-day calls) and x402 Endpoint's full catalog (with prices, no per-endpoint counts).`,
       `Sellers x402jp.com lists as 1P are always on the list, whatever their tx: up to ${PINNED_PER_OPERATOR} endpoints each, priced above $0 and at most $0.05, most called first (one endpoint, recorded as over the cap, when none is). Their places are taken first; the rest are filled as below.`,
       `Within a seller, endpoints priced above $0 and at most $0.05 come first, most called first (not cheapest first). A seller with none keeps a single endpoint (recorded as over the cap). Above ${MAX_ITEMS} in all, the ${MAX_ITEMS} from sellers with the most tx are kept.`,
+      `URLs that are not sold (account data, readiness checks such as /health, an API's root) and endpoints usable only from a prepaid balance are left out. One listed without a price is taken only when its 402, asked unpaid, gives a price.`,
     ];
   if (lang === "zh")
     return [
@@ -120,6 +130,7 @@ export function rulesFor(lang: "ja" | "en" | "zh"): string[] {
       `每个卖家最多 ${PER_OPERATOR} 个。候选来自 Bazaar（有 30 天调用次数）和 x402 Endpoint 的完整目录（有价格，无端点级次数）。`,
       `官网 x402jp.com 列为 1P 的卖家，无论 tx 多少都必定纳入：每家最多 ${PINNED_PER_OPERATOR} 个，价格高于 $0 且不超过 $0.05，按调用次数由多到少（没有这类端点时保留 1 个，记为超出价格上限）。先为它们保留名额，其余名额按下述规则填充。`,
       `同一卖家内，优先价格高于 $0 且不超过 $0.05 的端点，按调用次数由多到少（不按价格由低到高）。没有这类端点的卖家只保留 1 个（记为超出价格上限）。总数超过 ${MAX_ITEMS} 个时，保留 tx 最多的卖家的 ${MAX_ITEMS} 个。`,
+      `不纳入并非出售的 URL（账户信息・使用记录、/health 等健康检查、仅为 API 入口的 URL）以及只能从预付余额使用的端点。未标价的端点，仅在不付款的请求返回带价格的 402 时纳入。`,
     ];
   return [
     "運営者 = x402 Endpoint の Most-called 上位50・自社ドメインの13社・その他16社に載ったホスト。x402scan が同じ payTo でまとめるホストは1運営者。",
@@ -127,6 +138,7 @@ export function rulesFor(lang: "ja" | "en" | "zh"): string[] {
     `1運営者あたり最大${PER_OPERATOR}件。候補は Bazaar（30日の呼び出し数あり）と x402 Endpoint の全カタログ（価格あり、エンドポイント単位の件数なし）。`,
     `公式サイト x402jp.com に 1P として載っている事業者は、x402 の取引件数に関係なく必ず入れる。1事業者あたり $0.05 以下（0 より大きい）のエンドポイントを呼び出し数の多い順に最大${PINNED_PER_OPERATOR}本（無ければ1本だけ、価格超過として記録）。この分の枠を先に確保し、残りの枠を以下のとおり埋める。`,
     `1運営者あたりは $0.05 以下（0 より大きい）の価格のエンドポイントを先に、呼び出し数の多い順に選ぶ（安い順は優先しない）。$0.05 以下が無い運営者は1件だけ（価格超過として記録）。全体で${MAX_ITEMS}件を超えたら、運営者の tx 数の多い順に${MAX_ITEMS}件。`,
+    `売り物ではない URL（口座情報・利用履歴、/health などの動作確認、API の入口だけの URL）と、前払いの残高でしか使えないものは入れない。価格が載っていないものは、支払いなしの要求に 402 で価格が返ったときだけ入れる。`,
   ];
 }
 
@@ -137,6 +149,20 @@ const RESALE_RE = /\b(resell(er|ing)?|resale|proxy for|re-?sells?|wrapper (aroun
 export const RESALE_GROUP_HOSTS = 10;
 export const RESALE_GROUP_BUYERS = 5;
 const TEMPLATE_RE = /%7B|%7D|[{}]|\/:[A-Za-z_]/i;
+
+const CHECK_RE = /\/(health|healthz|ping|ready|readiness|readyz|livez|status|version)$/i;
+const ACCOUNT_RE = /\/(account|accounts|me|balance|credits|billing|usage)(\/(sessions|transactions|usage|balance|history))?$/i;
+/** Not something a buyer pays for: account data, a readiness check, or the root of an API whose products are other URLs. */
+export function notForSale(url: string, others: string[] = []): string | null {
+  const u = new URL(url);
+  const path = u.pathname.replace(/\/$/, "");
+  if (path === "" || /^(\/api)?(\/v\d+)?$/i.test(path)) return `the API's root (${u.pathname})`;
+  if (CHECK_RE.test(path)) return `a readiness check (${path})`;
+  if (ACCOUNT_RE.test(path)) return `account data (${path})`;
+  const base = `${u.origin}${path}/`;
+  if (others.some((o) => o !== url && o.startsWith(base) && /\/x402(\/|$)/.test(path))) return `the root of other endpoints (${path})`;
+  return null;
+}
 
 const usd = (amount: string | null) => (amount && /^\d+$/.test(amount) ? Number(amount) / 1e6 : null);
 const fnv = (s: string) => {
@@ -161,6 +187,10 @@ export type CurateInput = {
   exclusions?: ReturnType<typeof loadExclusions>;
   now?: Date;
   sources?: Record<string, string>;
+  /** Listed without a price: what the 402 asked (USD), or null when it gave no price. Absent = not asked yet. */
+  asked?: Map<string, number | null>;
+  /** Hosts usable only from a prepaid balance, with why (config/seller-usage.json). */
+  prepaidOnly?: Record<string, { why: string }>;
   /** Sellers x402jp.com lists as 1P: always on the list, whatever their tx (up to PINNED_PER_OPERATOR endpoints each). */
   pinned?: OfficialFirstParty[];
 };
@@ -219,6 +249,7 @@ export function curate(inp: CurateInput): CuratedFile {
     const st = inp.selfTrade.get(o.host);
     const reason: [ReasonCode, string] | null =
       listedEx ? ["excluded_list", listedEx]
+      : inp.prepaidOnly?.[o.host] ? ["prepaid_only", inp.prepaidOnly[o.host].why]
       : o.buyers === 1 ? ["single_buyer", `buyers = 1 (${o.statsSource})`]
       : st ? ["self_trade", `${st.address} paid its own payTo (tx ${st.tx})`]
       : TEST_RE.test(`${o.host} ${o.name}`) ? ["test_demo", `name/host matches "${(`${o.host} ${o.name}`.match(TEST_RE) ?? [""])[0]}"`]
@@ -244,7 +275,8 @@ export function curate(inp: CurateInput): CuratedFile {
   const priceOf = (b: BazaarItem | null, c: CatalogEndpoint | null): number | null => {
     const acc = b ? usdcAccept(b) : null;
     if (acc) return usd(acc.amount);
-    return typeof c?.price_usd === "number" ? c.price_usd : null;
+    if (typeof c?.price_usd === "number") return c.price_usd;
+    return (c && inp.asked?.get(c.url)) || (b && inp.asked?.get(b.resource)) || null;
   };
   // 0 buyable price; 1 unknown price; 2 unknown price at the host's root URL; 3 over the cap or $0.
   const tierOf = (p: number | null, url = "") => (p === null ? (new URL(url || "https://x/").pathname === "/" ? 2 : 1) : p > 0 && p <= LIMITS.catalogMaxPriceUsd ? 0 : 3);
@@ -259,6 +291,11 @@ export function curate(inp: CurateInput): CuratedFile {
   for (const p of pinned) {
     const host = p.hosts[0];
     if (!host) continue;
+    const prepaid = p.hosts.map((h) => inp.prepaidOnly?.[h]?.why).find(Boolean);
+    if (prepaid) {
+      drop({ scope: "operator", host, operator: p.name, reason: "prepaid_only", detail: prepaid });
+      continue;
+    }
     const listedEx = p.hosts.map((h) => exclusionReason({ host: h, url: `https://${h}/` }, ex)).find(Boolean);
     if (listedEx) {
       drop({ scope: "operator", host, operator: p.name, reason: "pinned_excluded", detail: listedEx });
@@ -276,7 +313,7 @@ export function curate(inp: CurateInput): CuratedFile {
     const pool = [...byUrl.values()]
       .filter((x) => !TEMPLATE_RE.test(x.url) && !exclusionReason({ host: x.host, url: x.url }, ex))
       .map((x) => ({ ...x, price: priceOf(x.b, x.c) }))
-      .filter((x) => x.price !== 0)
+      .filter((x) => x.price !== 0 && !notForSale(x.url, [...byUrl.values()].map((y) => y.url)) && !(x.price === null && inp.asked?.get(x.url) === null))
       .sort((x, y) => tierOf(x.price, x.url) - tierOf(y.price, y.url) || (y.b?.calls30d ?? -1) - (x.b?.calls30d ?? -1) || x.url.localeCompare(y.url));
     if (!pool.length) {
       drop({ scope: "operator", host, operator: p.name, reason: "no_endpoint", detail: "1P on x402jp.com; no priced resource in the Bazaar or the x402 Endpoint catalog" });
@@ -314,7 +351,7 @@ export function curate(inp: CurateInput): CuratedFile {
     const pool = [...byUrl.values()]
       .map((x) => ({ ...x, price: priceOf(x.b, x.c) }))
       .sort((x, y) => tierOf(x.price, x.url) - tierOf(y.price, y.url) || (y.b?.calls30d ?? -1) - (x.b?.calls30d ?? -1) || x.url.localeCompare(y.url));
-    const anyBuyable = pool.some((x) => tierOf(x.price, x.url) < 3 && !TEMPLATE_RE.test(x.url));
+    const anyBuyable = pool.some((x) => tierOf(x.price, x.url) < 3 && !TEMPLATE_RE.test(x.url) && !notForSale(x.url) && !(x.price === null && inp.asked?.get(x.url) === null));
     const seen = new Set<string>();
     let n = 0;
     let capped = 0;
@@ -325,6 +362,8 @@ export function curate(inp: CurateInput): CuratedFile {
       const why: [ReasonCode, string] | null =
         TEMPLATE_RE.test(url) ? ["template_url", url]
         : exclusionReason({ host: o.host, url }, ex) ? ["excluded_list", exclusionReason({ host: o.host, url }, ex)!]
+        : notForSale(url, pool.map((x) => x.url)) ? ["not_for_sale", notForSale(url, pool.map((x) => x.url))!]
+        : price === null && inp.asked?.get(url) === null ? ["no_price", "no price in the catalog or in its 402"]
         : b?.payers30d === 1 ? ["single_buyer", "Bazaar l30DaysUniquePayers = 1"]
         : TEST_RE.test(text) ? ["test_demo", `matches "${(text.match(TEST_RE) ?? [""])[0]}"`]
         : REWARD_RE.test(text) ? ["reward_or_resale", `matches "${(text.match(REWARD_RE) ?? [""])[0]}"`]

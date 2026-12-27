@@ -13,7 +13,7 @@ import { BADGE_NOTE, MIXED, NOT_MEASURED, NOT_MEASURED_WHY, PARTIAL, RESULT_GROU
 type Card = {
   operator: string; slug: string; name: string; party: "1P" | "3P"; via: string | null; host: string; domain: string | null; category: string | null;
   logo: string | null; logo_source: string; initials: string;
-  badge: string; badge_label: string; badge_runs?: number;
+  badge: string; badge_label: string; badge_runs?: number; network?: string | null;
   endpoints: number; bought: number; delivered: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
   delivered_without_payment: number; not_bought_reason: string | null; not_bought_codes?: { code: string; price?: number }[];
   item_ids: string[];
@@ -51,13 +51,9 @@ function notBoughtText(c: Card, _cats: Category[] | undefined, lang: Lang): stri
   return NONE[lang] + (price !== undefined ? (lang === "en" ? ` ($${price})` : `（$${price}）`) : "");
 }
 
-function countText(c: Card, lang: Lang): string {
-  if (c.badge === "partial") return { ja: `${c.bought}件中${c.delivered}件が届いた`, en: `${c.delivered} of ${c.bought} delivered`, zh: `${c.bought} 个中 ${c.delivered} 个已交付` }[lang];
-  const extra = c.delivered_without_payment
-    ? { ja: `＋送金なしで届いた${c.delivered_without_payment}件`, en: ` + ${c.delivered_without_payment} delivered without a transfer`, zh: `＋未转账即交付 ${c.delivered_without_payment} 个` }[lang]
-    : "";
-  return { ja: `${c.bought}件中${c.as_described}件`, en: `${c.as_described} of ${c.bought}`, zh: `${c.bought} 个中 ${c.as_described} 个` }[lang] + extra;
-}
+/** How many of the endpoints it was paid for delivered (as described or not). */
+const countText = (c: Card, lang: Lang) =>
+  ({ ja: `${c.bought}件中${c.delivered}件届いた`, en: `${c.delivered} of ${c.bought} delivered`, zh: `${c.bought} 个中 ${c.delivered} 个已交付` })[lang];
 
 const price = (p: number | null, lang: Lang) => (p === null ? "—" : p === 0 ? (lang === "zh" ? "免费" : "Free") : lang === "zh" ? `$${p} 起` : `From $${p}`);
 
@@ -72,7 +68,7 @@ function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: b
   const sub = c.party === "3P" && c.via ? `via ${c.via}` : dup ? c.host : (c.domain ?? c.host);
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]">
+      <button type="button" onClick={onOpen} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left sm:flex-nowrap transition-colors hover:bg-white/[0.04]">
         <Logo c={c} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-medium text-white">
@@ -82,15 +78,16 @@ function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: b
             ) : (
               <span className="rounded border border-white/20 bg-white/10 px-1 font-mono text-[10px] text-white/80">3P</span>
             )}
+            {dup && c.network && <span className="shrink-0 rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{c.network}</span>}
           </p>
           <p className="truncate text-xs text-white/45">
             {sub}
             {c.category ? ` · ${c.category}` : ""}
           </p>
         </div>
-        <div className="max-w-[11rem] shrink-0 text-right">
+        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 pl-12 sm:block sm:w-auto sm:max-w-[18rem] sm:shrink-0 sm:pl-0 sm:text-right">
           <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(c.badge)}`}>{badgeText(c, cats, lang)}</span>
-          <p className="mt-1 text-[11px] text-white/45">
+          <p className="text-[11px] text-white/45 sm:mt-1">
             {c.bought ? countText(c, lang) : notBoughtText(c, cats, lang)}
             {c.bought ? ` · ${price(c.price_min, lang)}` : ""}
           </p>
@@ -127,6 +124,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
             <DialogTitle className="flex items-center gap-3">
               <Logo c={card} />
               <span>{card.name}</span>
+              {card.network && <span className="rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{card.network}</span>}
               <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(card.badge)}`}>{badgeText(card, categories, lang)}</span>
             </DialogTitle>
             <DialogDescription>

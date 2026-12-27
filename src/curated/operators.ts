@@ -52,9 +52,9 @@ export const badgeLabel = (b: Badge): string =>
   b === "varies" ? "結果が週ごとに変わる" : b === "partial" ? "一部届いた" : b === "mixed" ? "届いた・結果は混在" : b === "none" ? "未測定" : VERDICT_LABEL[b].ja;
 
 type ItemIn = {
-  id: string; operator_key: string; host: string; url: string; price_usd: number | null; category: string | null;
+  id: string; operator_key: string; host: string; url: string; price_usd: number | null; category: string | null; network?: string | null;
   reasons: { operator_tx: number | null; operator_buyers: number | null };
-  last: { category: string | null } | null;
+  last: { category: string | null; network?: string | null } | null;
 };
 
 export type OperatorCard = {
@@ -65,6 +65,8 @@ export type OperatorCard = {
   badge_runs: number;
   /** The run verdicts the badge came from, oldest first. */
   badge_from: { date: string; verdict: RunResult | null }[];
+  /** The network it is paid on, shown when two cards share a name. */
+  network: "Base" | "Solana" | null;
   endpoints: number;
   /** Endpoints whose latest purchase reached payment (stage B or C). */
   bought: number;
@@ -97,6 +99,15 @@ function notBoughtCodes(its: ItemIn[]): { code: string; price?: number }[] {
 const notBoughtReason = (its: ItemIn[]) =>
   notBoughtCodes(its).map((c) => (c.code === "not_yet" ? "まだ購入していない" : c.code === "not_measured" ? "未測定（Probe側で購入を試せていない）" : `${VERDICT_LABEL[c.code as Verdict].ja}${c.price ? `（$${c.price}）` : ""}`)).join("・");
 
+/** From the endpoints' own network, else from the payTo in the operator key (0x… is Base here, else Solana). */
+export function networkOf(key: string, its: Pick<ItemIn, "network" | "last">[]): "Base" | "Solana" | null {
+  const net = its.map((i) => i.last?.network ?? i.network).find(Boolean) ?? "";
+  if (/8453|^base$/i.test(net)) return "Base";
+  if (/^solana/i.test(net)) return "Solana";
+  const addr = key.match(/^payto:([a-z0-9]+)$/i)?.[1];
+  return !addr ? null : /^0x[0-9a-f]{40}$/i.test(addr) ? "Base" : addr.length >= 32 && addr.length <= 44 ? "Solana" : null;
+}
+
 const titleCase = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : null);
 
 /** One card per operator, ordered by the operator's x402 Endpoint tx count (most first). */
@@ -115,7 +126,8 @@ export function operatorCards(items: ItemIn[], metas: OperatorMeta[], runs: Map<
     const opRuns = runs.get(key) ?? [];
     const b = badgeFromRuns(opRuns.map((r) => r.verdict));
     // Never got as far as paying any endpoint, and at least one request got no 402: not measured.
-    const untried = !paidStage.length && its.some((i) => i.last && !i.last.category);
+    // The same when none of the endpoints now on the list has been asked yet: earlier runs were of other URLs.
+    const untried = !paidStage.length && (its.some((i) => i.last && !i.last.category) || its.every((i) => !i.last));
     const badge: Badge = untried ? "none" : b.badge ?? (cats.some(isVerdict) ? (runResult(cats.filter(isVerdict)) ?? "none") : "none");
     const none = !paidStage.length;
     cards.push({
@@ -123,6 +135,7 @@ export function operatorCards(items: ItemIn[], metas: OperatorMeta[], runs: Map<
       host: first.host, domain: m?.domain ?? registrable(first.host), category: titleCase(m?.category ?? first.category),
       logo: m?.logo ?? null, logo_source: m?.logo_source ?? "initials", initials: initials(name),
       badge, badge_label: badgeLabel(badge), badge_runs: b.runs, badge_from: opRuns.filter((r) => r.verdict).slice(-3),
+      network: networkOf(key, its),
       endpoints: its.length, bought: paidStage.length, delivered: cats.filter((c) => c === "C2" || c === "C3" || c === "C4" || c === "B4").length, as_described: cats.filter((c) => c === "C3").length,
       price_min: prices.length ? Math.min(...prices) : null,
       delivered_without_payment: cats.filter((c) => c === "B4").length,

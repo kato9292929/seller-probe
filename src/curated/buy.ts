@@ -1,13 +1,14 @@
 // One curated purchase: find how the endpoint is meant to be called, build that request, confirm
 // that the same request unpaid answers 402, pay once, then check what came back (§2–§3).
-import { USER_AGENT } from "../config.js";
+import { LIMITS, USER_AGENT } from "../config.js";
 import { errMsg, timedRequest } from "../http.js";
+import { fillHeaders, sellerUsage } from "../seller-usage.js";
 import { type PaidRun, probePaid, toRecord } from "../probe-paid.js";
-import { parse402 } from "../x402.js";
+import { isOfficialUsdc, parse402, payableAccept } from "../x402.js";
 import type { CuratedItem } from "./curate.js";
 import type { Check } from "./judge.js";
 import { CRITERIA_VERSION, type Judgment, type ShapeCheck, bodySkeleton, classify, fromProbeRow, shapeCheck } from "../verdict.js";
-import { type BuiltRequest, type Definition, buildRequest, fetchDocs, fromBazaarShape, fromPaymentRequired } from "./request.js";
+import { type BuiltRequest, type Definition, buildRequest, fetchDocs, fromBazaarShape, fromPaymentRequired, fromSellerInput } from "./request.js";
 import { ENDPOINT_SITE } from "./sources.js";
 
 type Ctx = Omit<Parameters<typeof probePaid>[1], "request" | "extra">;
@@ -50,13 +51,17 @@ function judged<T extends Record<string, any>>(rec: T): T & Pick<CuratedRecord, 
   return { ...rec, verdict: v.verdict, criteria_version: v.criteria_version, verdict_reason: v.reason };
 }
 
-export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Promise<CuratedRecord> {
+/** How the endpoint is called: checked seller docs first, then the 402, x402 Endpoint, the Bazaar, the docs found. */
+async function prepare(item: CuratedItem, today: string) {
   const tried: string[] = [];
-  const base = { pick: "curated" as const, curated_id: item.id, operator: item.operator, operator_name: item.operator_name };
+  const usage = sellerUsage();
+  const headers = usage.headers[item.host]?.headers ?? null;
+  const known = usage.inputs[item.url] ?? null;
   const bazaarDef = item.bazaar ? fromBazaarShape("bazaar", "CDP Bazaar (facilitator discovery)", item.bazaar.input, item.bazaar.inputSchema, item.bazaar.output, item.bazaar.outputSchema) : null;
 
   // 1. the 402 itself: ask once, unpaid, the way the best-known definition says (no parameters).
   let from402: Definition | null = null;
+  let unreachable: string | null = null;
   try {
     const r = await timedRequest({ method: bazaarDef?.method ?? "GET", url: item.url, body: bazaarDef && bazaarDef.method !== "GET" ? {} : undefined });
     if (r.res.status === 402) {
@@ -65,7 +70,8 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
       tried.push(`402: ${from402 ? from402.source_detail : "402 without an input definition"}`);
     } else tried.push(`402: HTTP ${r.res.status} without parameters`);
   } catch (e) {
-    tried.push(`402: ${errMsg(e)}`);
+    unreachable = errMsg(e);
+    tried.push(`402: ${unreachable}`);
   }
   // 2. x402 Endpoint, 3. Bazaar (kept in curated.json), 4. the seller's docs (only if 1–3 had nothing).
   const xe = await x402EndpointEntry(item.x402_endpoint_id);
@@ -76,10 +82,33 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
     docs = d.def;
     tried.push(`docs: ${d.def ? d.def.source_detail : d.tried.join(", ") || "none"}`);
   }
+  const outputDef = [from402, xe.def, bazaarDef, docs].find((d) => d?.output)?.output ?? null;
   const built = buildRequest(item.url, { from402, x402Endpoint: xe.def, bazaar: bazaarDef, docs }, { description: item.description, today });
+  if (known) tried.push(`seller docs: ${known.source_url} (checked ${known.checked})`);
+  return { tried, unreachable, bazaarDef, headers, outputDef, built: known ? { ok: true as const, request: fromSellerInput(item.url, known), definition: built.ok ? built.definition : null } : built };
+}
+
+/** What the endpoint answers to the documented request, unpaid: the price its 402 asks, or why there is none. */
+export async function quoteCurated(item: CuratedItem, today: string, payer: string | null = null): Promise<{ status: number | null; price_usd: number | null; detail: string }> {
+  const { built, headers } = await prepare(item, today);
+  if (!built.ok) return { status: null, price_usd: null, detail: `no published usage: ${built.tried.join(" | ")}` };
+  try {
+    const r = await timedRequest(built.request, fillHeaders(headers, payer));
+    if (r.res.status !== 402) return { status: r.res.status, price_usd: null, detail: r.body.toString("utf8").slice(0, 200) };
+    const a = payableAccept(parse402((n) => r.res.headers.get(n), r.body.toString("utf8")), LIMITS.perCall);
+    return { status: 402, price_usd: a?.amount && /^\d+$/.test(a.amount) && isOfficialUsdc(a) ? Number(a.amount) / 1e6 : null, detail: a ? `${a.scheme} on ${a.network}` : "no Solana/Base accept" };
+  } catch (e) {
+    return { status: null, price_usd: null, detail: errMsg(e) };
+  }
+}
+
+export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Promise<CuratedRecord> {
+  const base = { pick: "curated" as const, curated_id: item.id, operator: item.operator, operator_name: item.operator_name };
+  const { tried, unreachable, bazaarDef, headers, outputDef, built } = await prepare(item, today);
   if (!built.ok) {
     const rec: any = {
-      kind: "paid", host: item.host, url: item.url, skipped: `no_usage: ${built.tried.join(" | ")}`, ...base,
+      kind: "paid", host: item.host, url: item.url, // No answer at all says nothing about whether the usage is published.
+      skipped: unreachable ? `unreachable: ${unreachable}` : `no_usage: ${built.tried.join(" | ")}`, ...base,
       request: null, request_tried: [...tried, ...built.tried], checks: null, body_head: null, shape_check: null, body_skeleton: null,
     };
     return judged(rec);
@@ -89,7 +118,7 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
   // 5–6. the same request unpaid must answer 402 (inside probePaid), then one payment.
   const run: PaidRun = await probePaid(
     { host: item.host, url: req.url, endpoint_id: item.id, price_usd: item.price_usd ?? 0, networks: [] } as any,
-    { ...ctx, request: { method: req.method, url: req.url, body: req.body, content_type: req.content_type }, extra: { pick: "curated", curated_id: item.id } },
+    { ...ctx, request: { method: req.method, url: req.url, body: req.body, content_type: req.content_type, ...(headers ? { headers } : {}) }, extra: { pick: "curated", curated_id: item.id } },
   );
   // v2 shape check on a 2xx body, while the body is at hand (the body itself is not kept).
   let shape_check: ShapeCheck | null = null;
@@ -97,10 +126,10 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
   const body = run._body ?? null;
   const ok2xx = run.http_status !== null && run.http_status >= 200 && run.http_status < 300;
   if (ok2xx && body && body.length) {
-    const output = built.definition.output ?? bazaarDef?.output ?? null;
+    const output = built.definition?.output ?? bazaarDef?.output ?? outputDef;
     shape_check = shapeCheck({
       body, contentType: run.response_content_type ?? null, output,
-      source: built.definition.output ? built.definition.source_detail : bazaarDef?.output ? "CDP Bazaar output" : null,
+      source: built.definition?.output ? built.definition.source_detail : bazaarDef?.output ? "CDP Bazaar output" : null,
       values: req.values.map((v) => ({ name: v.name, value: v.value })),
     });
     try {

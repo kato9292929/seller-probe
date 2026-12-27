@@ -78,15 +78,18 @@ mkdirSync(OUT, { recursive: true });
 const firstByOperator = new Map<string, CuratedFile["items"][number]>();
 for (const i of curated.items) if (!firstByOperator.has(i.operator)) firstByOperator.set(i.operator, i);
 
+const CATEGORY: Record<string, { category: string }> = JSON.parse(readFileSync(resolve(ROOT, "config/operator-categories.json"), "utf8")).categories;
 const metas: OperatorMeta[] = [];
 const keep = new Set<string>();
 for (const [operator, item] of firstByOperator) {
   const hosts = [...new Set(curated.items.filter((i) => i.operator === operator).map((i) => i.host))];
   const svc = matchOfficial(hosts, services);
   const slug = svc?.slug ?? slugOf(hosts[0]);
-  const base: Omit<OperatorMeta, "logo" | "logo_source"> = svc
+  const base0: Omit<OperatorMeta, "logo" | "logo_source"> = svc
     ? { operator, slug, name: svc.name, party: svc.party, via: svc.via ?? [], domain: svc.domain ?? registrable(hosts[0]), category: svc.category ?? item.category, official_slug: svc.slug }
     : { operator, slug, name: (item.name ?? item.operator_name).split(/ [—–|·-] /)[0].trim(), party: "1P", via: [], domain: registrable(hosts[0]), category: item.category, official_slug: null };
+  // Where the listed category does not fit the seller's own site (config/operator-categories.json).
+  const base = { ...base0, category: CATEGORY[base0.domain ?? ""]?.category ?? base0.category };
   let logo: string | null = null;
   let source: OperatorMeta["logo_source"] = "initials";
   // 1. the official site's logo (same file)
