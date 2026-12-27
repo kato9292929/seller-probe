@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getJson } from "@/lib/data";
 import { type Lang, useLang } from "@/lib/i18n";
-import { BADGE_NOTE, NOT_MEASURED, NOT_MEASURED_WHY, RESULT_GROUPS, groupOf, resultLabel } from "@/lib/results";
+import { BADGE_NOTE, NOT_MEASURED, NOT_MEASURED_WHY, RESULT_GROUPS, WITHHELD, WITHHELD_TEXT, groupOf, resultLabel } from "@/lib/results";
 import { SectionTitle } from "./SectionTitle";
 
 type Check = { name: string; result: "pass" | "fail" | "not_checked"; detail: string };
@@ -457,7 +457,7 @@ export function EndpointDetail({ i }: { i: Item }) {
             </ul>
           )}
           {(i.last.body_head || i.last.error_body) && (
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">{i.last.body_head ?? i.last.error_body}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">{i.last.body_head === WITHHELD ? t(WITHHELD_TEXT) : (i.last.body_head ?? i.last.error_body)}</pre>
           )}
         </>
       ) : (

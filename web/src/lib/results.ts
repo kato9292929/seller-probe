@@ -23,6 +23,10 @@ export const MIXED: L = { ja: "届いた・結果は混在", en: "Delivered, mix
 export const NOT_MEASURED: L = { ja: "未測定", en: "Not measured", zh: "未测量" };
 export const NOT_MEASURED_WHY: L = { ja: "Probe側で購入を試せていない", en: "The Probe could not try the purchase", zh: "Probe 一侧未能尝试购买" };
 
+/** What the data carries in place of a response that held personal data (src/personal.ts). */
+export const WITHHELD = "個人情報を含むため記録しない";
+export const WITHHELD_TEXT: L = { ja: WITHHELD, en: "Response not recorded: it contains personal data", zh: "响应含个人信息，未予记录" };
+
 export const BADGE_NOTE: L = {
   ja: "バッジは、実際に決済を試した直近3回の購入のうち、2回以上そろった結果を出す。そろわなければ「週ごとに変わる」、届いたAPIと届かなかったAPIがあれば「一部届いた」と出す。決済を試せていないものは「未測定」とし、結果に数えない。",
   en: "The badge shows the result seen in at least 2 of the last 3 purchases in which a payment was sent. If none repeats, it says the result changes week to week; if some APIs delivered and others did not, it says partly delivered. Where no payment could be tried it says not measured, and that is not counted.",
