@@ -10,6 +10,7 @@ import { RECEIPT_HEADER, receiptCheck } from "./receipt.js";
 import { facilitatorFromExtra, loadFeePayerMap } from "./facilitator.js";
 import { bodySnippet, errMsg, timedGet, timedRequest } from "./http.js";
 import { type Kind, append } from "./log.js";
+import { redact } from "./personal.js";
 import { fillHeaders } from "./seller-usage.js";
 import { type Payer, refuseReason, settleFrom, signFor } from "./pay.js";
 import { createHash } from "node:crypto";
@@ -124,7 +125,7 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
     // input we do not know, and a 4xx after payment would be our fault, not the seller's.
     // With one, the same request unpaid must answer 402 first, or nothing is paid.
     if (r.res.status !== 402)
-      return { ...out, skipped: `HTTP ${r.res.status} on ${ctx.request?.method ?? "GET"}, not 402`, http_status: r.res.status, error_body: bodySnippet(r.body) };
+      return { ...out, skipped: `HTTP ${r.res.status} on ${ctx.request?.method ?? "GET"}, not 402`, http_status: r.res.status, error_body: bodySnippet(redact(r.body.toString("utf8"))) };
     parsed = parse402((n) => r.res.headers.get(n), r.body.toString("utf8"));
     a = payableAccept(parsed, LIMITS.perCall);
     quoteId = quoteIdOf(r.body.toString("utf8"));
@@ -204,8 +205,8 @@ export async function probePaid(t: Target, ctx: Ctx): Promise<PaidRun> {
   out.response_bytes = body.length;
   out.response_sha256 = body.length ? createHash("sha256").update(body).digest("hex") : null;
   if (status < 200 || status >= 300) {
-    out.error_body = bodySnippet(body);
-    if (status === 402) out.x402_error = x402Error(parse402(getHeader, body.toString("utf8")));
+    out.error_body = bodySnippet(redact(body.toString("utf8")));
+    if (status === 402) out.x402_error = redact(x402Error(parse402(getHeader, body.toString("utf8"))));
   }
   const settle = settleFrom(ctx.payer, getHeader);
   out.settle_ok = settle ? settle.success : false;

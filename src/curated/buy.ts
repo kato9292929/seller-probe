@@ -2,6 +2,7 @@
 // that the same request unpaid answers 402, pay once, then check what came back (§2–§3).
 import { LIMITS, USER_AGENT } from "../config.js";
 import { errMsg, timedRequest } from "../http.js";
+import { WITHHELD, hasPersonalData, redact } from "../personal.js";
 import { fillHeaders, sellerUsage } from "../seller-usage.js";
 import { type PaidRun, probePaid, toRecord } from "../probe-paid.js";
 import { isOfficialUsdc, parse402, payableAccept } from "../x402.js";
@@ -138,7 +139,15 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
       body_skeleton = null;
     }
   }
-  const body_head = body && body.length ? body.toString("utf8").slice(0, 500) : (run.error_body ?? null);
+  // The whole body is looked at, not only the 500 characters kept: the head is published.
+  const text = body && body.length ? body.toString("utf8") : null;
+  const personal = hasPersonalData(text) || hasPersonalData(run.error_body);
+  const body_head = personal ? WITHHELD : text !== null ? text.slice(0, 500) : (run.error_body ?? null);
+  if (personal) {
+    // The checks can quote a value from the body; the skeleton can hold a value used as a key.
+    if (shape_check) shape_check = { ...shape_check, problems: shape_check.problems.map((p) => redact(p)) };
+    if (body_skeleton && hasPersonalData(JSON.stringify(body_skeleton))) body_skeleton = null;
+  }
   const rec: any = { ...toRecord(run), ...base, request: req, request_tried: tried, checks: null, body_head, shape_check, body_skeleton };
   return judged(rec);
 }

@@ -127,6 +127,8 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 - 事業者のバッジは直近 3 回の購入から機械的に出す：未測定の回は数えない。各回は、その回に支払いを送ったエンドポイントの区分がそろえばその区分、届いたものと届かなかったものがあれば「一部届いた」（件数つき）、全部届いて区分が違えば「届いた・結果は混在」、C1 があれば C1。3 回のうち 2 回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」。3 回に満たなければ直近 1 回の区分に「記録 N 回」を付ける。
 - 基準を変えたら版を上げ（`src/verdict.ts` の `CRITERIA_VERSION`、`config/criteria-versions.json`）、全履歴を読み直しで判定し直す（`log/` は書き換えない）。週ごとの比較は同じ版どうしだけ。公開済みの記事の数字は書き換えず、どの版の数字かを `config/published-figures.json` に残す。古い行（v1 の確認結果を持つ行）は、その中の v2 の事実（スキーマの必須項目と型・JSON の型・空の本文）だけを読む。どの出力スキーマが入力の返却を必須にしているかは `targets/output-shapes.json`（過去のすべての選定から作成）で引く。
 
+**個人の情報**（`src/personal.ts`）：返ってきた本文の全体に、LinkedIn の個人ページ、メールアドレス、電話番号のどれかが含まれていれば、本文の先頭（`body_head`）を `log/` に書かず「個人情報を含むため記録しない」と残す。エラー文は該当部分だけを消す。判定・金額・tx・ハッシュは残す。公開するときにも同じ検査をする。`log/` は書き換えない決まりだが、2026-12-07 と 2026-12-14 の StableEnrich `exa/search` の 2 行だけは例外として、2026-12-27 に本文を消した（人物の検索結果に個人の名前と LinkedIn の URL があったため。行の `body_head_removed` に日付と理由）。
+
 **公開**（`dist/data/curated.json`、ページの「使い方どおりに買った結果」）：区分の定義表、週ごとの件数（同じ版で判定し直したもの）、購入ごとの要求（メソッド・URL・パラメータ。支払いヘッダ・署名は載せない）・ステータス・本文の SHA-256・tx・出力の形の照合、選び方と除外の件数。全購入の判定（v2 と、比較用の v1）は `dist/data/verdicts.json`。2026-11-07 までの「払ったのに届かない」は、ログを書き換えずに読む時に同じ判定へ読み直して載せる。自社の JIN・OSD は別の欄。
 
 **ほかの作業からの購入**（`records/purchases.jsonl`、書き方は `records/README.md`）：AgentPay402 のウォレット決済など、Probe の週次の購入以外で発生した購入は、決まった形の行を 1 行足すだけにする。`npm run wallet` が各 tx をチェーンで確かめてから `classify` で区分を決める（`targets/ingested.json` → `/data/ingested.json`）。区分を書いた行・支払いヘッダや署名・払った側のアドレスを含む行は受け付けない。
@@ -216,11 +218,11 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 | 順 | ファイル:行 | 内容 |
 |---|---|---|
 | 定義 | `src/config.ts:37` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
-| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:139` で呼ぶ） |
-| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:153` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
+| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:140` で呼ぶ） |
+| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:154` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
 | 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.05"`。上の 2 つを抜けても署名しない二重の柵 |
 
-署名は 1・2 を通った後の `src/probe-paid.ts:165`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
+署名は 1・2 を通った後の `src/probe-paid.ts:166`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
 
 ## payTo の KYA（2026-12-24 から）
 

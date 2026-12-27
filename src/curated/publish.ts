@@ -5,6 +5,7 @@
 import { outcomeOf } from "../outcome.js";
 import type { CuratedFile } from "./curate.js";
 import { REASONS, REASONS_EN, REASONS_ZH, rulesFor } from "./curate.js";
+import { WITHHELD, hasPersonalData } from "../personal.js";
 import { categorize } from "./judge.js";
 import { type OperatorMeta, operatorCards } from "./operators.js";
 import { CRITERIA_VERSION, type ShapeMap, VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict, classify, fromProbeRow, fromSelfCheckRow, type RunResult, runResult } from "../verdict.js";
@@ -32,7 +33,7 @@ function evidence(r: Row, shapes?: ShapeMap) {
     content_type: (r.response_content_type ?? null) as string | null,
     tx: (r.tx ?? null) as string | null, chain: (r.chain ?? null) as string | null, network: (r.network ?? null) as string | null, amount: (r.amount ?? null) as string | null,
     onchain_ok: (r.onchain_ok ?? null) as boolean | null,
-    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: (r.body_head ?? null) as string | null,
+    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: hasPersonalData(r.body_head as string | null) ? WITHHELD : ((r.body_head ?? null) as string | null),
     error_body: (r.error_body ?? null) as string | null, skipped: (r.skipped ?? null) as string | null,
   };
 }
