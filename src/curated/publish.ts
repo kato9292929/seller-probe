@@ -7,7 +7,7 @@ import type { CuratedFile } from "./curate.js";
 import { REASONS, REASONS_EN, REASONS_ZH, rulesFor } from "./curate.js";
 import { categorize } from "./judge.js";
 import { type OperatorMeta, operatorCards } from "./operators.js";
-import { CRITERIA_VERSION, type ShapeMap, VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict, classify, fromProbeRow, fromSelfCheckRow, worstOf } from "../verdict.js";
+import { CRITERIA_VERSION, type ShapeMap, VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict, classify, fromProbeRow, fromSelfCheckRow, type RunResult, runResult } from "../verdict.js";
 
 type Row = Record<string, unknown> & { ts: string; kind: string; host: string };
 
@@ -71,12 +71,12 @@ export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: C
     }
     return { date, criteria_version: CRITERIA_VERSION, endpoints: rows.length, counts: c, v1_counts: v1 };
   });
-  // Each operator's verdict per run (the worst among its endpoints that run), oldest first.
-  const opRuns = new Map<string, { date: string; verdict: Verdict | null }[]>();
+  // Each operator's result per run (runResult over its endpoints that run), oldest first.
+  const opRuns = new Map<string, { date: string; verdict: RunResult | null }[]>();
   for (const [date, rows] of [...byDate.entries()].sort(([x], [y]) => x.localeCompare(y))) {
     const per = new Map<string, (Verdict | null)[]>();
     for (const r of rows) (per.get(String(r.operator)) ?? per.set(String(r.operator), []).get(String(r.operator))!).push(judgeRow(r, a.shapes).verdict);
-    for (const [op, vs] of per) (opRuns.get(op) ?? opRuns.set(op, []).get(op)!).push({ date, verdict: worstOf(vs) });
+    for (const [op, vs] of per) (opRuns.get(op) ?? opRuns.set(op, []).get(op)!).push({ date, verdict: runResult(vs) });
   }
   const lastRun = [...latest.values()].map((r) => r.ts).sort().at(-1) ?? null;
 

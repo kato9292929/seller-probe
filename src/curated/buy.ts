@@ -6,7 +6,7 @@ import { type PaidRun, probePaid, toRecord } from "../probe-paid.js";
 import { parse402 } from "../x402.js";
 import type { CuratedItem } from "./curate.js";
 import type { Check } from "./judge.js";
-import { type Judgment, type ShapeCheck, bodySkeleton, classify, fromProbeRow, shapeCheck } from "../verdict.js";
+import { CRITERIA_VERSION, type Judgment, type ShapeCheck, bodySkeleton, classify, fromProbeRow, shapeCheck } from "../verdict.js";
 import { type BuiltRequest, type Definition, buildRequest, fetchDocs, fromBazaarShape, fromPaymentRequired } from "./request.js";
 import { ENDPOINT_SITE } from "./sources.js";
 
@@ -46,7 +46,7 @@ export type CuratedRecord = ReturnType<typeof toRecord> & {
 /** The verdict, decided by the one shared function (criteria v2) from the row's own facts. */
 function judged<T extends Record<string, any>>(rec: T): T & Pick<CuratedRecord, "verdict" | "criteria_version" | "verdict_reason"> {
   const p = fromProbeRow(rec);
-  const v = p ? classify(p) : { verdict: null, criteria_version: "v2" as const, reason: "not a purchase row" };
+  const v = p ? classify(p) : { verdict: null, criteria_version: CRITERIA_VERSION, reason: "not a purchase row" };
   return { ...rec, verdict: v.verdict, criteria_version: v.criteria_version, verdict_reason: v.reason };
 }
 

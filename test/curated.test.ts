@@ -192,8 +192,8 @@ test("buy: the documented request is sent unpaid first; a 400 there means nothin
   };
   const rec = await buyCurated(item, { payer, logDir: "/nonexistent", attemptKind: "paid_attempt", resultKind: "paid" }, "2026-11-08");
   server.close();
-  assert.equal(rec.verdict, "B1", "unpaid 400: no transfer, refused (criteria v2)");
-  assert.equal(rec.criteria_version, "v2");
+  assert.equal(rec.verdict, null, "unpaid 400: no payment was sent, so not measured (criteria v3)");
+  assert.equal(rec.criteria_version, "v3");
   assert.equal(rec.payer_key, null, "nothing signed");
   assert.deepEqual(seen.at(-1), { method: "POST", url: "/search", body: '{"q":"tokyo"}' });
   assert.equal(rec.request!.source, "bazaar");

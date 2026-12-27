@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJson } from "@/lib/data";
 import { type L, type Lang, useLang } from "@/lib/i18n";
-import { RESULT_GROUPS, type ResultGroup, groupOf, resultLabel } from "@/lib/results";
+import { NOT_MEASURED, RESULT_GROUPS, type ResultGroup, groupOf, resultLabel } from "@/lib/results";
 import type { Curated, Item } from "./CuratedSection";
 import { SectionTitle } from "./SectionTitle";
 
@@ -11,7 +11,7 @@ import { SectionTitle } from "./SectionTitle";
 type Card = { name: string; party: "1P" | "3P"; item_ids: string[] };
 type Data = Curated & { cards: Card[] };
 
-type Row = { id: string; seller: string; party: "1P" | "3P" | null; method: string; path: string; price: number | null; network: string | null; code: string | null; date: string | null };
+type Row = { id: string; seller: string; party: "1P" | "3P" | null; method: string; path: string; price: number | null; network: string | null; code: string | null; asked: boolean; date: string | null };
 
 const COLS: L[] = [
   { ja: "seller", en: "Seller", zh: "卖家" },
@@ -48,14 +48,14 @@ function rowsOf(d: Data): Row[] {
       return {
         id: i.id, seller: card?.name ?? i.host, party: card?.party ?? null,
         method: l?.request?.method ?? "", path: pathOf(l?.request?.url ?? i.url),
-        price: amount ?? i.price_usd, network: networkOf(l?.chain, l?.network), code: l?.category ?? null, date: l?.date ?? null,
+        price: amount ?? i.price_usd, network: networkOf(l?.chain, l?.network), code: l?.category ?? null, asked: !!l, date: l?.date ?? null,
       };
     })
     .sort((a, b) => a.seller.localeCompare(b.seller) || (a.price ?? Infinity) - (b.price ?? Infinity) || a.path.localeCompare(b.path));
 }
 
 const priceText = (p: number | null) => (p === null ? "—" : `${p} USDC`);
-const resultText = (code: string | null, lang: Lang) => resultLabel(code)?.[lang] ?? NOT_YET[lang];
+const resultText = (r: Row, lang: Lang) => resultLabel(r.code)?.[lang] ?? (r.asked ? NOT_MEASURED : NOT_YET)[lang];
 const tone = (g: ResultGroup | null) =>
   g === "C3" ? "text-emerald-300" : g === "C2" ? "text-amber-300" : g === "C1" ? "text-rose-300" : "text-muted-foreground";
 
@@ -133,7 +133,7 @@ export function EndpointsSection() {
                 </td>
                 <td className="px-3 py-2 tabular-nums">{priceText(r.price)}</td>
                 <td className="px-3 py-2">{r.network ?? "—"}</td>
-                <td className={`px-3 py-2 ${tone(groupOf(r.code))}`}>{resultText(r.code, lang)}</td>
+                <td className={`px-3 py-2 ${tone(groupOf(r.code))}`}>{resultText(r, lang)}</td>
                 <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.date ?? "—"}</td>
               </tr>
             ))}
@@ -150,7 +150,7 @@ export function EndpointsSection() {
                 {r.seller}
                 <Party p={r.party} />
               </span>
-              <span className={`text-xs ${tone(groupOf(r.code))}`}>{resultText(r.code, lang)}</span>
+              <span className={`text-xs ${tone(groupOf(r.code))}`}>{resultText(r, lang)}</span>
             </p>
             <p className="mt-1 break-all font-mono text-xs text-white/75">
               {r.method && <span className="mr-1.5 text-white/50">{r.method}</span>}

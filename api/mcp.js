@@ -456,9 +456,9 @@ var VERDICT_DEFINITION = {
     zh: "\u4ED8\u6B3E\u524D\u505C\u6B62\uFF1A402 \u63D0\u4F9B\u7684\u65B9\u5F0F\u3001\u7F51\u7EDC\u3001\u8D44\u4EA7\u4E2D\u6CA1\u6709 Probe \u53EF\u652F\u4ED8\u7684\u7EC4\u5408\uFF08exact\u3001Base/Solana \u4E0A\u7684 USDC\uFF09\u3002"
   },
   B1: {
-    ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u9001\u3063\u305F\u5165\u529B\u306E\u51FA\u3069\u3053\u308D\u3068\u5FDC\u7B54\u306E\u672C\u6587\u3092\u8A18\u9332\u306B\u6B8B\u3057\u3001\u539F\u56E0\u304C\u3069\u3061\u3089\u306B\u3042\u308B\u304B\u306F\u5224\u5B9A\u3057\u306A\u3044\u3002",
-    en: "No transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
-    zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u8BB0\u5F55\u6240\u53D1\u9001\u8F93\u5165\u7684\u6765\u6E90\u4E0E\u54CD\u5E94\u6B63\u6587\uFF0C\u4E0D\u5224\u5B9A\u539F\u56E0\u5728\u54EA\u4E00\u65B9\u3002"
+    ja: "\u652F\u6255\u3044\u3092\u4ED8\u3051\u3066\u9001\u3063\u305F\u304C\u3001\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u9001\u3063\u305F\u5165\u529B\u306E\u51FA\u3069\u3053\u308D\u3068\u5FDC\u7B54\u306E\u672C\u6587\u3092\u8A18\u9332\u306B\u6B8B\u3057\u3001\u539F\u56E0\u304C\u3069\u3061\u3089\u306B\u3042\u308B\u304B\u306F\u5224\u5B9A\u3057\u306A\u3044\u3002",
+    en: "A payment was sent but no transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
+    zh: "\u5DF2\u9644\u4ED8\u6B3E\u53D1\u9001\uFF0C\u4F46\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u8BB0\u5F55\u6240\u53D1\u9001\u8F93\u5165\u7684\u6765\u6E90\u4E0E\u54CD\u5E94\u6B63\u6587\uFF0C\u4E0D\u5224\u5B9A\u539F\u56E0\u5728\u54EA\u4E00\u65B9\u3002"
   },
   B2: { ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u652F\u6255\u3044\u3092\u4ED8\u3051\u3066\u3082 402 \u304C\u8FD4\u3063\u305F\u3002", en: "No transfer is confirmed on chain; a 402 came back even with payment.", zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u9644\u4E0A\u4ED8\u6B3E\u540E\u4ECD\u8FD4\u56DE 402\u3002" },
   B3: { ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 5xx \u304B\u3001\u6642\u9593\u5207\u308C\u30FB\u63A5\u7D9A\u3067\u304D\u306A\u3044\u3002", en: "No transfer is confirmed on chain; the response was a 5xx, a timeout or no connection.", zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 5xx\u3001\u8D85\u65F6\u6216\u65E0\u6CD5\u8FDE\u63A5\u3002" },
@@ -573,6 +573,13 @@ var REC_TEXT = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "\u6C7A\u6E08\u304C\u901A\u3089\u306A\u3044\u53EF\u80FD\u6027\uFF1A\u524D\u56DE\u306F\u9001\u91D1\u304C\u30C1\u30A7\u30FC\u30F3\u306B\u8F09\u3089\u306A\u304B\u3063\u305F\u3002", zh: "\u4ED8\u6B3E\u53EF\u80FD\u65E0\u6CD5\u5B8C\u6210\uFF1A\u4E0A\u6B21\u6CA1\u6709\u8F6C\u8D26\u4E0A\u94FE\u3002" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "\u8CFC\u5165\u8A18\u9332\u306A\u3057\uFF1AProbe \u306F\u3053\u306E\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u3092\u8CB7\u3063\u3066\u3044\u306A\u3044\uFF08\u307E\u305F\u306F\u652F\u6255\u3044\u524D\u306B\u6B62\u307E\u3063\u305F\uFF09\u3002", zh: "\u65E0\u8D2D\u4E70\u8BB0\u5F55\uFF1AProbe \u672A\u8D2D\u4E70\u8BE5\u7AEF\u70B9\uFF08\u6216\u5728\u4ED8\u6B3E\u524D\u505C\u6B62\uFF09\u3002" }
 };
+var NOT_MEASURED_TEXT = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "\u672A\u6E2C\u5B9A\uFF1AProbe\u5074\u3067\u8CFC\u5165\u3092\u8A66\u305B\u3066\u3044\u306A\u3044\u3002seller \u306E\u826F\u3057\u60AA\u3057\u3092\u793A\u3059\u3082\u306E\u3067\u306F\u306A\u3044\u3002",
+  zh: "\u672A\u6D4B\u91CF\uFF1AProbe \u4E00\u4FA7\u672A\u80FD\u5C1D\u8BD5\u8D2D\u4E70\u3002\u8FD9\u4E0D\u8BF4\u660E\u5356\u5BB6\u7684\u597D\u574F\u3002"
+};
+var notMeasured = (e) => !e.badge && !!e.latest;
+var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var RECS = ["pay_ok", "pay_ok_unverified", "caution", "do_not_pay", "may_not_settle", "unknown"];
 var REC_RULE = {
   pay_ok: "C3",
@@ -580,7 +587,7 @@ var REC_RULE = {
   caution: "C2, varies",
   do_not_pay: "C1",
   may_not_settle: "B1, B2, B3, B4",
-  unknown: "A1, A2, A3, no record"
+  unknown: "A1, A2, A3, not measured, no record"
 };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
@@ -595,7 +602,8 @@ function endpointView(e, lang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l.date, reason: l.reason } : null,
     evidence: l ? {
       amount_usd: l.evidence.amount_usd,
       network: l.evidence.network,
@@ -668,8 +676,8 @@ function checkBeforePayingBase(index, raw, method, lang) {
       url: e.url,
       method: e.method,
       badge: e.badge,
-      badge_label: label(e.badge, lang),
-      last_purchase: e.latest?.date ?? null,
+      badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang),
+      last_purchase: e.badge ? e.latest?.date ?? null : null,
       probe_page: pageUrl(e)
     })),
     probe_page: pageUrl(null)
@@ -739,7 +747,7 @@ function methodology(index, lang) {
     criteria_version: index.criteria_version,
     criteria_versions: index.criteria?.versions ?? null,
     verdicts: VERDICTS.map((k) => ({ code: k, label: VERDICT_LABEL[k][lang], definition: VERDICT_DEFINITION[k][lang] })),
-    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count).", ja: "\u30D0\u30C3\u30B8\u306F\u76F4\u8FD13\u56DE\u306E\u9031\u6B21\u8CFC\u5165\u306E\u3046\u30612\u56DE\u4EE5\u4E0A\u4E00\u81F4\u3057\u305F\u5224\u5B9A\u3002\u4E00\u81F4\u3057\u306A\u3051\u308C\u3070 varies\u30023\u56DE\u672A\u6E80\u306A\u3089\u6700\u65B0\u306E\u5224\u5B9A\uFF08\u56DE\u6570\u3064\u304D\uFF09\u3002", zh: "\u5FBD\u7AE0\u4E3A\u6700\u8FD1\u4E09\u6B21\u6BCF\u5468\u8D2D\u4E70\u4E2D\u81F3\u5C11\u4E24\u6B21\u4E00\u81F4\u7684\u5224\u5B9A\uFF1B\u5426\u5219\u4E3A varies\u3002\u4E0D\u8DB3\u4E09\u6B21\u65F6\u4E3A\u6700\u65B0\u5224\u5B9A\uFF08\u9644\u6B21\u6570\uFF09\u3002" }[lang],
+    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count.", ja: "\u30D0\u30C3\u30B8\u306F\u76F4\u8FD13\u56DE\u306E\u9031\u6B21\u8CFC\u5165\u306E\u3046\u30612\u56DE\u4EE5\u4E0A\u4E00\u81F4\u3057\u305F\u5224\u5B9A\u3002\u4E00\u81F4\u3057\u306A\u3051\u308C\u3070 varies\u30023\u56DE\u672A\u6E80\u306A\u3089\u6700\u65B0\u306E\u5224\u5B9A\uFF08\u56DE\u6570\u3064\u304D\uFF09\u3002\u6C7A\u6E08\u306E\u524D\u306B402\u304C\u8FD4\u3089\u306A\u304B\u3063\u305F\u8981\u6C42\u306F\u672A\u6E2C\u5B9A\u3068\u3057\u3001\u6570\u3048\u306A\u3044\u3002", zh: "\u5FBD\u7AE0\u4E3A\u6700\u8FD1\u4E09\u6B21\u6BCF\u5468\u8D2D\u4E70\u4E2D\u81F3\u5C11\u4E24\u6B21\u4E00\u81F4\u7684\u5224\u5B9A\uFF1B\u5426\u5219\u4E3A varies\u3002\u4E0D\u8DB3\u4E09\u6B21\u65F6\u4E3A\u6700\u65B0\u5224\u5B9A\uFF08\u9644\u6B21\u6570\uFF09\u3002\u4ED8\u6B3E\u524D\u672A\u8FD4\u56DE 402 \u7684\u8BF7\u6C42\u89C6\u4E3A\u672A\u6D4B\u91CF\uFF0C\u4E0D\u8BA1\u5165\u3002" }[lang],
     recommendation_table: RECS.map((r) => ({ recommendation: r, from_badge: REC_RULE[r], meaning: REC_TEXT[r][lang] })),
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "\u6BCE\u9031\u6708\u66DC\u3001Probe \u306F\u81EA\u5206\u306E\u30A6\u30A9\u30EC\u30C3\u30C8\u3067\u5BFE\u8C61\u306E\u5404\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u30921\u56DE\u305A\u3064\u8CB7\u3046\u3002\u5BFE\u8C61\u306E\u4E00\u89A7\u306F\u6BCE\u67081\u65E5\u306B\u9078\u3073\u76F4\u3059\u3002", zh: "\u6BCF\u5468\u4E00 Probe \u7528\u81EA\u5DF1\u7684\u94B1\u5305\u5C06\u540D\u5355\u4E2D\u7684\u6BCF\u4E2A\u7AEF\u70B9\u5404\u8D2D\u4E70\u4E00\u6B21\u3002\u540D\u5355\u6BCF\u6708 1 \u65E5\u91CD\u65B0\u9009\u5B9A\u3002" }[lang],

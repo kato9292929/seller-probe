@@ -1,10 +1,11 @@
-// Judgment criteria v2: one function decides the verdict of any purchase, wherever it happened
+// Judgment criteria v3: one function decides the verdict of any purchase, wherever it happened
 // (the Probe's weekly purchases, wallet payments through AgentPay402, other work). The verdict is
 // decided only from observable facts: the transfer on chain, the HTTP response, and the output shape
 // the seller published. No verdict rests on the Probe's reading of who was at fault.
 //
 //   A  stopped before payment      A1 no published usage · A2 price over the cap · A3 unsupported scheme/network
-//   B  no transfer on chain        B1 4xx (not 402) · B2 402 kept coming · B3 5xx / timeout · B4 2xx without a transfer
+//   -  not measured                the request, sent before any payment, got no 402: no purchase was tried
+//   B  payment sent, no transfer   B1 4xx (not 402) · B2 402 kept coming · B3 5xx / timeout · B4 2xx without a transfer
 //   C  transfer confirmed on chain C1 not 2xx / timeout / empty body · C2 2xx, does not fit the published shape
 //                                  C3 2xx, fits the published shape · C4 2xx, no shape published
 //
@@ -14,7 +15,7 @@ import { createHash } from "node:crypto";
 import { schemaProblems } from "./curated/judge.js";
 import { outcomeOf } from "./outcome.js";
 
-export const CRITERIA_VERSION = "v2" as const;
+export const CRITERIA_VERSION = "v3" as const;
 
 export const VERDICTS = ["A1", "A2", "A3", "B1", "B2", "B3", "B4", "C1", "C2", "C3", "C4"] as const;
 export type Verdict = (typeof VERDICTS)[number];
@@ -46,9 +47,9 @@ export const VERDICT_DEFINITION: Record<Verdict, L> = {
     zh: "付款前停止：402 提供的方式、网络、资产中没有 Probe 可支付的组合（exact、Base/Solana 上的 USDC）。",
   },
   B1: {
-    ja: "チェーン上で送金が確定していない。応答は 4xx（402 以外）。送った入力の出どころと応答の本文を記録に残し、原因がどちらにあるかは判定しない。",
-    en: "No transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
-    zh: "链上未确认转账；响应为 4xx（402 以外）。记录所发送输入的来源与响应正文，不判定原因在哪一方。",
+    ja: "支払いを付けて送ったが、チェーン上で送金が確定していない。応答は 4xx（402 以外）。送った入力の出どころと応答の本文を記録に残し、原因がどちらにあるかは判定しない。",
+    en: "A payment was sent but no transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
+    zh: "已附付款发送，但链上未确认转账；响应为 4xx（402 以外）。记录所发送输入的来源与响应正文，不判定原因在哪一方。",
   },
   B2: { ja: "チェーン上で送金が確定していない。支払いを付けても 402 が返った。", en: "No transfer is confirmed on chain; a 402 came back even with payment.", zh: "链上未确认转账；附上付款后仍返回 402。" },
   B3: { ja: "チェーン上で送金が確定していない。応答は 5xx か、時間切れ・接続できない。", en: "No transfer is confirmed on chain; the response was a 5xx, a timeout or no connection.", zh: "链上未确认转账；响应为 5xx、超时或无法连接。" },
@@ -67,7 +68,7 @@ export const VERDICT_DEFINITION: Record<Verdict, L> = {
   C4: { ja: "チェーン上で送金が確定し、2xx で届いたが、照らし合わせる出力の形が公開されていない（または記録に残っていない）。", en: "The transfer is confirmed on chain and a 2xx came back, but no output shape is published (or kept in the record) to compare with.", zh: "链上已确认转账并返回 2xx，但没有公开（或记录中没有保留）可对照的输出格式。" },
 };
 
-/** Worst first: used to pick one verdict for a seller's run of several endpoints. */
+/** Worst first: picks one verdict among endpoints that all failed (or were all stopped before payment). */
 const SEVERITY: Verdict[] = ["C1", "C2", "B3", "B2", "B1", "B4", "C4", "C3", "A3", "A2", "A1"];
 export const isPaymentStage = (v: Verdict) => v.startsWith("B") || v.startsWith("C");
 
@@ -108,7 +109,7 @@ export type Judgment = { verdict: Verdict | null; criteria_version: typeof CRITE
 
 const j = (verdict: Verdict | null, reason: string): Judgment => ({ verdict, criteria_version: CRITERIA_VERSION, reason });
 
-/** The verdict of one purchase, under criteria v2. Decided top-down; the first stage that applies is final. */
+/** The verdict of one purchase, under criteria v3. Decided top-down; the first stage that applies is final. */
 export function classify(r: PurchaseRecord): Judgment {
   if (r.not_measured) return j(null, `not measured: ${r.not_measured}`);
   if (r.stopped) return j(r.stopped.stage, r.stopped.detail);
@@ -136,24 +137,36 @@ export function classify(r: PurchaseRecord): Judgment {
   return j("C3", `fits the published shape (${sc.checked.join(", ")}; ${sc.source})`);
 }
 
-/** One verdict for several endpoints of one seller bought in the same run: the worst. */
-export function worstOf(vs: (Verdict | null)[]): Verdict | null {
+/** What one run says about a seller: a verdict, "partial" (some endpoints delivered, some not) or "mixed" (all delivered, with different verdicts). */
+export type RunResult = Verdict | "partial" | "mixed";
+const isDelivered = (v: Verdict) => v === "C2" || v === "C3" || v === "C4" || v === "B4";
+const worst = (vs: Verdict[]) => SEVERITY.find((v) => vs.includes(v)) ?? null;
+
+/**
+ * One result for the endpoints of one seller bought in the same run, from those a payment was sent to.
+ * Endpoints that disagree are not read as the worst one, except that paid and not delivered (C1) is
+ * always shown. Endpoints stopped before payment (A) speak only when no payment was sent.
+ */
+export function runResult(vs: (Verdict | null)[]): RunResult | null {
   const got = vs.filter((v): v is Verdict => !!v);
-  const paidStage = got.filter(isPaymentStage);
-  const pool = paidStage.length ? paidStage : got;
-  for (const v of SEVERITY) if (pool.includes(v)) return v;
-  return null;
+  const tried = got.filter(isPaymentStage);
+  if (!tried.length) return worst(got);
+  if (tried.includes("C1")) return "C1";
+  const ok = tried.filter(isDelivered);
+  if (!ok.length) return worst(tried);
+  if (ok.length < tried.length) return "partial";
+  return new Set(ok).size === 1 ? ok[0] : "mixed";
 }
 
 /**
  * A seller's badge from its last three runs: a verdict two or more of them share; "varies" when none
  * does; with fewer than three runs, the latest verdict and the number of runs on record.
  */
-export function badgeFromRuns(runs: (Verdict | null)[]): { badge: Verdict | "varies" | null; runs: number } {
-  const last = runs.filter((v): v is Verdict => !!v).slice(-3);
+export function badgeFromRuns<T extends RunResult>(runs: (T | null)[]): { badge: T | "varies" | null; runs: number } {
+  const last = runs.filter((v): v is T => !!v).slice(-3);
   if (!last.length) return { badge: null, runs: 0 };
   if (last.length < 3) return { badge: last.at(-1)!, runs: last.length };
-  const n = new Map<Verdict, number>();
+  const n = new Map<T, number>();
   for (const v of last) n.set(v, (n.get(v) ?? 0) + 1);
   const top = [...n.entries()].find(([, c]) => c >= 2);
   return { badge: top ? top[0] : "varies", runs: 3 };
@@ -249,6 +262,8 @@ export const sha256 = (b: Buffer | string) => createHash("sha256").update(b).dig
 /** Output shapes by curated id (the Bazaar/402 output as published when the endpoint was curated). */
 export type ShapeMap = Map<string, { schema: any; type: string | null }>;
 
+/** Starts the reason of a row where the Probe never got as far as sending a payment. */
+export const NOT_TRIED = "the Probe could not try the purchase";
 const A3_SKIP = /^not paid: (no Solana\/Base accept|scheme |network |asset |bad amount|payTo missing|asset transfer method)/;
 
 /**
@@ -281,10 +296,11 @@ export function fromProbeRow(r: Record<string, any>, shapes?: ShapeMap): Purchas
     if (/^no_usage/.test(skipped)) return { ...rec, stopped: { stage: "A1", detail: skipped.replace(/^no_usage:\s*/, "no published usage: ") } };
     if (/per-call cap/.test(skipped)) return { ...rec, stopped: { stage: "A2", detail: skipped } };
     if (A3_SKIP.test(skipped)) return { ...rec, stopped: { stage: "A3", detail: skipped } };
-    // The same request sent unpaid answered something other than 402: nothing was paid.
+    // The request sent before any payment got no 402 (or no answer): no payment was ever sent, so this
+    // says nothing about the seller.
     const pre = skipped.match(/^HTTP (\d+) on [A-Z]+, not 402/);
-    if (pre) return { ...rec, http_status: Number(pre[1]), transfer: { confirmed: false, how: "not paid: the unpaid request did not answer 402" } };
-    if (/^unreachable/.test(skipped)) return { ...rec, http_status: null, transfer: { confirmed: false, how: "not paid: unreachable" } };
+    if (pre) return { ...rec, http_status: Number(pre[1]), not_measured: `${NOT_TRIED}: the request answered HTTP ${pre[1]}, not 402` };
+    if (/^unreachable/.test(skipped)) return { ...rec, http_status: null, not_measured: `${NOT_TRIED}: ${skipped}` };
     return { ...rec, not_measured: skipped };
   }
   // The transfer, from the chain only: our EIP-3009 authorization used on Base, or the tx verified on
