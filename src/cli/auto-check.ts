@@ -17,7 +17,7 @@ if (process.argv.includes("--urls")) {
 }
 
 const ended = process.env.RUN_ENDED;
-const found = findAnomalies(LOG_DIR(), now, ended === "free" || ended === "paid" ? ended : null);
+const found = findAnomalies(LOG_DIR(), now, ended === "free" || ended === "paid" || ended === "kya" ? ended : null);
 for (const a of found) console.log(`${a.kind} ${a.date}: ${a.detail}`);
 if (!found.length) console.log("no anomaly");
 

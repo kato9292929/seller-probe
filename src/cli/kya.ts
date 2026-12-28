@@ -36,6 +36,19 @@ const latest = (prefix: string) => {
   return f ? JSON.parse(readFileSync(resolve(DIR, f), "utf8")) : null;
 };
 
+/** One step that fails (a public RPC, the OFAC list) does not stop the ones after it. */
+async function step(name: string, run: () => Promise<void>): Promise<boolean> {
+  if (!steps.has(name)) return true;
+  try {
+    await run();
+    return true;
+  } catch (e) {
+    log(`${name} failed: ${(e as Error).message.slice(0, 200)}`);
+    process.exitCode = 1;
+    return false;
+  }
+}
+
 // 2-1
 let index: PayToIndex;
 if (steps.has("index") || !existsSync(resolve(DIR, "payto-index.json"))) {
@@ -46,9 +59,10 @@ if (steps.has("index") || !existsSync(resolve(DIR, "payto-index.json"))) {
 const entries = index.entries.slice(0, limit);
 
 // 2-2 (raw senders / destinations stay in memory for 2-3 and 2-5)
-let deposits: DepositSummary[] = latest("deposits-")?.pay_tos ?? [];
+const lastDeposits: DepositSummary[] = latest("deposits-")?.pay_tos ?? [];
+let deposits = lastDeposits;
 const raw = new Map<string, { destinations: Set<string>; earliest: string | null }>();
-if (steps.has("deposits")) {
+const counted = await step("deposits", async () => {
   deposits = [];
   const base = entries.filter((e) => e.network === BASE).map((e) => e.pay_to);
   const byBase = await baseTransfers(base, days, { log });
@@ -78,10 +92,11 @@ if (steps.has("deposits")) {
     pay_tos: deposits,
   });
   log(`deposits: ${deposits.filter((d) => d.deposits_30d > 0).length}/${deposits.length} payTos received USDC in ${days} days`);
-}
+});
+if (!counted) deposits = lastDeposits;
 
 // 2-4
-if (steps.has("sanctions")) {
+await step("sanctions", async () => {
   const sdn = sdnAddresses(await fetchSdnCsv());
   const evm = sdnEvm(sdn);
   const sol = sdnSolana(sdn);
@@ -99,7 +114,7 @@ if (steps.has("sanctions")) {
     sanctioned: out.filter((s) => s.sanctioned).length, unchecked: out.filter((s) => s.sanctioned === null).length, entries: out,
   });
   log(`sanctions: ${out.filter((s) => s.sanctioned).length} sanctioned, ${out.filter((s) => s.sanctioned === null).length} unchecked`);
-}
+});
 
 // 2-3 (paid)
 const previous: ArkhamRecord[] = readdirSync(DIR).filter((n) => /^arkham-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().flatMap((n) => JSON.parse(readFileSync(resolve(DIR, n), "utf8")).records);

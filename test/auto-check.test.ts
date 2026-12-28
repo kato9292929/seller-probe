@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { findAnomalies, issueBody, judgeFree, refusal, refusedTwice, syncIssues, type Anomaly, type Issue, type Issues } from "../src/auto-check.js";
 import { ROOT } from "../src/config.js";
@@ -48,6 +50,21 @@ test("2026-12-21: the weekly purchase left no record", () => {
   assert.equal(missing("2026-12-21T12:22:00Z", "paid"), "2026-12-21", "the run ended without a record");
   assert.equal(missing("2026-12-22T11:00:00Z"), "2026-12-21");
   assert.equal(missing("2026-12-15T11:00:00Z"), undefined, "2026-12-14 was recorded");
+});
+
+test("Arkham lookups: missing after a scheduled purchase is found, and a recorded lookup clears it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kya-"));
+  const missing = (ts: string, ended: "paid" | "kya" | null = null) => findAnomalies(LOG, new Date(ts), ended, dir).find((x) => x.kind === "arkham_missing")?.date;
+  assert.equal(missing("2026-12-27T23:00:00Z"), undefined, "before the first run");
+  assert.equal(missing("2026-12-28T18:00:00Z", "paid"), undefined, "the lookups start after the purchase ends");
+  assert.equal(missing("2026-12-28T19:00:00Z", "kya"), "2026-12-28", "the run ended without a lookup");
+  assert.equal(missing("2026-12-29T11:00:00Z"), "2026-12-28");
+  writeFileSync(join(dir, "arkham-2026-12-28.json"), JSON.stringify({ records: [] }));
+  assert.equal(missing("2026-12-29T11:00:00Z"), "2026-12-28", "a file without an answer is not a lookup");
+  writeFileSync(join(dir, "arkham-2026-12-28.json"), JSON.stringify({ records: [{ address: "0xabc", operator: "Example Co", checked_at: "2026-12-28T19:00:00.000Z" }] }));
+  assert.equal(missing("2026-12-28T19:10:00Z", "kya"), undefined);
+  assert.equal(missing("2027-01-04T20:00:00Z", "kya"), "2027-01-04");
+  assert.doesNotMatch(JSON.stringify(findAnomalies(LOG, new Date("2027-01-04T20:00:00Z"), "kya", dir)), /0xabc|Example Co/);
 });
 
 test("BlockRun's 400 in two weekly purchases in a row is found; what the Probe did not try is not", () => {

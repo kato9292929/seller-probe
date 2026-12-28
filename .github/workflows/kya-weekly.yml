@@ -1,0 +1,49 @@
+name: kya (weekly)
+# payTo KYA (npm run kya): payTo index, 30-day USDC deposits, sanctions (Chainalysis oracle, OFAC SDN),
+# Arkham labels, clusters. Runs after the weekly purchase whatever its conclusion was, so a purchase
+# that fails no longer stops the lookups. Arkham labels are bought only while PROBE_PAID_ENABLED is
+# "true": $0.20 each, $20 the first run, $5 per run after, inside the $25 / 7 days, leaving $4 in the
+# wallet for the next purchase. The rest is public reads, no key.
+on:
+  workflow_run:
+    workflows: ["paid-probe (weekly, curated)"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: probe-data
+  cancel-in-progress: false
+  queue: max # wait in line; the default keeps one pending run and cancels the rest
+jobs:
+  kya:
+    # Not after a manual dry run: paid-weekly.yml puts it in the run's title (its run-name).
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule' || github.event.workflow_run.display_title == 'paid-probe (weekly, curated)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: payTo KYA
+        timeout-minutes: 180
+        run: npm run kya
+        env:
+          KYA_ARKHAM_ENABLED: ${{ vars.PROBE_PAID_ENABLED == 'true' && '1' || '0' }}
+          PROBE_EVM_PRIVATE_KEY: ${{ secrets.PROBE_EVM_PRIVATE_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+      - name: Commit
+        if: ${{ always() }}
+        run: |
+          git config user.name "seller-probe[bot]"
+          git config user.email "seller-probe@users.noreply.github.com"
+          git add kya
+          git diff --cached --quiet && exit 0
+          git commit -m "kya $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done
+          exit 1
