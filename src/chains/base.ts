@@ -4,6 +4,7 @@
 // by USDC's AuthorizationUsed(authorizer, nonce) event.
 import { privateKeyToAccount } from "viem/accounts";
 import { USDC } from "../config.js";
+import { baseBlockAt } from "./base-time.js";
 import { rpc, sleep } from "./rpc.js";
 
 export const BASE_RPC = () => process.env.BASE_RPC_URL || "https://mainnet.base.org";
@@ -90,10 +91,9 @@ export async function findBasePayment(
     for (const url of LOG_RPCS()) {
       try {
         const latest = parseInt(await rpc<string>(url, "eth_blockNumber", [], 2), 16);
-        // Recent payment: the last ~hour. Older one (`at`): a narrow window around its time (2 s blocks).
-        const centre = at ? latest - Math.round((Date.now() - at.getTime()) / 2000) : latest;
-        const from = Math.max(0, at ? centre - 900 : latest - 1800);
-        const to = at ? Math.min(latest, centre + 900) : latest;
+        // Recent payment: the last 30 minutes (0.2 s blocks). Older one (`at`): half an hour either side of its time.
+        const from = at ? await baseBlockAt(Math.floor(at.getTime() / 1000) - 1800, latest) : Math.max(0, latest - 9000);
+        const to = at ? await baseBlockAt(Math.floor(at.getTime() / 1000) + 1800, latest) : latest;
         const logs: any[] = await rpc(url, "eth_getLogs", [
           { address: USDC.base, fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), topics: [AUTHORIZATION_USED, topicAddr(payer), nonce.toLowerCase()] },
         ], 2);
