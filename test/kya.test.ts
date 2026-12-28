@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { spentFrom } from "../src/budget.js";
 import { ArkhamBuyer } from "../src/kya/arkham.js";
+import { ArkhamFile } from "../src/kya/arkham-file.js";
 import {
-  BASE, MAX_LINK_FANOUT, SOLANA, arkhamQueue, arkhamRunCap, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork, parseArkham,
-  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type DepositSummary, type PayToIndex,
+  ARKHAM_RESERVE, BASE, MAX_LINK_FANOUT, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork, parseArkham,
+  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type ArkhamRecord, type DepositSummary, type PayToIndex,
 } from "../src/kya/core.js";
 import { checkBeforePaying, kyaView } from "../src/mcp.js";
 
@@ -215,4 +216,30 @@ test("2-6 check: kya block on the response; a sanctioned payTo turns the recomme
   assert.match(c.recommendation_text, /sanctions/);
   assert.equal((checkBeforePaying(index, "https://unknown.example/", "GET", "en") as any).kya, null);
   assert.equal(keyOf(BASE, A(1)), `${BASE}|${A(1)}`);
+});
+
+test("2-3 lookups leave $4 in the wallet, which covers a full weekly purchase", () => {
+  const curated = JSON.parse(readFileSync(new URL("../targets/curated.json", import.meta.url), "utf8")).items.length;
+  assert.ok(ARKHAM_RESERVE > BigInt(curated) * 50_000n);
+  assert.equal(arkhamSpendable(10_546_738n), 6_546_738n);
+  for (const b of [null, 0n, 3_999_999n, 4_000_000n]) assert.equal(arkhamSpendable(b), 0n);
+});
+
+test("2-3 the Arkham file is saved after every lookup, and a second run on the same day adds to it", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "kya-")), "arkham-2026-12-28.json");
+  const read = () => JSON.parse(readFileSync(path, "utf8"));
+  const rec = (n: number, operator: string | null): ArkhamRecord => ({
+    address: A(n), network: BASE, role: "pay_to", checked_at: NOW.toISOString(), labeled: operator !== null, operator, entity_id: null, entity_type: null, label_kind: operator ? "entity" : "none",
+  });
+  const first = new ArkhamFile(path, "t1", 20_000_000n);
+  first.save(200_000n, rec(1, "Example Co"));
+  assert.deepEqual([read().looked_up, read().labeled, read().spent_usd], [1, 1, 0.2]);
+  first.save(400_000n); // paid, but the answer failed
+  first.save(600_000n, rec(2, null));
+  const second = new ArkhamFile(path, "t2", 5_000_000n);
+  second.save(200_000n, rec(3, "Example Two"));
+  const f = read();
+  assert.deepEqual([f.looked_up, f.labeled, f.spent_usd, f.checked_at], [3, 2, 0.8, "t2"]);
+  assert.deepEqual(f.records.map((r: ArkhamRecord) => r.address), [A(1), A(2), A(3)]);
+  assert.deepEqual(second.added.map((r) => r.address), [A(3)]);
 });

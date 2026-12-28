@@ -2,8 +2,8 @@
 // POST https://api.arkm.com/x402/intelligence/address — $0.20 (1 credit) per call, checked against
 // the 402 quote before signing. Caps: $0.20 per call, $20 for the first run, $5 per run after,
 // and the Probe's $25 / 7 days (every attempt is written to kya/arkham-attempts.jsonl before it is
-// sent and counted by src/budget.ts). A run also never spends more than the wallet held when it
-// started, and stops at a refused payment or after MAX_FAILURES failures in a row. Signed payment headers are never written anywhere.
+// sent and counted by src/budget.ts). A run also leaves $4 in the wallet for the
+// next weekly purchase (arkhamSpendable), and stops at a refused payment or after MAX_FAILURES failures in a row. Signed payment headers are never written anywhere.
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
@@ -35,7 +35,7 @@ export class ArkhamBuyer {
     private attemptsFile: string,
     private now = () => new Date(),
     private fetcher: typeof fetch = fetch,
-    /** Atomic USDC the wallet held at the start of the run. */
+    /** Atomic USDC the run may take from the wallet. */
     private balance: bigint | null = null,
   ) {
     this.client = new x402Client();
@@ -49,7 +49,7 @@ export class ArkhamBuyer {
     const next = this.spent + ARKHAM_PER_CALL;
     if (next > this.runCap) return this.halt("run cap reached");
     if (this.weekSpent + next > LIMITS.perWeek) return this.halt("7-day cap reached");
-    if (this.balance !== null && next > this.balance) return this.halt("wallet balance used up");
+    if (this.balance !== null && next > this.balance) return this.halt("wallet balance down to the reserve");
     try {
       const r = await this.buy(address, network);
       this.failures = 0;
