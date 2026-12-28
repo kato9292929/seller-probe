@@ -22,6 +22,9 @@ test("badge (criteria v3): endpoints that disagree are not read as the worst; th
   assert.deepEqual(badgeFromRuns(["B3", "C3", "C1", "C1"]), { badge: "C1", runs: 3 }, "only the last three");
   assert.deepEqual(badgeFromRuns(["C3", "C1"]), { badge: "C1", runs: 2 }, "under three runs: the latest, with the count");
   assert.deepEqual(badgeFromRuns([null]), { badge: null, runs: 0 });
+  assert.deepEqual(badgeFromRuns(["A2", "A2", "C3"]), { badge: "C3", runs: 1 }, "weeks without a payment do not count once one was sent");
+  assert.deepEqual(badgeFromRuns(["C3", "partial", "A1", "A1", "C3"]), { badge: "C3", runs: 3 });
+  assert.deepEqual(badgeFromRuns(["A1", "A2", "A2"]), { badge: "A2", runs: 3 }, "never paid: why not");
 });
 
 test("cards: one per operator, ordered by x402 Endpoint tx; counts and lowest price; initials like 'OP'", () => {
