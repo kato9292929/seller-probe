@@ -4,7 +4,7 @@ name: auto-check (after each measurement)
 # so a failed or cancelled run is checked too. No request to a seller and no payment is made here.
 on:
   workflow_run:
-    workflows: ["free-probe (daily)", "paid-probe (weekly, curated)"]
+    workflows: ["free-probe (daily)", "paid-probe (weekly, curated)", "kya (weekly)"]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -30,7 +30,7 @@ jobs:
         run: npm run auto-check
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RUN_ENDED: ${{ github.event.workflow_run.event == 'schedule' && (startsWith(github.event.workflow_run.name, 'paid-probe') && 'paid' || 'free') || '' }}
+          RUN_ENDED: ${{ startsWith(github.event.workflow_run.name, 'kya') && (github.event.workflow_run.conclusion != 'skipped' && 'kya' || '') || github.event.workflow_run.event == 'schedule' && (startsWith(github.event.workflow_run.name, 'paid-probe') && 'paid' || 'free') || '' }}
       - name: Commit
         if: ${{ always() }}
         run: |
