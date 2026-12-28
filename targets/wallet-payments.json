@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T21:41:28.993Z",
+ "generated_at": "2026-12-28T19:44:25.125Z",
  "note": "Wallet payments through AgentPay402 whose data arrived (criteria v2: C3 or C4). No payer address is kept.",
  "records": [
   {
@@ -13,10 +13,10 @@
    "attempted_at": "2026-11-24T18:46:59Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Tanod",
@@ -29,10 +29,10 @@
    "attempted_at": "2026-11-26T03:38:01Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "citable.run",
@@ -45,10 +45,10 @@
    "attempted_at": "2026-11-26T04:05:53Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "solpulsedata",
@@ -61,10 +61,10 @@
    "attempted_at": "2026-11-26T04:06:14Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Losbeto",
@@ -77,10 +77,10 @@
    "attempted_at": "2026-11-26T04:16:22Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Xynaptic",
@@ -93,10 +93,10 @@
    "attempted_at": "2026-11-26T04:16:49Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Agent Data",
@@ -109,10 +109,10 @@
    "attempted_at": "2026-11-26T05:41:13Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "NZ Data",
@@ -125,10 +125,10 @@
    "attempted_at": "2026-11-26T05:41:36Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Exa",
@@ -141,10 +141,10 @@
    "attempted_at": "2026-11-26T17:46:02Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "StableEnrich",
@@ -157,10 +157,10 @@
    "attempted_at": "2026-11-27T05:58:33Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "StableEnrich",
@@ -173,10 +173,10 @@
    "attempted_at": "2026-11-27T05:58:56Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   },
   {
    "seller": "Exa",
@@ -189,10 +189,10 @@
    "attempted_at": "2026-11-26T17:52:31Z",
    "verified_onchain": {
     "finalized": true,
-    "checked_at": "2026-12-14T21:41:28.993Z"
+    "checked_at": "2026-12-28T19:44:25.125Z"
    },
    "verdict": "C4",
-   "criteria_version": "v2"
+   "criteria_version": "v3"
   }
  ],
  "by_facilitator": [
