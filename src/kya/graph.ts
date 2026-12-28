@@ -23,14 +23,14 @@ export function buildFlows(byPayTo: Map<string, Transfer[]>, exclude: Iterable<s
       const from = t.from.toLowerCase();
       if (t.to.toLowerCase() !== payTo || from === payTo || out.has(from)) continue;
       if (t.ts === undefined) throw new Error("a transfer without a time");
-      const at = t.ts;
+      const last = t.last ?? t.ts;
       const f = senders.get(from);
-      if (!f) senders.set(from, { n: 1, amount: t.amount, first: at, last: at });
+      if (!f) senders.set(from, { n: t.n ?? 1, amount: t.amount, first: t.ts, last });
       else {
-        f.n++;
+        f.n += t.n ?? 1;
         f.amount += t.amount;
-        f.first = Math.min(f.first, at);
-        f.last = Math.max(f.last, at);
+        f.first = Math.min(f.first, t.ts);
+        f.last = Math.max(f.last, last);
       }
     }
     if (senders.size) flows.set(payTo, senders);
