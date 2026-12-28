@@ -96,9 +96,9 @@ export function simulate(v: View): Simulation<Node, Edge> {
   return forceSimulation<Node, Edge>(v.nodes)
     .force("link", forceLink<Node, Edge>(v.edges).distance((e) => e.source.r + e.target.r + (e.source.kind === "others" ? 6 : many ? 18 : 34)).strength((e) => (e.source.kind === "others" ? 0.9 : 0.7 / Math.min(degree.get(e.source)!, degree.get(e.target)!))))
     .force("charge", forceManyBody<Node>().strength((n) => -(many ? 14 : 46) - n.r).distanceMax(many ? 260 : 600))
-    .force("collide", forceCollide<Node>((n) => n.r + 1.5))
-    .force("x", forceX<Node>(0).strength(many ? 0.045 : 0.05))
-    .force("y", forceY<Node>(0).strength(many ? 0.045 : 0.05))
+    .force("collide", forceCollide<Node>((n) => n.r + (many ? 1.5 : 6)).iterations(many ? 1 : 3))
+    .force("x", forceX<Node>(0).strength(many ? 0.045 : 0.09))
+    .force("y", forceY<Node>(0).strength(many ? 0.045 : 0.09))
     .alphaDecay(many ? 0.035 : 0.028)
     .stop();
 }

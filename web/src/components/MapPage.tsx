@@ -257,13 +257,13 @@ function Bubbles({ view, focus, measure, results, positions, onPress }: { view: 
       if (text.length > 30) text = `${text.slice(0, 29)}…`;
       g.font = `${order < 2 ? 600 : 400} 11px Inter, 'Noto Sans JP', 'Noto Sans SC', sans-serif`;
       const tw = g.measureText(text).width;
-      const inside = n.kind !== "sender" && n.kind !== "payto" && tw < 2 * r - 4;
+      const inside = tw < 2 * r - 8;
       const ty = inside ? py : py + r + 11;
       const b: [number, number, number, number] = [px - tw / 2 - 2, ty - 7, px + tw / 2 + 2, ty + 7];
       if (order > 0 && taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
       taken.push(b);
       g.lineWidth = 3;
-      g.strokeStyle = COLOR.bg;
+      g.strokeStyle = inside && n.kind === "payto" ? "rgba(0,27,41,0.75)" : COLOR.bg;
       g.strokeText(text, px, ty);
       g.fillStyle = "#ffffff";
       g.fillText(text, px, ty);
