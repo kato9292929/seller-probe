@@ -3,7 +3,7 @@
 import { SOLANA_TX_VERSION, USDC } from "../config.js";
 import { baseBlockAt } from "../chains/base-time.js";
 import { rpc, sleep } from "../chains/rpc.js";
-import { BASE, SOLANA, type Transfer } from "./core.js";
+import { BASE, SOLANA, type Transfer, addTransfer } from "./core.js";
 
 export const KYA_BASE_RPC = () => process.env.KYA_BASE_RPC_URL || "https://base-rpc.publicnode.com";
 export const KYA_ETH_RPC = () => process.env.KYA_ETH_RPC_URL || "https://ethereum-rpc.publicnode.com";
@@ -35,7 +35,7 @@ async function baseLogs(url: string, side: "from" | "to", addrs: string[], from:
   }
 }
 
-/** Last `days` days of USDC in and out of Base payTos. ts on each transfer is in unix seconds. */
+/** Last `days` days of USDC in and out of Base payTos, summed per pair of wallets. Times are unix seconds. */
 export async function baseTransfers(payTos: string[], days = 30, opt: { url?: string; batch?: number; chunk?: number; log?: (s: string) => void } = {}): Promise<Map<string, Transfer[]>> {
   const url = opt.url ?? KYA_BASE_RPC();
   const batch = opt.batch ?? 1500;
@@ -43,7 +43,7 @@ export async function baseTransfers(payTos: string[], days = 30, opt: { url?: st
   const head = Number(BigInt(await rpc(url, "eth_blockNumber", [])));
   const start = await baseBlockAt(Math.floor(Date.now() / 1000) - days * 86_400, head);
   opt.log?.(`base: ${days} days = blocks ${start}–${head}`);
-  const byPayTo = new Map<string, Transfer[]>(payTos.map((p) => [p.toLowerCase(), []]));
+  const byPayTo = new Map<string, Map<string, Transfer>>(payTos.map((p) => [p.toLowerCase(), new Map()]));
   const read = async (side: "to" | "from") => {
     for (let i = 0; i < payTos.length; i += batch) {
       const addrs = payTos.slice(i, i + batch).map((a) => a.toLowerCase());
@@ -53,7 +53,7 @@ export async function baseTransfers(payTos: string[], days = 30, opt: { url?: st
         await baseLogs(url, side, addrs, b, Math.min(head, b + chunk - 1), got);
         for (const t of got) {
           const k = side === "to" ? t.to : t.from;
-          if (set.has(k)) byPayTo.get(k)!.push(t);
+          if (set.has(k)) addTransfer(byPayTo.get(k)!, t);
         }
         await sleep(150);
       }
@@ -61,7 +61,7 @@ export async function baseTransfers(payTos: string[], days = 30, opt: { url?: st
     }
   };
   await Promise.all([read("to"), read("from")]);
-  return byPayTo;
+  return new Map([...byPayTo].map(([p, pairs]) => [p, [...pairs.values()]]));
 }
 
 /** USDC token-balance changes of one Solana payTo's token accounts over the last `days` days. */
