@@ -13,7 +13,7 @@ import { ArkhamBuyer } from "../kya/arkham.js";
 import { ArkhamFile } from "../kya/arkham-file.js";
 import {
   type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex,
-  hashAddr, keyOf, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
+  hashAddr, keyOf, purchasePayTos, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
 } from "../kya/core.js";
 import { baseTransfers, fetchSdnCsv, oracleSanctioned, solanaTransfers } from "../kya/fetch.js";
 
@@ -128,7 +128,7 @@ if (steps.has("arkham")) {
     if (balance === null) log("arkham: wallet balance unreadable, nothing bought in this run");
     const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, arkhamSpendable(balance));
     const file = new ArkhamFile(resolve(DIR, `arkham-${date}.json`), now.toISOString(), arkhamRunCap(firstRun));
-    const queue = arkhamQueue(deposits, previous, now);
+    const queue = arkhamQueue(deposits, previous, now, purchasePayTos(readRecords(LOG_DIR(), 21, now) as any));
     let stopped = false;
     for (const d of queue) {
       const r = await buyer.lookup(d.pay_to, d.network).catch((e) => (log(`arkham: ${(e as Error).message}`), undefined));

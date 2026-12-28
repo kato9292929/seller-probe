@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { spentFrom } from "../src/budget.js";
+import { ZERO_ADDRESS, purchasePayTos } from "../src/kya/core.js";
 import { ArkhamBuyer } from "../src/kya/arkham.js";
 import { ArkhamFile } from "../src/kya/arkham-file.js";
 import {
@@ -244,4 +245,29 @@ test("2-3 the Arkham file is saved after every lookup, and a second run on the s
   assert.deepEqual([f.looked_up, f.labeled, f.spent_usd, f.checked_at], [3, 2, 0.8, "t2"]);
   assert.deepEqual(f.records.map((r: ArkhamRecord) => r.address), [A(1), A(2), A(3)]);
   assert.deepEqual(second.added.map((r) => r.address), [A(3)]);
+});
+
+test("2-3 lookups start with the payTos of the latest weekly purchase", () => {
+  const row = (ts: string, network: string, pay_to: string | null, curated_id: string | undefined = "c") => ({ kind: "paid", ts, network, pay_to, curated_id });
+  const first = purchasePayTos([
+    row("2026-12-14T21:00:00Z", BASE, A(8)), row("2026-12-28T20:17:00Z", "base", A(2)), row("2026-12-28T20:17:01Z", BASE, A(2)),
+    row("2026-12-28T20:17:02Z", BASE, null), row("2026-12-28T20:17:03Z", BASE, ZERO_ADDRESS), { ...row("2026-12-28T20:17:04Z", BASE, A(9)), curated_id: undefined },
+    row("2026-12-28T20:17:05Z", BASE, A(3)),
+  ]);
+  assert.deepEqual(first.map((x) => x.pay_to), [A(2), A(3)]);
+  const d = (pay_to: string, amount: number) => ({ ...summarizeDeposits(BASE, pay_to, []), deposits_30d: 1, amount_30d_usdc: amount });
+  const q = arkhamQueue([d(ZERO_ADDRESS, 1e8), d(A(1), 50), d(A(2), 5)], [], NOW, first);
+  assert.deepEqual(q.map((x) => x.pay_to), [A(2), A(3), A(1)]);
+});
+
+test("the zero address is left out of the index, the deposits and the clusters", () => {
+  const row = (host: string, pay_to: string) => ({ kind: "free", host, ts: NOW.toISOString(), network: BASE, pay_to });
+  const ix = buildPayToIndex([row("a.example", ZERO_ADDRESS), row("b.example", A(1)), row("c.example", A(2))], NOW, 7);
+  assert.deepEqual(ix.entries.map((e) => e.pay_to), [A(1), A(2)]);
+  const s = [A(1), A(2)].map((p) => summarizeDeposits(BASE, p, [{ from: ZERO_ADDRESS, to: p, amount: 5n, ts: 1 }, { from: A(5), to: p, amount: 7n, ts: 2 }, { from: p, to: ZERO_ADDRESS, amount: 3n, ts: 3 }]));
+  assert.deepEqual([s[0]!.deposits_30d, s[0]!.senders_30d, s[0]!.destinations.length], [1, 1, 0]);
+  const old = s.map((x) => ({ ...x, destinations: [hashAddr(ZERO_ADDRESS)], earliest_sender: null }));
+  const entry = { network: BASE, pay_to: ZERO_ADDRESS, hosts: ["b.example"], n_hosts: 1, last_seen: NOW.toISOString() } as const;
+  const c = buildClusters({ ...ix, entries: [...ix.entries, { ...entry, hosts: ["b.example"] }] }, old, new Map(), NOW);
+  assert.deepEqual(c.clusters.map((x) => x.pay_tos.length), [1, 1]);
 });

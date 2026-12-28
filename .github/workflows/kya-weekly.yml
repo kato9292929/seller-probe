@@ -9,6 +9,12 @@ on:
     workflows: ["paid-probe (weekly, curated)"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: 動かす範囲
+        type: choice
+        options: [Arkhamの照会だけ, 全部（入金の集計から）]
+        default: Arkhamの照会だけ
 permissions:
   contents: write
 concurrency:
@@ -32,7 +38,7 @@ jobs:
       - run: npm ci
       - name: payTo KYA
         timeout-minutes: 180
-        run: npm run kya
+        run: npm run kya ${{ inputs.scope == 'Arkhamの照会だけ' && '-- --steps arkham' || '' }}
         env:
           KYA_ARKHAM_ENABLED: ${{ vars.PROBE_PAID_ENABLED == 'true' && '1' || '0' }}
           PROBE_EVM_PRIVATE_KEY: ${{ secrets.PROBE_EVM_PRIVATE_KEY }}
