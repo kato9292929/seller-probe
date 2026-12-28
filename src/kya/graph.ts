@@ -7,9 +7,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import { type ArkhamRecord, BASE, type PayToEntry, type Transfer, keyOf } from "./core.js";
 
-/** Block 0 of Base; one block every 2 seconds since. */
-const BASE_GENESIS = 1_686_789_347;
-const dayOfBlock = (block: number) => new Date((BASE_GENESIS + 2 * block) * 1000).toISOString().slice(0, 10);
+const dayOf = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 10);
 
 type Flow = { n: number; amount: bigint; first: number; last: number };
 /** payTo → sender → what it paid (raw addresses; kept in memory only). */
@@ -24,7 +22,8 @@ export function buildFlows(byPayTo: Map<string, Transfer[]>, exclude: Iterable<s
     for (const t of transfers) {
       const from = t.from.toLowerCase();
       if (t.to.toLowerCase() !== payTo || from === payTo || out.has(from)) continue;
-      const at = t.ts ?? 0;
+      if (t.ts === undefined) throw new Error("a transfer without a time");
+      const at = t.ts;
       const f = senders.get(from);
       if (!f) senders.set(from, { n: 1, amount: t.amount, first: at, last: at });
       else {
@@ -90,7 +89,7 @@ export function buildGraph(a: { flows: Flows; entries: PayToEntry[]; arkham: Ark
     const others = { senders: 0, n: 0, amount: 0n };
     for (const [address, f] of senders) {
       const sender = idOf.get(address);
-      if (sender) links.push({ sender, pay_to: id, n: f.n, usd: usd(f.amount), first: dayOfBlock(f.first), last: dayOfBlock(f.last) });
+      if (sender) links.push({ sender, pay_to: id, n: f.n, usd: usd(f.amount), first: dayOf(f.first), last: dayOf(f.last) });
       else {
         others.senders++;
         others.n += f.n;

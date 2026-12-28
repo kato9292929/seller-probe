@@ -7,8 +7,8 @@ import { alternate, buildFlows, buildGraph, mapData, senderRef, sharedSenders } 
 const A = (n: number) => "0x" + n.toString(16).padStart(40, "a");
 const [P1, P2, P3, PROBE, OWNER] = [A(1), A(2), A(3), A(90), A(91)];
 const NOW = new Date("2026-12-28T12:00:00Z");
-const DAY0 = 43_000_000; // a Base block
-const pay = (from: string, to: string, usd: number, day = 0): Transfer => ({ from, to, amount: BigInt(Math.round(usd * 1e6)), ts: DAY0 + day * 43_200 });
+const DAY0 = Date.parse("2026-12-10T00:00:00Z") / 1000;
+const pay = (from: string, to: string, usd: number, day = 0): Transfer => ({ from, to, amount: BigInt(Math.round(usd * 1e6)), ts: DAY0 + day * 86_400 });
 const transfers = new Map<string, Transfer[]>([
   [P1, [pay(A(10), P1, 1), pay(A(10), P1, 2, 3), pay(A(11), P1, 5), pay(A(12), P1, 7), pay(PROBE, P1, 0.05), pay(OWNER, P1, 1), pay(P1, A(10), 1)]],
   [P2, [pay(A(10), P2, 4), pay(A(20), P2, 1), pay(PROBE, P2, 0.05), pay(OWNER, P2, 1)]],
@@ -26,7 +26,7 @@ test("graph: a wallet that paid two payTos is one sender, the rest are summed pe
   assert.deepEqual(g.pay_tos[0]!.others, { senders: 2, n: 2, usd: 12 });
   assert.deepEqual(g.pay_tos[1]!.others, { senders: 1, n: 1, usd: 1 });
   assert.deepEqual(g.links.map((l) => [l.pay_to, l.n, l.usd]), [["P-0001", 2, 3], ["P-0002", 1, 4]]);
-  assert.ok(Date.parse(g.links[0]!.last) - Date.parse(g.links[0]!.first) === 3 * 86_400_000);
+  assert.deepEqual([g.links[0]!.first, g.links[0]!.last], ["2026-12-10", "2026-12-13"]);
 });
 
 test("graph: the Probe's and the owner's wallets are not in it, whatever their letter case", () => {
