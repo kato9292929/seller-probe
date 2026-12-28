@@ -8,7 +8,7 @@ import { Nav } from "./Nav";
 import { SectionTitle } from "./SectionTitle";
 
 // Checked for colour-blind separation on this background; bubbles also differ by label and ring.
-const COLOR = { bg: "#002c42", weekly: "#e76624", payto: "#338ced", sender: "#a9bcc6", line: "rgba(190,214,226,0.22)", lineOn: "rgba(255,255,255,0.7)" };
+const COLOR = { bg: "#002c42", weekly: "#e76624", payto: "#338ced", sender: "#a9bcc6", line: "190,214,226", lineOn: "rgba(255,255,255,0.7)" };
 const RESULT: Record<Result, { color: string; mark: string; label: L }> = {
   delivered: { color: "#4ade80", mark: "✓", label: { ja: "届いた", en: "Delivered", zh: "已交付" } },
   partial: { color: "#fbbf24", mark: "±", label: { ja: "一部届いた", en: "Partly delivered", zh: "部分已交付" } },
@@ -193,9 +193,10 @@ function Bubbles({ view, focus, measure, results, positions, onPress }: { view: 
     const sx = (n: Node) => n.x * k + x;
     const sy = (n: Node) => n.y * k + y;
     const lit = hoverId.current;
+    const faint = Math.max(0.05, 0.22 * Math.min(1, Math.sqrt(800 / Math.max(1, view.edges.length)))); // many lines: each fainter
     const maxEdge = Math.max(...view.edges.map((e) => e[measure]), 1e-9);
     const line = (e: Edge, on: boolean) => {
-      g.strokeStyle = on ? COLOR.lineOn : COLOR.line;
+      g.strokeStyle = on ? COLOR.lineOn : `rgba(${COLOR.line},${faint})`;
       g.lineWidth = Math.max(on ? 1.2 : 0.6, 5 * Math.sqrt(e[measure] / maxEdge) * Math.min(1, k));
       g.beginPath();
       g.moveTo(sx(e.source), sy(e.source));
