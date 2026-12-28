@@ -10,8 +10,9 @@ import { readBalance } from "../balance.js";
 import { KYA_ATTEMPTS_FILE, spentLast7Days } from "../budget.js";
 import { LOG_DIR, readRecords } from "../log.js";
 import { ArkhamBuyer } from "../kya/arkham.js";
+import { ArkhamFile } from "../kya/arkham-file.js";
 import {
-  type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamQueue, arkhamRunCap, buildClusters, buildPayToIndex,
+  type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex,
   hashAddr, keyOf, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
 } from "../kya/core.js";
 import { baseTransfers, fetchSdnCsv, oracleSanctioned, solanaTransfers } from "../kya/fetch.js";
@@ -110,16 +111,16 @@ if (steps.has("arkham")) {
     // Read after the weekly purchase, so what that spent is already gone. Unreadable: nothing is bought.
     const { balance } = await readBalance("base", privateKeyToAccount(key).address);
     if (balance === null) log("arkham: wallet balance unreadable, nothing bought in this run");
-    const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, balance ?? 0n);
-    const records: ArkhamRecord[] = [];
+    const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, arkhamSpendable(balance));
+    const file = new ArkhamFile(resolve(DIR, `arkham-${date}.json`), now.toISOString(), arkhamRunCap(firstRun));
     const queue = arkhamQueue(deposits, previous, now);
     let stopped = false;
     for (const d of queue) {
       const r = await buyer.lookup(d.pay_to, d.network).catch((e) => (log(`arkham: ${(e as Error).message}`), undefined));
       if (r === null) { stopped = true; break; }
-      if (!r) continue;
+      if (!r) { file.save(buyer.spent); continue; }
       const { tx: _tx, ...res } = r;
-      records.push({ address: d.pay_to, network: d.network, role: "pay_to", checked_at: now.toISOString(), ...res });
+      file.save(buyer.spent, { address: d.pay_to, network: d.network, role: "pay_to", checked_at: now.toISOString(), ...res });
     }
     // Funding sources and destinations of the payTos looked up, while the cap allows: a business
     // label is kept with its address; anything else only as its hash.
@@ -133,23 +134,17 @@ if (steps.has("arkham")) {
           seen.add(h);
           const r = await buyer.lookup(a, d.network).catch(() => undefined);
           if (r === null) { stopped = true; break; }
-          if (!r) continue;
+          if (!r) { file.save(buyer.spent); continue; }
           const { tx: _tx, ...res } = r;
-          records.push({ address: res.label_kind === "entity" ? a : h, network: d.network, role: "linked", checked_at: now.toISOString(), ...res, ...(res.label_kind === "entity" ? { hash: h } : {}) } as ArkhamRecord);
+          file.save(buyer.spent, { address: res.label_kind === "entity" ? a : h, network: d.network, role: "linked", checked_at: now.toISOString(), ...res, ...(res.label_kind === "entity" ? { hash: h } : {}) } as ArkhamRecord);
         }
         if (stopped) break;
       }
     }
     if (buyer.halted) log(`arkham: stopped (${buyer.halted})`);
-    write(`arkham-${date}.json`, {
-      checked_at: now.toISOString(), endpoint: "POST https://api.arkm.com/x402/intelligence/address ($0.20)",
-      run_cap_usd: Number(arkhamRunCap(firstRun)) / 1e6, spent_usd: Number(buyer.spent) / 1e6,
-      looked_up: records.length, labeled: records.filter((r) => r.labeled).length,
-      note: "Only Arkham's business-entity labels are published by name. Person labels are withheld; unlabeled linked wallets appear only as hashes.",
-      records,
-    });
-    log(`arkham: ${records.length} looked up, ${records.filter((r) => r.labeled).length} labeled, $${Number(buyer.spent) / 1e6} spent`);
-    previous.push(...records);
+    file.save(buyer.spent);
+    log(`arkham: ${file.added.length} looked up, ${file.added.filter((r) => r.labeled).length} labeled, $${Number(buyer.spent) / 1e6} spent`);
+    previous.push(...file.added);
   }
 }
 

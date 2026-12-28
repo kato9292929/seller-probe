@@ -173,6 +173,11 @@ export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[]
 export const arkhamRunCap = (firstRun: boolean) => (firstRun ? 20_000_000n : 5_000_000n);
 export const ARKHAM_PER_CALL = 200_000n; // $0.20, POST /x402/intelligence/address
 
+/** Left in the Base wallet for the next weekly purchase: above 73 endpoints at the $0.05 cap ($3.65). */
+export const ARKHAM_RESERVE = 4_000_000n;
+/** What lookups may spend of a wallet balance; nothing when it could not be read. */
+export const arkhamSpendable = (balance: bigint | null) => (balance !== null && balance > ARKHAM_RESERVE ? balance - ARKHAM_RESERVE : 0n);
+
 // ------------------------------------------------------------------ 2-5 clusters
 
 /** A wallet linked from more payTos than this is shared infrastructure (a router, a big buyer), not an operator link. */
