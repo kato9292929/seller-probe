@@ -10,6 +10,7 @@ import {
   ARKHAM_RESERVE, BASE, MAX_LINK_FANOUT, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork, parseArkham,
   sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type ArkhamRecord, type DepositSummary, type PayToIndex,
 } from "../src/kya/core.js";
+import { baseBlockAt } from "../src/chains/base-time.js";
 import { checkBeforePaying, kyaView } from "../src/mcp.js";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
@@ -242,4 +243,13 @@ test("2-3 the Arkham file is saved after every lookup, and a second run on the s
   assert.deepEqual([f.looked_up, f.labeled, f.spent_usd, f.checked_at], [3, 2, 0.8, "t2"]);
   assert.deepEqual(f.records.map((r: ArkhamRecord) => r.address), [A(1), A(2), A(3)]);
   assert.deepEqual(second.added.map((r) => r.address), [A(3)]);
+});
+
+test("2-2 the 30-day window starts at the right block though Base's block interval changed", async () => {
+  // 2 s per block up to block 1,000, then 0.2 s (whole seconds, five blocks each).
+  const timeOf = async (b: number) => (b <= 1000 ? 2 * b : 2000 + Math.floor((b - 1000) / 5));
+  for (const ts of [0, 500, 1999, 2000, 2001, 2600]) {
+    const b = await baseBlockAt(ts, 5000, timeOf);
+    assert.ok((await timeOf(b)) >= ts && (b === 0 || (await timeOf(b - 1)) < ts), `${ts} → ${b}`);
+  }
 });
