@@ -16,6 +16,9 @@ export const NETWORKS: Record<Chain, { caip2: string; v1: string[] }> = {
   base: { caip2: "eip155:8453", v1: ["base", "base-mainnet"] },
 };
 
+/** Newest Solana transaction version to read. An RPC refuses to return a newer one (-32015); version 1 is in use on mainnet. */
+export const SOLANA_TX_VERSION = 1;
+
 /** Official USDC on each chain (Circle). Compared case-insensitively on Base. */
 export const USDC: Record<Chain, string> = {
   solana: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",

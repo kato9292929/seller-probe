@@ -1,6 +1,6 @@
 // Network reads for the KYA (public RPCs and the OFAC list; no key). Paid Arkham lookups are in
 // src/kya/arkham.ts. Every call here is a read; nothing is sent to a seller.
-import { USDC } from "../config.js";
+import { SOLANA_TX_VERSION, USDC } from "../config.js";
 import { rpc, sleep } from "../chains/rpc.js";
 import { BASE, SOLANA, type Transfer } from "./core.js";
 
@@ -87,7 +87,7 @@ export async function solanaTransfers(owner: string, days = 30, opt: { url?: str
     }
     if (sigs.length > maxTx) truncated = true;
     for (const s of sigs.slice(0, maxTx)) {
-      const tx: any = await rpc(url, "getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "finalized" }]).catch(() => null);
+      const tx: any = await rpc(url, "getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: SOLANA_TX_VERSION, commitment: "finalized" }]).catch(() => null);
       await sleep(120);
       if (!tx?.meta) continue;
       const bal = (list: any[] | undefined) => new Map((list ?? []).filter((b) => b.mint === USDC.solana).map((b) => [b.accountIndex, { owner: b.owner as string, amt: BigInt(b.uiTokenAmount?.amount ?? "0") }]));
