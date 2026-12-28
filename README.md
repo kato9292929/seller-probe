@@ -226,12 +226,12 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 
 ## payTo の KYA（2026-12-24 から）
 
-`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana）について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
+`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana。誰のものでもない `0x000…000` は除く）について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
 
 1. `kya/payto-index.json`：直近 7 日の 402 に出た payTo をホストごとにまとめた一覧。
-2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日の USDC の入金（件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたら `truncated`。実際の入金は数えた分より多いので、Arkham の照会では入金額にかかわらず先頭に置く）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
+2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日の USDC の入金（件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたら `truncated`。実際の入金は数えた分より多いので、Arkham の照会では入金額にかかわらず、週次購入の payTo の次に置く）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
 3. `kya/sanctions-YYYY-MM-DD.json`：Base の payTo は Chainalysis の制裁オラクル（Ethereum mainnet の `0x40C57923924B5c5c5455c48D93317139ADDaC8fb`、`isSanctioned`）と OFAC の SDN リスト、Solana の payTo は SDN リストと照合する。鍵は要らない。
-4. `kya/arkham-YYYY-MM-DD.json`：入金のある payTo を入金額の多い順に、Arkham の x402 API（`POST https://api.arkm.com/x402/intelligence/address`、1 件 $0.20）で照会する。**1 回目は合計 $20、それ以降は 1 回 $5 まで**、同じ payTo は 90 日たってから照会し直す。次の週次購入の分として、Base のウォレットに 4 USDC を残す。結果は 1 件ごとに保存し、同じ日に 2 回動いたら追記する。送る前に試行を `kya/arkham-attempts.jsonl` に書き、その額は上の 7 日間 $25 にも数える。1 件 $0.20 なので、1 コール $0.05 の上限（売り手からの購入用）とは別の上限にしている。402 の提示が $0.20 でなければ署名しない。名前を出すのは Arkham が付けた事業者のラベルだけで、個人のラベルは出さない。
+4. `kya/arkham-YYYY-MM-DD.json`：直近の週次購入で 402 に出た payTo を先に、続けて入金のある payTo を入金額の多い順に、Arkham の x402 API（`POST https://api.arkm.com/x402/intelligence/address`、1 件 $0.20）で照会する。**1 回目は合計 $20、それ以降は 1 回 $5 まで**、同じ payTo は 90 日たってから照会し直す。次の週次購入の分として、Base のウォレットに 4 USDC を残す。結果は 1 件ごとに保存し、同じ日に 2 回動いたら追記する。送る前に試行を `kya/arkham-attempts.jsonl` に書き、その額は上の 7 日間 $25 にも数える。失敗したときは HTTP の状態と本文の先頭 300 字も残す。1 件 $0.20 なので、1 コール $0.05 の上限（売り手からの購入用）とは別の上限にしている。402 の提示が $0.20 でなければ署名しない。名前を出すのは Arkham が付けた事業者のラベルだけで、個人のラベルは出さない。
 5. `kya/clusters-YYYY-MM-DD.json`：同じ payTo・複数の payTo を出すホスト・同じ資金元・同じ送り先でつながるホストのまとまり。つながりを示す地図で、不正の証拠ではない。10 を超える payTo とつながるウォレット（取引所や決済の中継とみられるもの）はつながりに使わない。
 
 `/api/v1/check` と MCP の `check_seller_before_paying` は、結果を `kya`（`pay_to`・`operator`・`sanctioned`・`cluster`・`independent_senders_30d`・`checked_at`）として返す。`sanctioned: true` のときだけ推奨を `do_not_pay` にし、ほかの項目は参考情報。週次購入が終わると、成功・失敗に関係なく `kya-weekly` で動く（手動の dry-run のあとは動かない）。Arkham の照会は実際の購入を有効にしているとき（`PROBE_PAID_ENABLED`）だけ行う。
@@ -293,7 +293,7 @@ npm run wallet:new
 |---|---|---|---|
 | `free-daily.yml` | 毎日 03:17 | ○ | targets → 無料の測定 → RFQ スナップショット → `log/` `targets/` `data/` を main にコミット |
 | `paid-weekly.yml` | 月曜 04:41 | ○（`dry_run` 入力、既定 true） | 厳選エンドポイントの購入（`npm run probe:curated`）→ `log/` を main にコミット |
-| `kya-weekly.yml` | paid-weekly が終わるたび（失敗も含む。手動の dry-run を除く） | ○ | payTo の KYA（`npm run kya`、Arkham の照会は有料）→ `kya/` を main にコミット |
+| `kya-weekly.yml` | paid-weekly が終わるたび（失敗も含む。手動の dry-run を除く） | ○（`scope` 入力、既定は Arkham の照会だけ） | payTo の KYA（`npm run kya`、Arkham の照会は有料）→ `kya/` を main にコミット |
 | `curate-monthly.yml` | 毎月 1 日 02:23 | ○ | 選び直し（`npm run curate`、支払いなし）→ `targets/curated.json` を main にコミット |
 | `self-check-weekly.yml` | 月曜 05:53 | ○ | 自社への再送・キャッシュ試験 → `self-check/` を main にコミット |
 | `auto-check.yml` | free-daily・paid-weekly・kya-weekly が終わるたび（失敗・打ち切りも含む） | ○ | 記録の点検（下の「自動点検」、支払いなし）→ `status/anomalies.json` を main にコミット、GitHub Issue |

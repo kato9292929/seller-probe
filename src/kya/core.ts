@@ -19,10 +19,12 @@ export function normNetwork(n: string | null | undefined): KyaNetwork | null {
 }
 const EVM_ADDR = /^0x[0-9a-fA-F]{40}$/;
 const SOL_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-/** Canonical form of a payTo: lower case on EVM, as is on Solana. Null if it is not an address. */
+/** The zero address: nobody's wallet. Transfers with it are mints and burns, not sales. */
+export const ZERO_ADDRESS = "0x" + "0".repeat(40);
+/** Canonical form of a payTo: lower case on EVM, as is on Solana. Null if it is not an address, or the zero address. */
 export function normPayTo(network: KyaNetwork, a: unknown): string | null {
   if (typeof a !== "string") return null;
-  if (network === BASE) return EVM_ADDR.test(a) ? a.toLowerCase() : null;
+  if (network === BASE) return EVM_ADDR.test(a) && a !== ZERO_ADDRESS ? a.toLowerCase() : null;
   return SOL_ADDR.test(a) ? a : null;
 }
 export const keyOf = (network: KyaNetwork, payTo: string) => `${network}|${payTo}`;
@@ -89,6 +91,7 @@ export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers:
   for (const t of transfers) {
     const from = norm(t.from);
     const to = norm(t.to);
+    if (from === ZERO_ADDRESS || to === ZERO_ADDRESS) continue;
     if (to === me && from !== me) {
       n++;
       amount += t.amount;
@@ -149,24 +152,43 @@ export function parseArkham(body: any): ArkhamResult {
 
 export type ArkhamRecord = { address: string; network: KyaNetwork; role: "pay_to" | "linked"; checked_at: string } & ArkhamResult;
 
-/** What to look up this run: payTos with deposits (most deposited first) not checked in the last 90 days. */
-export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[], now: Date, maxAgeDays = 90): DepositSummary[] {
+export type PayTo = { network: KyaNetwork; pay_to: string };
+
+/** The payTos the latest weekly purchase got in its 402s, in the order they were bought. */
+export function purchasePayTos(records: { kind?: string; ts: string; curated_id?: string; network?: string | null; pay_to?: string | null }[]): PayTo[] {
+  const rows = records.filter((r) => r.kind === "paid" && r.curated_id);
+  const day = rows.reduce((d, r) => (r.ts.slice(0, 10) > d ? r.ts.slice(0, 10) : d), "");
+  const out = new Map<string, PayTo>();
+  for (const r of rows) {
+    const network = r.ts.startsWith(day) ? normNetwork(r.network) : null;
+    const pay_to = network && normPayTo(network, r.pay_to);
+    if (network && pay_to) out.set(keyOf(network, pay_to), { network, pay_to });
+  }
+  return [...out.values()];
+}
+
+/** What to look up this run, except what was checked in the last 90 days: `first` (the weekly purchase's payTos), then payTos with deposits, most deposited first. */
+export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[], now: Date, first: PayTo[] = [], maxAgeDays = 90): PayTo[] {
   const fresh = new Map<string, string>();
   for (const p of previous) {
     const k = keyOf(p.network, p.address);
     if (!fresh.has(k) || p.checked_at > fresh.get(k)!) fresh.set(k, p.checked_at);
   }
   const cutoff = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
-  return deposits
+  const rest = deposits
     // A truncated payTo (Solana, past the per-payTo transaction cap) has more transfers than were
     // counted, so its real deposits are unknown and likely large: it goes first, and is kept even
     // when the counted part held no deposit.
     .filter((d) => d.deposits_30d > 0 || d.truncated)
-    .filter((d) => {
-      const at = fresh.get(keyOf(d.network, d.pay_to));
-      return !at || at < cutoff;
-    })
     .sort((a, b) => Number(b.truncated) - Number(a.truncated) || b.amount_30d_usdc - a.amount_30d_usdc || b.deposits_30d - a.deposits_30d);
+  const seen = new Set<string>();
+  return [...first, ...rest].filter((d) => {
+    const k = keyOf(d.network, d.pay_to);
+    const at = fresh.get(k);
+    if (seen.has(k) || d.pay_to === ZERO_ADDRESS || (at && at >= cutoff)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /** Per-run spend cap in USDC base units: $20 for the first run (no earlier Arkham file), $5 after. */
@@ -196,7 +218,9 @@ export type ClusterFile = { generated_at: string; note: string; max_link_fanout:
 export const CLUSTER_NOTE =
   "A map of connections between payTo addresses (shared hosts, the same funding source, the same sales destination). It is not evidence of fraud or wrongdoing.";
 
-export function buildClusters(index: PayToIndex, deposits: DepositSummary[], linkedLabels: Map<string, string>, now: Date): ClusterFile {
+export function buildClusters(all: PayToIndex, deposits: DepositSummary[], linkedLabels: Map<string, string>, now: Date): ClusterFile {
+  const index = { ...all, entries: all.entries.filter((e) => e.pay_to !== ZERO_ADDRESS) };
+  const zero = hashAddr(ZERO_ADDRESS); // in deposits written before it was left out
   const keys = index.entries.map((e) => keyOf(e.network, e.pay_to));
   const parent = new Map(keys.map((k) => [k, k]));
   const find = (k: string): string => {
@@ -219,7 +243,7 @@ export function buildClusters(index: PayToIndex, deposits: DepositSummary[], lin
   // Same hashed destination / funding source, unless that wallet fans out to many payTos.
   const group = (pick: (d: DepositSummary) => string[], kind: "same_destination" | "same_funding_source") => {
     const m = new Map<string, string[]>();
-    for (const d of deposits) for (const v of pick(d)) (m.get(v) ?? m.set(v, []).get(v)!).push(keyOf(d.network, d.pay_to));
+    for (const d of deposits) for (const v of pick(d)) if (v !== zero) (m.get(v) ?? m.set(v, []).get(v)!).push(keyOf(d.network, d.pay_to));
     for (const [via, ks] of m) {
       const uniq = [...new Set(ks)].filter((k) => parent.has(k));
       if (uniq.length < 2 || uniq.length > MAX_LINK_FANOUT) continue;
