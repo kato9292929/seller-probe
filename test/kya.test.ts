@@ -7,8 +7,8 @@ import { spentFrom } from "../src/budget.js";
 import { ArkhamBuyer } from "../src/kya/arkham.js";
 import { ArkhamFile } from "../src/kya/arkham-file.js";
 import {
-  ARKHAM_RESERVE, BASE, MAX_LINK_FANOUT, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork, parseArkham,
-  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type ArkhamRecord, type DepositSummary, type PayToIndex,
+  ARKHAM_RESERVE, BASE, MAX_LINK_FANOUT, SOLANA, arkhamQueue, arkhamRunCap, addTransfer, arkhamSpendable, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork, parseArkham,
+  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type ArkhamRecord, type DepositSummary, type PayToIndex, type Transfer,
 } from "../src/kya/core.js";
 import { baseBlockAt } from "../src/chains/base-time.js";
 import { checkBeforePaying, kyaView } from "../src/mcp.js";
@@ -252,4 +252,17 @@ test("2-2 the 30-day window starts at the right block though Base's block interv
     const b = await baseBlockAt(ts, 5000, timeOf);
     assert.ok((await timeOf(b)) >= ts && (b === 0 || (await timeOf(b - 1)) < ts), `${ts} → ${b}`);
   }
+});
+
+test("2-2 transfers summed per pair give the same deposits as one by one", () => {
+  const me = A(100);
+  const each: Transfer[] = [
+    { from: A(1), to: me, amount: 10_000n, ts: 5 }, { from: A(2), to: me, amount: 20_000n, ts: 3 }, { from: A(2), to: me, amount: 5_000n, ts: 9 },
+    { from: me, to: A(2), amount: 1_000n, ts: 10 }, { from: me, to: A(9), amount: 30_000n, ts: 11 }, { from: A(2), to: me, amount: 7n, ts: 1 },
+  ];
+  const pairs = new Map<string, Transfer>();
+  for (const t of each) addTransfer(pairs, t);
+  assert.equal(pairs.size, 4);
+  assert.deepEqual(pairs.get(`${A(2)}|${me}`), { from: A(2), to: me, amount: 25_007n, ts: 1, n: 3, last: 9 });
+  assert.deepEqual(summarizeDeposits(BASE, me, [...pairs.values()]), summarizeDeposits(BASE, me, each));
 });

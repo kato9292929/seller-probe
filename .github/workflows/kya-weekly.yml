@@ -20,7 +20,7 @@ jobs:
     # Not after a manual dry run: paid-weekly.yml puts it in the run's title (its run-name).
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule' || github.event.workflow_run.display_title == 'paid-probe (weekly, curated)' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: payTo KYA
-        timeout-minutes: 180
+        timeout-minutes: 300
         run: npm run kya
         env:
           KYA_ARKHAM_ENABLED: ${{ vars.PROBE_PAID_ENABLED == 'true' && '1' || '0' }}
