@@ -42,18 +42,20 @@ function readDay(dir: string, date: string, until: string): Day {
   if (seen) return seen;
   const latest = new Map<string, { n402: boolean; timeout: boolean }>(); // a second run on the same day replaces the first
   const rows: LogRecord[] = [];
+  let paying = false; // a dry run sends nothing and so writes no paid_attempt, but some of its rows carry no dry_run mark
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (!line) continue;
     let r: LogRecord;
     try { r = JSON.parse(line); } catch { continue; } // a torn last line
     if (r.ts > until) continue;
     if (r.kind === "free") latest.set(`${r.host} ${r.url}`, { n402: r.status_402 === true, timeout: r.reachable === false && /time_?out/i.test(String(r.error ?? "")) });
+    if (r.kind === "paid_attempt" && !r.dry_run) paying = true;
     if (r.kind === "paid" && r.curated_id && !r.dry_run) rows.push(r);
   }
   const all = [...latest.values()];
   const day: Day = {
     free: all.length ? { date, total: all.length, n402: all.filter((r) => r.n402).length, timeouts: all.filter((r) => r.timeout).length } : null,
-    purchase: rows.length ? { date, rows } : null,
+    purchase: paying && rows.length ? { date, rows } : null,
   };
   if (whole) finished.set(file, day);
   return day;
