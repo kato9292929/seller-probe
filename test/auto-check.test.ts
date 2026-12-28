@@ -52,6 +52,12 @@ test("2026-12-21: the weekly purchase left no record", () => {
   assert.equal(missing("2026-12-15T11:00:00Z"), undefined, "2026-12-14 was recorded");
 });
 
+test("2026-12-28: a manual dry run is not the weekly purchase", () => {
+  const a = at("2026-12-28T19:46:40Z", "paid");
+  assert.equal(a.find((x) => x.kind === "paid_missing")?.date, "2026-12-28");
+  assert.equal(a.find((x) => x.kind === "paid_refused_twice")?.date, "2026-12-14", "still the last two purchases");
+});
+
 test("Arkham lookups: missing after a scheduled purchase is found, and a recorded lookup clears it", () => {
   const dir = mkdtempSync(join(tmpdir(), "kya-"));
   const missing = (ts: string, ended: "paid" | "kya" | null = null) => findAnomalies(LOG, new Date(ts), ended, dir).find((x) => x.kind === "arkham_missing")?.date;
