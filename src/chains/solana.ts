@@ -2,7 +2,7 @@
 // payment tx, finding that tx on chain, and checking a USDC transfer in it.
 import bs58 from "bs58";
 import { createKeyPairSignerFromBytes, getBase64Encoder, getTransactionDecoder } from "@solana/kit";
-import { USDC } from "../config.js";
+import { SOLANA_TX_VERSION, USDC } from "../config.js";
 import { rpc, sleep } from "./rpc.js";
 
 export const SOLANA_RPC = () => process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
@@ -46,7 +46,7 @@ export function checkSolanaTransfer(tx: any, w: { payer: string; payTo: string; 
 }
 
 export async function getSolanaTx(sig: string): Promise<any> {
-  return rpc(SOLANA_RPC(), "getTransaction", [sig, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }]);
+  return rpc(SOLANA_RPC(), "getTransaction", [sig, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: SOLANA_TX_VERSION }]);
 }
 
 export async function verifySolanaTransfer(sig: string, w: { payer: string; payTo: string; amount: bigint }): Promise<TransferCheck> {

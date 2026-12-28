@@ -7,7 +7,7 @@
 import "dotenv/config";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ROOT, USDC, USER_AGENT } from "../config.js";
+import { ROOT, SOLANA_TX_VERSION, USDC, USER_AGENT } from "../config.js";
 import { fetchCatalog } from "../curated/sources.js";
 import { parseJsonl } from "../ingest.js";
 import { LOG_DIR, readRecords } from "../log.js";
@@ -94,7 +94,7 @@ async function solanaTransfers(): Promise<{ list: Transfer[]; newest: string | u
   const list: Transfer[] = [];
   for (const s of sigs) {
     if (s.err || (s.blockTime ?? 0) < sinceTs) continue;
-    const tx = await rpc<any>("solana", "getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "finalized" }]);
+    const tx = await rpc<any>("solana", "getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: SOLANA_TX_VERSION, commitment: "finalized" }]);
     await sleep(400);
     if (!tx) continue;
     const keys: string[] = tx.transaction.message.accountKeys.map((k: any) => (typeof k === "string" ? k : k.pubkey));

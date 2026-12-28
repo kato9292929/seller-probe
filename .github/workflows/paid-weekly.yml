@@ -39,6 +39,9 @@ jobs:
       # Successful wallet payments: each tx checked final on chain (RPC reads only; no payment).
       - name: Wallet payments
         # The owner's payments to x402 sellers, picked up from the chain by address (reads only), then judged.
+        # A failure here never stops the purchase; the next run reads the same blocks again.
+        continue-on-error: true
+        timeout-minutes: 30
         run: npm run wallet:scan && npm run wallet
         env:
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}

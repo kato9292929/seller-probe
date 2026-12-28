@@ -3,6 +3,7 @@
 // Failed attempts stay in config/wallet-payments.json as records but are not shown, because their
 // causes are many (facilitator, receiving account, seller, delegation) and are not one seller's fault.
 // Nothing here pays or signs. The paying wallet's address is never stored or shown.
+import { SOLANA_TX_VERSION } from "../config.js";
 import type { IngestRow } from "../ingest.js";
 import { type Verdict, classify } from "../verdict.js";
 
@@ -72,7 +73,7 @@ export async function verifySolanaTx(sig: string): Promise<TxCheck> {
     const st = await rpc<{ value: ({ confirmationStatus: string; err: unknown } | null)[] }>(urls, "getSignatureStatuses", [[sig], { searchTransactionHistory: true }]);
     const s = st.value[0];
     if (!s) return { finalized: false, error: "not found", block_time: null };
-    const tx = await rpc<{ blockTime: number | null } | null>(urls, "getTransaction", [sig, { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "finalized" }]).catch(() => null);
+    const tx = await rpc<{ blockTime: number | null } | null>(urls, "getTransaction", [sig, { encoding: "json", maxSupportedTransactionVersion: SOLANA_TX_VERSION, commitment: "finalized" }]).catch(() => null);
     return { finalized: s.confirmationStatus === "finalized" && !s.err, error: s.err ? JSON.stringify(s.err).slice(0, 120) : null, block_time: tx?.blockTime ? new Date(tx.blockTime * 1000).toISOString() : null };
   } catch (e) {
     return { finalized: false, error: `unreadable: ${(e as Error).message.slice(0, 80)}`, block_time: null };
