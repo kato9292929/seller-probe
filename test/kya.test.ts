@@ -147,13 +147,15 @@ test("2-3 Arkham buyer: a refused payment stops the run; other failures stop it 
       const r = await fetcher(u, init);
       if (r.status === 402) return r;
       paid++;
-      return new Response("{}", { status });
+      return new Response(JSON.stringify({ error: `settle failed for ${A(7)}` }), { status });
     }) as unknown as typeof fetch;
     const buyer = new ArkhamBuyer(KEY, 20_000_000n, 0n, file, () => NOW, failing);
     for (let i = 0; i < n; i++) await assert.rejects(buyer.lookup(A(i + 1), BASE), /after payment/);
     assert.equal(await buyer.lookup(A(90), BASE), null);
     assert.equal(paid, n);
     assert.equal(buyer.spent, 200_000n * BigInt(n));
+    const last = JSON.parse(readFileSync(file, "utf8").trim().split("\n").at(-1)!);
+    assert.deepEqual([last.http_status, last.error_body], [status, '{"error":"settle failed for [removed]"}'], "the reason is kept, addresses are not");
   };
   await run(402, 1);
   await run(500, 3);
