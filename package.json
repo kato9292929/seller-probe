@@ -49,6 +49,7 @@
     "bs58": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "d3-force": "^3.0.1",
     "dotenv": "^18.0.7",
     "lucide-react": "^1.59.0",
     "react": "^18.3.1",
@@ -58,6 +59,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/d3-force": "^3.0.10",
     "@types/node": "^26.6.5",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",

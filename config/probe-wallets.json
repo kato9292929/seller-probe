@@ -1,0 +1,4 @@
+{
+ "_note": "The Probe's own public EVM addresses (docs/wallet.md). Left out of the payment graph as a sender: it pays every weekly target.",
+ "evm": ["0x9A1066FEec0822996875a28A3D4e058175AF6C92"]
+}

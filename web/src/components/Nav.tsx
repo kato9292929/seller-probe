@@ -3,6 +3,7 @@ import { LangSwitch, useLang } from "@/lib/i18n";
 const LINKS = [
   { href: "/", label: "Home", active: true },
   { href: "/purchases", label: "Purchases" },
+  { href: "/map", label: "Map" },
   { href: "/#scores", label: "Scores" },
   { href: "/#formula", label: "Formula" },
   { href: "/#method", label: "Method" },

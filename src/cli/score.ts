@@ -15,6 +15,7 @@ import { type Weights, scoreHosts } from "../score.js";
 import { latestTargets } from "../targets.js";
 import { runStatus } from "../run-status.js";
 import { kyaIndex } from "../kya/core.js";
+import { mapData } from "../kya/graph.js";
 import { KYA_METHOD } from "../kya/method.js";
 
 const OUT = resolve(ROOT, process.env.PROBE_PUBLIC_DIR ?? "dist/data");
@@ -161,16 +162,17 @@ writeFileSync(
 const curatedFile = resolve(ROOT, "targets/curated.json");
 const walletPaymentsFile = resolve(ROOT, "targets/wallet-payments.json");
 const walletPayments = existsSync(walletPaymentsFile) ? JSON.parse(readFileSync(walletPaymentsFile, "utf8")) : null;
-writeFileSync(
-  resolve(OUT, "curated.json"),
-  JSON.stringify(curatedReport({
+const curatedPage = curatedReport({
     records: curatedRecords as any, shapes, criteria,
     selfChecks: readRecords(SELF_CHECK_DIR(), 60, now) as any,
     curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null,
     operators: existsSync(resolve(ROOT, "targets/operators.json")) ? JSON.parse(readFileSync(resolve(ROOT, "targets/operators.json"), "utf8")).operators : [],
     now,
-  })) + "\n",
-);
+  });
+writeFileSync(resolve(OUT, "curated.json"), JSON.stringify(curatedPage) + "\n");
+// /map: the latest payment graph (kya/graph-*.json), with the weekly purchase's sellers and results.
+const graphFile = existsSync(resolve(ROOT, "kya")) ? readdirSync(resolve(ROOT, "kya")).filter((n) => /^graph-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().at(-1) : undefined;
+if (graphFile) writeFileSync(resolve(OUT, "map.json"), JSON.stringify(mapData(JSON.parse(readFileSync(resolve(ROOT, "kya", graphFile), "utf8")), curatedPage.items)) + "\n");
 // What the MCP server, /api/v1/check and /badge read (the same records and list as above).
 writeFileSync(
   resolve(OUT, "mcp-index.json"),

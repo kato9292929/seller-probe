@@ -1,9 +1,10 @@
-// English / Chinese for the whole page (Japanese is no longer offered; strings keep their ja field,
-// unused). The choice is kept in this browser (localStorage), without changing the URL.
+// English / Chinese for the whole page; Japanese on /map only (elsewhere the ja strings are unused). The choice is kept in this browser (localStorage), without changing the URL.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Lang = "ja" | "en" | "zh";
+const JA_HERE = window.location.pathname.replace(/\/$/, "") === "/map";
 export const LANGS: { id: Lang; label: string; html: string }[] = [
+  ...(JA_HERE ? [{ id: "ja" as const, label: "日本語", html: "ja" }] : []),
   { id: "en", label: "EN", html: "en" },
   { id: "zh", label: "中文", html: "zh-Hans" },
 ];
@@ -15,7 +16,8 @@ export type L = { ja: string; en: string; zh: string };
 function initial(): Lang {
   try {
     const v = localStorage.getItem(KEY);
-    if (v === "en" || v === "zh") return v; // a saved "ja" falls back to English
+    const offered = LANGS.find((l) => l.id === v);
+    if (offered) return offered.id; // a saved "ja" falls back to English where it is not offered
   } catch {
     /* storage blocked: default */
   }
@@ -37,7 +39,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = LANGS.find((x) => x.id === lang)?.html ?? "en";
-    document.title = TITLE[lang];
+    document.title = (JA_HERE ? MAP_TITLE : TITLE)[lang];
   }, [lang]);
   const value = useMemo<Ctx>(() => ({ lang, setLang, t: (s: L) => s[lang] }), [lang, setLang]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
@@ -51,6 +53,12 @@ const TITLE: Record<Lang, string> = {
   zh: "x402 没有退款。付款前先核实卖家。| Seller Probe",
 };
 
+const MAP_TITLE: Record<Lang, string> = {
+  ja: "誰がどのsellerに払っているか | Seller Probe",
+  en: "Who pays which seller | Seller Probe",
+  zh: "谁在向哪些卖家付款 | Seller Probe",
+};
+
 /** Date as the language writes it (2026年11月8日 / Nov 8, 2026 / 2026年11月8日). */
 export function fmtDate(d: string | null, lang: Lang): string {
   if (!d) return "—";
@@ -59,7 +67,7 @@ export function fmtDate(d: string | null, lang: Lang): string {
   return `${y}年${m}月${day}日`;
 }
 
-/** The EN / 中文 pill. */
+/** The language pill. */
 export function LangSwitch({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLang();
   return (

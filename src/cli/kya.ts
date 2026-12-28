@@ -1,6 +1,7 @@
 // npm run kya [-- --steps index,deposits,sanctions,arkham,clusters] [--days 30] [--limit N]
 // payTo KYA: index from the daily free probe → USDC deposits (30 days) → sanctions → Arkham
-// labels (paid, capped; only with PROBE_EVM_PRIVATE_KEY and KYA_ARKHAM_ENABLED=1) → clusters.
+// labels (paid, capped; only with PROBE_EVM_PRIVATE_KEY and KYA_ARKHAM_ENABLED=1) → clusters →
+// the payment graph shown on /map (graph; needs deposits in the same run, whose transfers it reuses).
 // Writes kya/*.json (new files only; log/ is never touched).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -12,9 +13,10 @@ import { LOG_DIR, readRecords } from "../log.js";
 import { ArkhamBuyer } from "../kya/arkham.js";
 import { ArkhamFile } from "../kya/arkham-file.js";
 import {
-  type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex,
+  type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamFresh, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex,
   hashAddr, keyOf, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
 } from "../kya/core.js";
+import { type Flows, alternate, buildFlows, buildGraph, senderRef, sharedSenders } from "../kya/graph.js";
 import { baseTransfers, fetchSdnCsv, oracleSanctioned, solanaTransfers } from "../kya/fetch.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,7 +25,7 @@ const arg = (k: string, d: string) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
 };
-const steps = new Set(arg("steps", "index,deposits,sanctions,arkham,clusters").split(","));
+const steps = new Set(arg("steps", "index,deposits,sanctions,arkham,clusters,graph").split(","));
 const days = Number(arg("days", "30"));
 const limit = Number(arg("limit", "0")) || Infinity;
 const now = new Date();
@@ -62,10 +64,15 @@ const entries = index.entries.slice(0, limit);
 const lastDeposits: DepositSummary[] = latest("deposits-")?.pay_tos ?? [];
 let deposits = lastDeposits;
 const raw = new Map<string, { destinations: Set<string>; earliest: string | null }>();
+// Not senders in the graph: the Probe's own wallet pays every weekly target, the owner's pays many.
+const ownWallets: string[] = [...JSON.parse(readFileSync(resolve(ROOT, "config/probe-wallets.json"), "utf8")).evm, JSON.parse(readFileSync(resolve(ROOT, "config/owner-wallets.json"), "utf8")).evm];
+if (process.env.PROBE_EVM_PRIVATE_KEY) ownWallets.push(privateKeyToAccount(process.env.PROBE_EVM_PRIVATE_KEY as `0x${string}`).address);
+let flows: Flows = new Map();
 const counted = await step("deposits", async () => {
   deposits = [];
   const base = entries.filter((e) => e.network === BASE).map((e) => e.pay_to);
   const byBase = await baseTransfers(base, days, { log });
+  flows = buildFlows(byBase, ownWallets);
   for (const p of base) {
     const s = summarizeDeposits(BASE, p, byBase.get(p) ?? []);
     raw.set(keyOf(BASE, p), s.raw);
@@ -129,13 +136,18 @@ if (steps.has("arkham")) {
     const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, arkhamSpendable(balance));
     const file = new ArkhamFile(resolve(DIR, `arkham-${date}.json`), now.toISOString(), arkhamRunCap(firstRun));
     const queue = arkhamQueue(deposits, previous, now);
+    // Wallets that paid two payTos or more take turns with the payTos; one that is itself a payTo is looked up as one.
+    const known = new Set([...arkhamFresh(previous, now), ...index.entries.map((e) => keyOf(e.network, e.pay_to))]);
+    const senders = sharedSenders(flows).filter((x) => !known.has(keyOf(BASE, x.address)) && !known.has(keyOf(BASE, senderRef(x.address, key))));
     let stopped = false;
-    for (const d of queue) {
-      const r = await buyer.lookup(d.pay_to, d.network).catch((e) => (log(`arkham: ${(e as Error).message}`), undefined));
+    for (const x of alternate(queue, senders)) {
+      const isPayTo = "pay_to" in x;
+      const network = isPayTo ? x.network : BASE;
+      const r = await buyer.lookup(isPayTo ? x.pay_to : x.address, network).catch((e) => (log(`arkham: ${(e as Error).message}`), undefined));
       if (r === null) { stopped = true; break; }
       if (!r) { file.save(buyer.spent); continue; }
       const { tx: _tx, ...res } = r;
-      file.save(buyer.spent, { address: d.pay_to, network: d.network, role: "pay_to", checked_at: now.toISOString(), ...res });
+      file.save(buyer.spent, { address: isPayTo ? x.pay_to : senderRef(x.address, key), network, role: isPayTo ? "pay_to" : "sender", checked_at: now.toISOString(), ...res });
     }
     // Funding sources and destinations of the payTos looked up, while the cap allows: a business
     // label is kept with its address; anything else only as its hash.
@@ -171,4 +183,10 @@ if (steps.has("clusters")) {
   write(`clusters-${date}.json`, c);
   const multi = c.clusters.filter((x) => x.pay_tos.length > 1 || x.n_hosts > 1);
   log(`clusters: ${multi.length} with more than one host or payTo; largest ${c.clusters[0]?.n_hosts ?? 0} hosts`);
+}
+
+if (steps.has("graph") && flows.size) {
+  const g = buildGraph({ flows, entries, arkham: previous, secret: process.env.PROBE_EVM_PRIVATE_KEY ?? null, now, days });
+  writeFileSync(resolve(DIR, `graph-${date}.json`), JSON.stringify(g) + "\n");
+  log(`graph: ${g.pay_tos.length} payTos, ${g.senders.length} senders to two or more, ${g.links.length} links`);
 }

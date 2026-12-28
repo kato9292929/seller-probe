@@ -6,6 +6,7 @@ import { EndpointsSection } from "@/components/EndpointsSection";
 import { Footer } from "@/components/Footer";
 import { FormulaSection } from "@/components/FormulaSection";
 import { Hero } from "@/components/Hero";
+import { MapPage } from "@/components/MapPage";
 import { McpSection } from "@/components/McpSection";
 import { MethodSection } from "@/components/MethodSection";
 import { Nav } from "@/components/Nav";
@@ -19,6 +20,7 @@ export default function App() {
   const path = window.location.pathname.replace(/\/$/, "");
   if (path === "/check") return <CheckPage />;
   if (path === "/purchases") return <Purchases />;
+  if (path === "/map") return <MapPage />;
   if (path === "/quest") return <QuestPage />;
   if (path === "/quest/leaderboard") return <LeaderboardPage />;
   return <Home />;

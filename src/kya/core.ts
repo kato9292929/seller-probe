@@ -147,25 +147,24 @@ export function parseArkham(body: any): ArkhamResult {
   return { labeled: false, operator: null, entity_id: null, entity_type: null, label_kind: "none" };
 }
 
-export type ArkhamRecord = { address: string; network: KyaNetwork; role: "pay_to" | "linked"; checked_at: string } & ArkhamResult;
+export type ArkhamRecord = { address: string; network: KyaNetwork; /** "sender": written as senderRef (graph.ts), never as its address. */
+  role: "pay_to" | "linked" | "sender"; checked_at: string } & ArkhamResult;
+
+/** The addresses (keyOf) looked up in the last 90 days. */
+export function arkhamFresh(previous: ArkhamRecord[], now: Date, maxAgeDays = 90): Set<string> {
+  const cutoff = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
+  return new Set(previous.filter((p) => p.checked_at >= cutoff).map((p) => keyOf(p.network, p.address)));
+}
 
 /** What to look up this run: payTos with deposits (most deposited first) not checked in the last 90 days. */
-export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[], now: Date, maxAgeDays = 90): DepositSummary[] {
-  const fresh = new Map<string, string>();
-  for (const p of previous) {
-    const k = keyOf(p.network, p.address);
-    if (!fresh.has(k) || p.checked_at > fresh.get(k)!) fresh.set(k, p.checked_at);
-  }
-  const cutoff = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
+export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[], now: Date): DepositSummary[] {
+  const fresh = arkhamFresh(previous, now);
   return deposits
     // A truncated payTo (Solana, past the per-payTo transaction cap) has more transfers than were
     // counted, so its real deposits are unknown and likely large: it goes first, and is kept even
     // when the counted part held no deposit.
     .filter((d) => d.deposits_30d > 0 || d.truncated)
-    .filter((d) => {
-      const at = fresh.get(keyOf(d.network, d.pay_to));
-      return !at || at < cutoff;
-    })
+    .filter((d) => !fresh.has(keyOf(d.network, d.pay_to)))
     .sort((a, b) => Number(b.truncated) - Number(a.truncated) || b.amount_30d_usdc - a.amount_30d_usdc || b.deposits_30d - a.deposits_30d);
 }
 
