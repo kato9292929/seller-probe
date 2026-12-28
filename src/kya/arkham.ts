@@ -11,15 +11,20 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { LIMITS } from "../config.js";
 import { sleep } from "../chains/rpc.js";
+import { bodySnippet } from "../http.js";
+import { redact } from "../personal.js";
 import { ARKHAM_PER_CALL, BASE, type ArkhamResult, type KyaNetwork, parseArkham } from "./core.js";
 
 export const ARKHAM_URL = "https://api.arkm.com/x402/intelligence/address";
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 
-export type Attempt = { kind: "kya_attempt"; ts: string; endpoint: string; amount: string; network: string; ok?: boolean; tx?: string | null };
+export type Attempt = { kind: "kya_attempt"; ts: string; endpoint: string; amount: string; network: string; ok?: boolean; tx?: string | null; http_status?: number; error_body?: string | null };
 
 /** Failed lookups in a row (any reason) after which the run stops asking. */
 export const MAX_FAILURES = 3;
+
+/** Arkham's reason for a failure, without any long hex or base58 string (wallet addresses, signatures). */
+export const errorBody = (text: string): string | null => bodySnippet(redact(text).replace(/0x[0-9a-f]{40,}|[1-9A-HJ-NP-Za-km-z]{32,}/gi, "[removed]"));
 
 export class ArkhamBuyer {
   private client: x402Client;
@@ -85,10 +90,11 @@ export class ArkhamBuyer {
     } catch {
       tx = null;
     }
-    this.write({ kind: "kya_attempt", ts: this.now().toISOString(), endpoint: ARKHAM_URL, amount: "0", network: BASE, ok: paid.ok, tx });
+    const error_body = paid.ok ? null : errorBody(await paid.text().catch(() => ""));
+    this.write({ kind: "kya_attempt", ts: this.now().toISOString(), endpoint: ARKHAM_URL, amount: "0", network: BASE, ok: paid.ok, tx, http_status: paid.status, ...(paid.ok ? {} : { error_body }) });
     // 402 again = the payment itself was refused; the next one would be too.
     if (paid.status === 402) this.halt("payment refused (HTTP 402)");
-    if (!paid.ok) throw new Error(`Arkham: HTTP ${paid.status} after payment`);
+    if (!paid.ok) throw new Error(`Arkham: HTTP ${paid.status} after payment: ${error_body ?? "no body"}`);
     await sleep(1100); // well under Arkham's per-wallet rate limits
     return { ...parseArkham(await paid.json()), tx };
   }
