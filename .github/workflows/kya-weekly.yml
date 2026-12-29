@@ -1,20 +1,12 @@
 name: kya (weekly)
 # payTo KYA (npm run kya): payTo index, 30-day USDC deposits, sanctions (Chainalysis oracle, OFAC SDN),
-# Arkham labels, clusters. Runs after the weekly purchase whatever its conclusion was, so a purchase
-# that fails no longer stops the lookups. Arkham labels are bought only while PROBE_PAID_ENABLED is
-# "true": $0.20 each, $20 the first run, $5 per run after, inside the $25 / 7 days, leaving $4 in the
-# wallet for the next purchase. The rest is public reads, no key.
+# clusters. Runs after the weekly purchase whatever its conclusion was. Public reads only: nothing is
+# paid and no wallet key is given to it.
 on:
   workflow_run:
     workflows: ["paid-probe (weekly, curated)"]
     types: [completed]
   workflow_dispatch:
-    inputs:
-      scope:
-        description: 動かす範囲
-        type: choice
-        options: [Arkhamの照会だけ, 全部（入金の集計から）]
-        default: Arkhamの照会だけ
 permissions:
   contents: write
 concurrency:
@@ -38,10 +30,8 @@ jobs:
       - run: npm ci
       - name: payTo KYA
         timeout-minutes: 180
-        run: npm run kya ${{ inputs.scope == 'Arkhamの照会だけ' && '-- --steps arkham' || '' }}
+        run: npm run kya
         env:
-          KYA_ARKHAM_ENABLED: ${{ vars.PROBE_PAID_ENABLED == 'true' && '1' || '0' }}
-          PROBE_EVM_PRIVATE_KEY: ${{ secrets.PROBE_EVM_PRIVATE_KEY }}
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
       - name: Commit
         if: ${{ always() }}

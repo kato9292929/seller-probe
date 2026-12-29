@@ -23,8 +23,8 @@ export function spentFrom(records: LogRecord[], now = new Date()): bigint {
   return sum;
 }
 
-/** Paid KYA lookups (Arkham), appended by src/kya/arkham.ts before each one is sent. */
-export const KYA_ATTEMPTS_FILE = () => resolve(dirname(fileURLToPath(import.meta.url)), "../kya/arkham-attempts.jsonl");
+/** Paid KYA lookups sent until 2026-12-29 (none since). */
+const KYA_ATTEMPTS_FILE = () => resolve(dirname(fileURLToPath(import.meta.url)), "../kya/arkham-attempts.jsonl");
 function kyaAttempts(): LogRecord[] {
   const f = KYA_ATTEMPTS_FILE();
   if (!existsSync(f)) return [];
