@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getJson } from "@/lib/data";
 import { type L, type Lang, fmtDate, useLang } from "@/lib/i18n";
 import { type Category, type Curated, EndpointDetail, type Item, categoryLabel } from "./CuratedSection";
+import { SellerKya } from "./KyaBlock";
 import { BADGE_NOTE, MIXED, NOT_MEASURED, NOT_MEASURED_WHY, PARTIAL, RESULT_GROUPS, VARIES } from "@/lib/results";
 
 
@@ -118,7 +119,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
   const { t, lang } = useLang();
   return (
     <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto [&>*]:min-w-0">
         {card && (
           <>
             <DialogTitle className="flex items-center gap-3">
@@ -152,6 +153,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                 </div>
               ))}
             </div>
+            <SellerKya operator={card.operator} />
           </>
         )}
       </DialogContent>

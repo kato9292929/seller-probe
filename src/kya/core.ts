@@ -32,20 +32,23 @@ export const hashAddr = (a: string) => "h-" + createHash("sha256").update(a.toLo
 
 // ------------------------------------------------------------------ 2-1 payTo index
 
-export type FreeRow = { kind?: string; host: string; ts: string; network?: string | null; pay_to?: string | null };
+export type FreeRow = { kind?: string; host: string; ts: string; network?: string | null; pay_to?: string | null; curated_id?: string | null };
 export type PayToEntry = { network: KyaNetwork; pay_to: string; hosts: string[]; n_hosts: number; last_seen: string };
 export type PayToIndex = { generated_at: string; source: string; window_days: number; entries: PayToEntry[] };
 
-/** Latest payTo per (host, network) from the free probe records, grouped by payTo. */
+/**
+ * Latest payTo per (host, network) from the free probe records, and from the weekly purchases (the free
+ * probe does not cover every weekly seller), grouped by payTo.
+ */
 export function buildPayToIndex(records: FreeRow[], now: Date, windowDays: number): PayToIndex {
   const latest = new Map<string, { ts: string; network: KyaNetwork; pay_to: string; host: string }>();
   for (const r of records) {
-    if (r.kind !== "free") continue;
+    if (r.kind !== "free" && !(r.kind === "paid" && r.curated_id)) continue;
     const network = normNetwork(r.network);
     if (!network) continue;
     const pay_to = normPayTo(network, r.pay_to);
     if (!pay_to) continue;
-    const k = `${r.host}|${network}`;
+    const k = `${r.kind}|${r.host}|${network}`;
     const prev = latest.get(k);
     if (!prev || r.ts > prev.ts) latest.set(k, { ts: r.ts, network, pay_to, host: r.host });
   }
@@ -53,11 +56,11 @@ export function buildPayToIndex(records: FreeRow[], now: Date, windowDays: numbe
   for (const v of latest.values()) {
     const k = keyOf(v.network, v.pay_to);
     const e = by.get(k) ?? by.set(k, { network: v.network, pay_to: v.pay_to, hosts: [], n_hosts: 0, last_seen: v.ts }).get(k)!;
-    e.hosts.push(v.host);
+    if (!e.hosts.includes(v.host)) e.hosts.push(v.host);
     if (v.ts > e.last_seen) e.last_seen = v.ts;
   }
   const entries = [...by.values()].map((e) => ({ ...e, hosts: e.hosts.sort(), n_hosts: e.hosts.length })).sort((a, b) => b.n_hosts - a.n_hosts || a.pay_to.localeCompare(b.pay_to));
-  return { generated_at: now.toISOString(), source: "402 accepts[].payTo in the daily free probe (log/)", window_days: windowDays, entries };
+  return { generated_at: now.toISOString(), source: "402 accepts[].payTo in the daily free probe and the weekly purchases (log/)", window_days: windowDays, entries };
 }
 
 // ------------------------------------------------------------------ 2-2 deposits
@@ -97,7 +100,8 @@ export type DepositSummary = {
   truncated: boolean;
 };
 
-export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers: Transfer[], truncated = false): DepositSummary & { raw: { senders: Set<string>; destinations: Set<string>; earliest: string | null } } {
+/** `exclude`: wallets whose payments are not counted (the Probe's own, which pays every weekly seller). */
+export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers: Transfer[], truncated = false, exclude: ReadonlySet<string> = new Set()): DepositSummary & { raw: { senders: Set<string>; destinations: Set<string>; earliest: string | null } } {
   const me = network === BASE ? payTo.toLowerCase() : payTo;
   const norm = (a: string) => (network === BASE ? a.toLowerCase() : a);
   const senders = new Set<string>();
@@ -110,6 +114,7 @@ export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers:
     const to = norm(t.to);
     if (from === ZERO_ADDRESS || to === ZERO_ADDRESS) continue;
     if (to === me && from !== me) {
+      if (exclude.has(from)) continue;
       n += t.n ?? 1;
       amount += t.amount;
       senders.add(from);

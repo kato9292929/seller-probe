@@ -16,6 +16,7 @@ import { latestTargets } from "../targets.js";
 import { runStatus } from "../run-status.js";
 import { kyaIndex } from "../kya/core.js";
 import { KYA_METHOD } from "../kya/method.js";
+import { kyaTable } from "../kya/table.js";
 
 const OUT = resolve(ROOT, process.env.PROBE_PUBLIC_DIR ?? "dist/data");
 const weights: Weights = JSON.parse(readFileSync(resolve(ROOT, "config/weights.json"), "utf8"));
@@ -161,23 +162,21 @@ writeFileSync(
 const curatedFile = resolve(ROOT, "targets/curated.json");
 const walletPaymentsFile = resolve(ROOT, "targets/wallet-payments.json");
 const walletPayments = existsSync(walletPaymentsFile) ? JSON.parse(readFileSync(walletPaymentsFile, "utf8")) : null;
-writeFileSync(
-  resolve(OUT, "curated.json"),
-  JSON.stringify(curatedReport({
-    records: curatedRecords as any, shapes, criteria,
-    selfChecks: readRecords(SELF_CHECK_DIR(), 60, now) as any,
-    curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null,
-    operators: existsSync(resolve(ROOT, "targets/operators.json")) ? JSON.parse(readFileSync(resolve(ROOT, "targets/operators.json"), "utf8")).operators : [],
-    now,
-  })) + "\n",
-);
+const curatedOut = curatedReport({
+  records: curatedRecords as any, shapes, criteria,
+  selfChecks: readRecords(SELF_CHECK_DIR(), 60, now) as any,
+  curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null,
+  operators: existsSync(resolve(ROOT, "targets/operators.json")) ? JSON.parse(readFileSync(resolve(ROOT, "targets/operators.json"), "utf8")).operators : [],
+  now,
+});
+writeFileSync(resolve(OUT, "curated.json"), JSON.stringify(curatedOut) + "\n");
 // What the MCP server, /api/v1/check and /badge read (the same records and list as above).
 writeFileSync(
   resolve(OUT, "mcp-index.json"),
   JSON.stringify(mcpIndex({ records: curatedRecords as any, curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null, shapes, criteria, now, kya: kyaFromFiles() })) + "\n",
 );
-// What the KYA fields mean and how far the latest run got (the criteria page).
-writeFileSync(resolve(OUT, "kya.json"), JSON.stringify({ generated_at, method: KYA_METHOD, summary: kyaSummary() }) + "\n");
+// The weekly sellers' receiving addresses, what the KYA fields mean and how far the latest run got.
+writeFileSync(resolve(OUT, "kya.json"), JSON.stringify({ generated_at, method: KYA_METHOD, summary: kyaSummary(), table: kyaRows() }) + "\n");
 // Successful wallet payments (npm run wallet): published as is; no failed attempt, no payer address.
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");
 if (existsSync(ingestedFile)) writeFileSync(resolve(OUT, "ingested.json"), readFileSync(ingestedFile, "utf8"));
@@ -199,6 +198,13 @@ function kyaFromFiles() {
     clusters: last("clusters-"),
     checkedAt: sanctions?.checked_at ?? null,
   });
+}
+function kyaRows() {
+  const dir = resolve(ROOT, "kya");
+  if (!existsSync(resolve(dir, "payto-index.json"))) return null;
+  const read = (f: string) => JSON.parse(readFileSync(resolve(dir, f), "utf8"));
+  const f = readdirSync(dir).filter((n) => /^deposits-.*\.json$/.test(n)).sort().at(-1);
+  return kyaTable({ cards: curatedOut.cards, items: curatedOut.items, records: curatedRecords as any, index: read("payto-index.json"), deposits: f ? read(f) : null });
 }
 function kyaSummary() {
   const dir = resolve(ROOT, "kya");

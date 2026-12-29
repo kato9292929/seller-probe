@@ -5,6 +5,7 @@ import {
   BASE, MAX_LINK_FANOUT, SOLANA, ZERO_ADDRESS, addTransfer, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork,
   sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type DepositSummary, type PayToIndex, type Transfer,
 } from "../src/kya/core.js";
+import { kyaTable } from "../src/kya/table.js";
 import { baseBlockAt } from "../src/chains/base-time.js";
 import { checkBeforePaying, kyaView } from "../src/mcp.js";
 
@@ -149,4 +150,31 @@ test("2-2 transfers summed per pair give the same deposits as one by one", () =>
   assert.equal(pairs.size, 4);
   assert.deepEqual(pairs.get(`${A(2)}|${me}`), { from: A(2), to: me, amount: 25_007n, ts: 1, n: 3, last: 9 });
   assert.deepEqual(summarizeDeposits(BASE, me, [...pairs.values()]), summarizeDeposits(BASE, me, each));
+});
+
+test("2-2 deposits: the Probe's own payments are not counted", () => {
+  const me = A(100);
+  const s = summarizeDeposits(BASE, me, [{ from: A(7), to: me, amount: 10_000n, ts: 1 }, { from: A(1), to: me, amount: 20_000n, ts: 2 }], false, new Set([A(7)]));
+  assert.deepEqual([s.deposits_30d, s.amount_30d_usdc, s.senders_30d, s.independent_senders_30d, s.earliest_sender], [1, 0.02, 1, 1, hashAddr(A(1))]);
+});
+
+test("KYA table: every card in its order; not counted, zero and minimum are told apart; no period, no table", () => {
+  const S = "9mY1Qw4cAeWJZbUzS8y4Bkz7r4P1kN9cZ2n1V5wS8xYy";
+  const card = (n: string) => ({ operator: n, name: n.toUpperCase(), item_ids: [n] });
+  const item = (n: string) => ({ id: n, host: `www.${n}.com` });
+  const paid = (n: string, network: string, pay_to: string, ts = "2026-12-28T00:00:00Z") => ({ kind: "paid", curated_id: n, host: `www.${n}.com`, network, pay_to, ts });
+  const records = [paid("b", "base", A(2)), paid("b", "base", A(9), "2026-12-01T00:00:00Z"), paid("a", BASE, A(1)), paid("s", SOLANA, S)];
+  const index = buildPayToIndex([...records, { kind: "free", host: "b.com", ts: "2026-12-28T00:00:00Z", network: "base", pay_to: A(2) }, { kind: "free", host: "x.com", ts: "2026-12-28T00:00:00Z", network: "base", pay_to: A(2) }, { kind: "free", host: "f.com", ts: "2026-12-28T00:00:00Z", network: "base", pay_to: A(3) }], NOW, 30);
+  const d = (network: DepositSummary["network"], pay_to: string, n: number, truncated = false): DepositSummary => ({ network, pay_to, deposits_30d: n, amount_30d_usdc: n / 100, senders_30d: n && 1, independent_senders_30d: n && 1, destinations: [], earliest_sender: null, truncated });
+  const deposits = { from: "2026-11-24T12:00:00Z", to: "2026-12-24T12:00:00Z", pay_tos: [d(BASE, A(1), 0), d(BASE, A(2), 5), d(SOLANA, S, 60, true)] };
+  const a = { cards: ["b", "a", "s", "f", "none"].map(card), items: ["b", "a", "s", "f", "none"].map(item), records, index, deposits };
+  const t = kyaTable(a)!;
+  assert.deepEqual(t.rows.map((r) => [r.name, r.network, r.pay_to, r.deposits, r.independent_senders, r.truncated, r.other_hosts]), [
+    ["B", "Base", A(2), 5, 1, false, ["x.com"]],
+    ["A", "Base", A(1), 0, 0, false, []],
+    ["S", "Solana", S, 60, null, true, []],
+    ["F", "Base", A(3), null, null, false, []],
+    ["NONE", null, null, null, null, false, []],
+  ]);
+  assert.equal(kyaTable({ ...a, deposits: { pay_tos: deposits.pay_tos } }), null);
 });

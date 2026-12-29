@@ -56,27 +56,37 @@ const entries = index.entries.slice(0, limit);
 const lastDeposits: DepositSummary[] = latest("deposits-")?.pay_tos ?? [];
 let deposits = lastDeposits;
 const counted = await step("deposits", async () => {
-  deposits = [];
+  const counts: DepositSummary[] = [];
+  // The Probe's own wallets, from its purchase records: held in memory, never written or logged.
+  const own = new Set((readRecords(LOG_DIR(), 400, now) as any[]).flatMap((r) => (r.kind === "paid" && typeof r.payer === "string" ? [/^0x/i.test(r.payer) ? r.payer.toLowerCase() : r.payer] : [])));
+  if (!own.size) throw new Error("no wallet of the Probe in the purchase records");
+  const end = Math.floor(now.getTime() / 1000);
   const base = entries.filter((e) => e.network === BASE).map((e) => e.pay_to);
-  const byBase = await baseTransfers(base, days, { log });
-  for (const p of base) {
-    const { raw: _r, ...out } = summarizeDeposits(BASE, p, byBase.get(p) ?? []);
-    deposits.push(out);
-  }
-  const sol = entries.filter((e) => e.network === SOLANA);
-  for (const [i, e] of sol.entries()) {
-    try {
-      const r = await solanaTransfers(e.pay_to, days);
-      const { raw: _r, ...out } = summarizeDeposits(SOLANA, e.pay_to, r.transfers, r.truncated);
-      deposits.push(out);
-    } catch (err) {
-      log(`solana ${e.pay_to.slice(0, 6)}…: ${(err as Error).message.slice(0, 120)}`);
+  const readBase = async () => {
+    const byBase = await baseTransfers(base, days, { log, end });
+    for (const p of base) {
+      const { raw: _r, ...out } = summarizeDeposits(BASE, p, byBase.get(p) ?? [], false, own);
+      counts.push(out);
     }
-    if ((i + 1) % 10 === 0) log(`solana: ${i + 1}/${sol.length} payTos`);
-  }
+  };
+  const sol = entries.filter((e) => e.network === SOLANA);
+  const readSolana = async () => {
+    for (const [i, e] of sol.entries()) {
+      try {
+        const r = await solanaTransfers(e.pay_to, days, { end });
+        const { raw: _r, ...out } = summarizeDeposits(SOLANA, e.pay_to, r.transfers, r.truncated, own);
+        counts.push(out);
+      } catch (err) {
+        log(`solana ${e.pay_to.slice(0, 6)}…: ${(err as Error).message.slice(0, 120)}`);
+      }
+      if ((i + 1) % 10 === 0) log(`solana: ${i + 1}/${sol.length} payTos`);
+    }
+  };
+  await Promise.all([readBase(), readSolana()]); // two different RPCs
+  deposits = counts;
   write(`deposits-${date}.json`, {
-    generated_at: now.toISOString(), window_days: days,
-    note: "USDC received by each payTo. Sender addresses are counted, never listed; funding sources and destinations are hashed.",
+    generated_at: now.toISOString(), window_days: days, from: new Date((end - days * 86_400) * 1000).toISOString(), to: new Date(end * 1000).toISOString(),
+    note: "USDC received by each payTo, without the Probe's own payments. Sender addresses are counted, never listed; funding sources and destinations are hashed.",
     sources: { base: "eth_getLogs on the USDC contract (public RPC)", solana: "USDC token-account balance changes (public RPC)" },
     pay_tos: deposits,
   });

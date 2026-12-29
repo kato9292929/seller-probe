@@ -21,5 +21,5 @@ export async function baseBlockAt(ts: number, head: number, timeOf: (block: numb
 async function baseBlockTime(block: number): Promise<number> {
   const b: any = await rpc(BASE_BLOCK_RPC, "eth_getBlockByNumber", ["0x" + block.toString(16), false], 6);
   await sleep(100);
-  return Number(b.timestamp);
+  return b ? Number(b.timestamp) : Infinity; // null: newer than this RPC has seen
 }
