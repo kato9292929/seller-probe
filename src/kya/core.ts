@@ -3,8 +3,7 @@
 //
 // Privacy: buyer (sender) addresses are only counted, never written. Funding sources and sales
 // destinations are written as short hashes, so links between payTos can be checked without
-// publishing the wallets. A name is shown only when Arkham labels the address with a business
-// entity; anything else is shown by ID.
+// publishing the wallets.
 import { createHash } from "node:crypto";
 
 export const BASE = "eip155:8453";
@@ -19,10 +18,12 @@ export function normNetwork(n: string | null | undefined): KyaNetwork | null {
 }
 const EVM_ADDR = /^0x[0-9a-fA-F]{40}$/;
 const SOL_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-/** Canonical form of a payTo: lower case on EVM, as is on Solana. Null if it is not an address. */
+/** The zero address: nobody's wallet. Transfers with it are mints and burns, not sales. */
+export const ZERO_ADDRESS = "0x" + "0".repeat(40);
+/** Canonical form of a payTo: lower case on EVM, as is on Solana. Null if it is not an address, or the zero address. */
 export function normPayTo(network: KyaNetwork, a: unknown): string | null {
   if (typeof a !== "string") return null;
-  if (network === BASE) return EVM_ADDR.test(a) ? a.toLowerCase() : null;
+  if (network === BASE) return EVM_ADDR.test(a) && a !== ZERO_ADDRESS ? a.toLowerCase() : null;
   return SOL_ADDR.test(a) ? a : null;
 }
 export const keyOf = (network: KyaNetwork, payTo: string) => `${network}|${payTo}`;
@@ -107,6 +108,7 @@ export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers:
   for (const t of transfers) {
     const from = norm(t.from);
     const to = norm(t.to);
+    if (from === ZERO_ADDRESS || to === ZERO_ADDRESS) continue;
     if (to === me && from !== me) {
       n += t.n ?? 1;
       amount += t.amount;
@@ -149,53 +151,6 @@ export function sdnSolana(sdn: Map<string, Set<string>>): Set<string> {
 }
 export type SanctionsEntry = { network: KyaNetwork; pay_to: string; sanctioned: boolean | null; sources: string[] };
 
-// ------------------------------------------------------------------ 2-3 Arkham
-
-/** Entity types that name a person rather than a business: their names are never published. */
-const PERSON_TYPES = new Set(["individual", "person", "kol", "influencer", "trader", "whale", "user"]);
-export type ArkhamResult = { labeled: boolean; operator: string | null; entity_id: string | null; entity_type: string | null; label_kind: "entity" | "person_withheld" | "none" };
-
-export function parseArkham(body: any): ArkhamResult {
-  const e = body?.arkhamEntity;
-  const type = typeof e?.type === "string" ? e.type.toLowerCase() : null;
-  if (e && (e.name || e.id)) {
-    if (type && PERSON_TYPES.has(type)) return { labeled: true, operator: null, entity_id: null, entity_type: type, label_kind: "person_withheld" };
-    return { labeled: true, operator: e.name ?? null, entity_id: e.id ?? null, entity_type: type, label_kind: "entity" };
-  }
-  return { labeled: false, operator: null, entity_id: null, entity_type: null, label_kind: "none" };
-}
-
-export type ArkhamRecord = { address: string; network: KyaNetwork; role: "pay_to" | "linked"; checked_at: string } & ArkhamResult;
-
-/** What to look up this run: payTos with deposits (most deposited first) not checked in the last 90 days. */
-export function arkhamQueue(deposits: DepositSummary[], previous: ArkhamRecord[], now: Date, maxAgeDays = 90): DepositSummary[] {
-  const fresh = new Map<string, string>();
-  for (const p of previous) {
-    const k = keyOf(p.network, p.address);
-    if (!fresh.has(k) || p.checked_at > fresh.get(k)!) fresh.set(k, p.checked_at);
-  }
-  const cutoff = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
-  return deposits
-    // A truncated payTo (Solana, past the per-payTo transaction cap) has more transfers than were
-    // counted, so its real deposits are unknown and likely large: it goes first, and is kept even
-    // when the counted part held no deposit.
-    .filter((d) => d.deposits_30d > 0 || d.truncated)
-    .filter((d) => {
-      const at = fresh.get(keyOf(d.network, d.pay_to));
-      return !at || at < cutoff;
-    })
-    .sort((a, b) => Number(b.truncated) - Number(a.truncated) || b.amount_30d_usdc - a.amount_30d_usdc || b.deposits_30d - a.deposits_30d);
-}
-
-/** Per-run spend cap in USDC base units: $20 for the first run (no earlier Arkham file), $5 after. */
-export const arkhamRunCap = (firstRun: boolean) => (firstRun ? 20_000_000n : 5_000_000n);
-export const ARKHAM_PER_CALL = 200_000n; // $0.20, POST /x402/intelligence/address
-
-/** Left in the Base wallet for the next weekly purchase: above 73 endpoints at the $0.05 cap ($3.65). */
-export const ARKHAM_RESERVE = 4_000_000n;
-/** What lookups may spend of a wallet balance; nothing when it could not be read. */
-export const arkhamSpendable = (balance: bigint | null) => (balance !== null && balance > ARKHAM_RESERVE ? balance - ARKHAM_RESERVE : 0n);
-
 // ------------------------------------------------------------------ 2-5 clusters
 
 /** A wallet linked from more payTos than this is shared infrastructure (a router, a big buyer), not an operator link. */
@@ -207,14 +162,14 @@ export type Cluster = {
   hosts: string[];
   n_hosts: number;
   links: { kind: "shared_host" | "same_destination" | "same_funding_source"; via: string }[];
-  /** Arkham business entities among the linked wallets (funding sources, destinations). */
-  linked_entities: string[];
 };
 export type ClusterFile = { generated_at: string; note: string; max_link_fanout: number; clusters: Cluster[] };
 export const CLUSTER_NOTE =
   "A map of connections between payTo addresses (shared hosts, the same funding source, the same sales destination). It is not evidence of fraud or wrongdoing.";
 
-export function buildClusters(index: PayToIndex, deposits: DepositSummary[], linkedLabels: Map<string, string>, now: Date): ClusterFile {
+export function buildClusters(all: PayToIndex, deposits: DepositSummary[], now: Date): ClusterFile {
+  const index = { ...all, entries: all.entries.filter((e) => e.pay_to !== ZERO_ADDRESS) };
+  const zero = hashAddr(ZERO_ADDRESS); // in deposits written before it was left out
   const keys = index.entries.map((e) => keyOf(e.network, e.pay_to));
   const parent = new Map(keys.map((k) => [k, k]));
   const find = (k: string): string => {
@@ -237,7 +192,7 @@ export function buildClusters(index: PayToIndex, deposits: DepositSummary[], lin
   // Same hashed destination / funding source, unless that wallet fans out to many payTos.
   const group = (pick: (d: DepositSummary) => string[], kind: "same_destination" | "same_funding_source") => {
     const m = new Map<string, string[]>();
-    for (const d of deposits) for (const v of pick(d)) (m.get(v) ?? m.set(v, []).get(v)!).push(keyOf(d.network, d.pay_to));
+    for (const d of deposits) for (const v of pick(d)) if (v !== zero) (m.get(v) ?? m.set(v, []).get(v)!).push(keyOf(d.network, d.pay_to));
     for (const [via, ks] of m) {
       const uniq = [...new Set(ks)].filter((k) => parent.has(k));
       if (uniq.length < 2 || uniq.length > MAX_LINK_FANOUT) continue;
@@ -246,15 +201,6 @@ export function buildClusters(index: PayToIndex, deposits: DepositSummary[], lin
   };
   group((d) => d.destinations, "same_destination");
   group((d) => (d.earliest_sender ? [d.earliest_sender] : []), "same_funding_source");
-  const entities = new Map<string, Set<string>>();
-  for (const d of deposits) {
-    const k = keyOf(d.network, d.pay_to);
-    if (!parent.has(k)) continue;
-    for (const h of [...d.destinations, ...(d.earliest_sender ? [d.earliest_sender] : [])]) {
-      const name = linkedLabels.get(h);
-      if (name) (entities.get(k) ?? entities.set(k, new Set()).get(k)!).add(name);
-    }
-  }
   const groups = new Map<string, string[]>();
   for (const k of keys) (groups.get(find(k)) ?? groups.set(find(k), []).get(find(k))!).push(k);
   const entryOf = new Map(index.entries.map((e) => [keyOf(e.network, e.pay_to), e]));
@@ -271,7 +217,6 @@ export function buildClusters(index: PayToIndex, deposits: DepositSummary[], lin
       id: "c-" + createHash("sha256").update(ks.join(",")).digest("hex").slice(0, 10),
       pay_tos: ks.map((k) => ({ network: entryOf.get(k)!.network, pay_to: entryOf.get(k)!.pay_to })),
       hosts, n_hosts: hosts.length, links: ls,
-      linked_entities: [...new Set(ks.flatMap((k) => [...(entities.get(k) ?? [])]))].sort(),
     });
   }
   clusters.sort((a, b) => b.n_hosts - a.n_hosts || a.id.localeCompare(b.id));
@@ -283,7 +228,6 @@ export function buildClusters(index: PayToIndex, deposits: DepositSummary[], lin
 export type KyaPayTo = {
   network: KyaNetwork;
   pay_to: string;
-  operator: string | null;
   sanctioned: boolean | null;
   independent_senders_30d: number | null;
   cluster: string | null;
@@ -296,17 +240,12 @@ export type KyaIndex = {
 };
 
 export function kyaIndex(a: {
-  index: PayToIndex | null; deposits: DepositSummary[]; sanctions: SanctionsEntry[]; arkham: ArkhamRecord[]; clusters: ClusterFile | null; checkedAt: string | null;
+  index: PayToIndex | null; deposits: DepositSummary[]; sanctions: SanctionsEntry[]; clusters: ClusterFile | null; checkedAt: string | null;
 }): KyaIndex {
   const out: KyaIndex = { checked_at: a.checkedAt, pay_tos: {}, hosts: {}, clusters: {} };
   if (!a.index) return out;
   const dep = new Map(a.deposits.map((d) => [keyOf(d.network, d.pay_to), d]));
   const san = new Map(a.sanctions.map((s) => [keyOf(s.network, s.pay_to), s]));
-  const ark = new Map<string, ArkhamRecord>();
-  for (const r of a.arkham) if (r.role === "pay_to") {
-    const k = keyOf(r.network, r.address);
-    if (!ark.has(k) || r.checked_at > ark.get(k)!.checked_at) ark.set(k, r);
-  }
   const clusterOf = new Map<string, string>();
   for (const c of a.clusters?.clusters ?? []) {
     if (c.pay_tos.length > 1 || c.n_hosts > 1) out.clusters[c.id] = { n_hosts: c.n_hosts, hosts: c.hosts };
@@ -317,7 +256,6 @@ export function kyaIndex(a: {
     const cid = clusterOf.get(k) ?? null;
     out.pay_tos[k] = {
       network: e.network, pay_to: e.pay_to,
-      operator: ark.get(k)?.operator ?? null,
       sanctioned: san.get(k)?.sanctioned ?? null,
       independent_senders_30d: dep.get(k)?.independent_senders_30d ?? null,
       cluster: cid && out.clusters[cid] ? cid : null,

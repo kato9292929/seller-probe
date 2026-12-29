@@ -1,12 +1,12 @@
 // Checks the measurements themselves after each run (see .github/workflows/auto-check.yml).
-// Reads log/ and kya/ only. What is wrong goes to status/anomalies.json and to one GitHub issue per kind: counts
+// Reads log/ only. What is wrong goes to status/anomalies.json and to one GitHub issue per kind: counts
 // and dates only, never a seller's name or URL. `npm run auto-check -- --urls` lists the URLs locally.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { LogRecord } from "./log.js";
 import { classifyPaid } from "./outcome.js";
 
-export type AnomalyKind = "free_missing" | "free_402_drop" | "free_timeouts" | "paid_missing" | "arkham_missing" | "paid_refused_twice";
+export type AnomalyKind = "free_missing" | "free_402_drop" | "free_timeouts" | "paid_missing" | "paid_refused_twice";
 export type Refused = { url: string; reason: string };
 export type Anomaly = { kind: AnomalyKind; date: string; count: number; detail: string };
 
@@ -17,8 +17,6 @@ export const MAX_TIMEOUT_SHARE = 0.1;
 const PURCHASE_WEEKDAY = 1;
 /** First weekly purchase of the curated endpoints on its schedule. */
 const PURCHASES_FROM = "2026-11-09";
-/** Arkham lookups run after each weekly purchase (kya-weekly.yml) from this one on. */
-const LOOKUPS_FROM = "2026-12-28";
 
 type FreeDay = { date: string; total: number; n402: number; timeouts: number };
 type PurchaseDay = { date: string; rows: LogRecord[] };
@@ -42,18 +40,20 @@ function readDay(dir: string, date: string, until: string): Day {
   if (seen) return seen;
   const latest = new Map<string, { n402: boolean; timeout: boolean }>(); // a second run on the same day replaces the first
   const rows: LogRecord[] = [];
+  let paying = false; // a dry run sends nothing and so writes no paid_attempt, but some of its rows carry no dry_run mark
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (!line) continue;
     let r: LogRecord;
     try { r = JSON.parse(line); } catch { continue; } // a torn last line
     if (r.ts > until) continue;
     if (r.kind === "free") latest.set(`${r.host} ${r.url}`, { n402: r.status_402 === true, timeout: r.reachable === false && /time_?out/i.test(String(r.error ?? "")) });
+    if (r.kind === "paid_attempt" && !r.dry_run) paying = true;
     if (r.kind === "paid" && r.curated_id && !r.dry_run) rows.push(r);
   }
   const all = [...latest.values()];
   const day: Day = {
     free: all.length ? { date, total: all.length, n402: all.filter((r) => r.n402).length, timeouts: all.filter((r) => r.timeout).length } : null,
-    purchase: rows.length ? { date, rows } : null,
+    purchase: paying && rows.length ? { date, rows } : null,
   };
   if (whole) finished.set(file, day);
   return day;
@@ -107,20 +107,10 @@ export function refusedTwice(dir: string, asOf: Date): { dates: [string, string]
   return { dates: [prev.date, last.date], urls };
 }
 
-/** The last day up to `asOf` on which an Arkham lookup was answered (kya/arkham-*.json). */
-export function lastLookup(dir: string, asOf: Date): string | null {
-  if (!existsSync(dir)) return null;
-  const at = readdirSync(dir)
-    .filter((f) => /^arkham-\d{4}-\d{2}-\d{2}\.json$/.test(f))
-    .flatMap((f) => (JSON.parse(readFileSync(resolve(dir, f), "utf8")).records as { checked_at: string }[]).map((r) => r.checked_at))
-    .filter((t) => t <= asOf.toISOString()).sort().at(-1);
-  return at ? at.slice(0, 10) : null;
-}
-
 export type Ended = "free" | "paid" | "kya" | null;
 
 /** `ended`: today's scheduled run that has just ended, so its day need not end before it is judged. */
-export function findAnomalies(dir: string, asOf: Date, ended: Ended = null, kyaDir = resolve(dir, "../kya")): Anomaly[] {
+export function findAnomalies(dir: string, asOf: Date, ended: Ended = null): Anomaly[] {
   const { free, purchases } = readDays(dir, asOf);
   const out: Anomaly[] = [];
   const today = dayOf(asOf);
@@ -157,12 +147,6 @@ export function findAnomalies(dir: string, asOf: Date, ended: Ended = null, kyaD
     out.push({ kind: "paid_missing", date: due, count: 1, detail: `${due}に予定していた週次購入の記録がlog/にない（最後の記録は${lastPurchase ?? "なし"}）。` });
   }
 
-  const lookupDue = lastDue(ended === "kya" ? today : yesterday);
-  const looked = lastLookup(kyaDir, asOf);
-  if (lookupDue >= LOOKUPS_FROM && !(looked && looked >= lookupDue)) {
-    out.push({ kind: "arkham_missing", date: lookupDue, count: 1, detail: `${lookupDue}に予定していたArkhamの照会の記録がkya/にない（最後の記録は${looked ?? "なし"}）。` });
-  }
-
   const refused = refusedTwice(dir, asOf);
   if (refused?.urls.length) {
     const [prev, last] = refused.dates;
@@ -179,7 +163,6 @@ const TITLE: Record<AnomalyKind, string> = {
   free_402_drop: "毎日の計測：402の件数が20%以上減った",
   free_timeouts: "毎日の計測：タイムアウトが10%を超えた",
   paid_missing: "週次購入：予定日の記録がない",
-  arkham_missing: "Arkhamの照会：予定日の記録がない",
   paid_refused_twice: "Probeの送り方の点検が必要",
 };
 const marker = (k: AnomalyKind) => `<!-- auto-check:${k} -->`;

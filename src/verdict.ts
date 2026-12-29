@@ -160,12 +160,23 @@ export function runResult(vs: (Verdict | null)[]): RunResult | null {
   return new Set(ok).size === 1 ? ok[0] : "mixed";
 }
 
+/** The (up to three) runs a badge is read from. */
+export function countedRuns<R>(runs: R[], verdictOf: (r: R) => RunResult | null): R[] {
+  const got = runs.filter((r) => !!verdictOf(r));
+  const sent = got.filter((r) => {
+    const v = verdictOf(r)!;
+    return v === "partial" || v === "mixed" || isPaymentStage(v);
+  });
+  return (sent.length ? sent : got).slice(-3);
+}
+
 /**
  * A seller's badge from its last three runs: a verdict two or more of them share; "varies" when none
- * does; with fewer than three runs, the latest verdict and the number of runs on record.
+ * does; with fewer than three runs, the latest verdict and the number of runs on record. Runs in
+ * which no payment was sent (A only) count only while the seller has no run with a payment.
  */
 export function badgeFromRuns<T extends RunResult>(runs: (T | null)[]): { badge: T | "varies" | null; runs: number } {
-  const last = runs.filter((v): v is T => !!v).slice(-3);
+  const last = countedRuns(runs, (v) => v) as T[];
   if (!last.length) return { badge: null, runs: 0 };
   if (last.length < 3) return { badge: last.at(-1)!, runs: last.length };
   const n = new Map<T, number>();

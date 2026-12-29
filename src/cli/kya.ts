@@ -1,19 +1,13 @@
-// npm run kya [-- --steps index,deposits,sanctions,arkham,clusters] [--days 30] [--limit N]
-// payTo KYA: index from the daily free probe → USDC deposits (30 days) → sanctions → Arkham
-// labels (paid, capped; only with PROBE_EVM_PRIVATE_KEY and KYA_ARKHAM_ENABLED=1) → clusters.
+// npm run kya [-- --steps index,deposits,sanctions,clusters] [--days 30] [--limit N]
+// payTo KYA: index from the daily free probe → USDC deposits (30 days) → sanctions → clusters.
+// Public data only; nothing is paid.
 // Writes kya/*.json (new files only; log/ is never touched).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { privateKeyToAccount } from "viem/accounts";
-import { readBalance } from "../balance.js";
-import { KYA_ATTEMPTS_FILE, spentLast7Days } from "../budget.js";
 import { LOG_DIR, readRecords } from "../log.js";
-import { ArkhamBuyer } from "../kya/arkham.js";
-import { ArkhamFile } from "../kya/arkham-file.js";
 import {
-  type ArkhamRecord, BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, arkhamQueue, arkhamRunCap, arkhamSpendable, buildClusters, buildPayToIndex,
-  hashAddr, keyOf, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
+  BASE, type DepositSummary, type PayToIndex, type SanctionsEntry, SOLANA, buildClusters, buildPayToIndex, sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits,
 } from "../kya/core.js";
 import { baseTransfers, fetchSdnCsv, oracleSanctioned, solanaTransfers } from "../kya/fetch.js";
 
@@ -23,7 +17,7 @@ const arg = (k: string, d: string) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
 };
-const steps = new Set(arg("steps", "index,deposits,sanctions,arkham,clusters").split(","));
+const steps = new Set(arg("steps", "index,deposits,sanctions,clusters").split(","));
 const days = Number(arg("days", "30"));
 const limit = Number(arg("limit", "0")) || Infinity;
 const now = new Date();
@@ -58,27 +52,22 @@ if (steps.has("index") || !existsSync(resolve(DIR, "payto-index.json"))) {
 } else index = JSON.parse(readFileSync(resolve(DIR, "payto-index.json"), "utf8"));
 const entries = index.entries.slice(0, limit);
 
-// 2-2 (raw senders / destinations stay in memory for 2-3 and 2-5)
+// 2-2 (raw senders and destinations are never written)
 const lastDeposits: DepositSummary[] = latest("deposits-")?.pay_tos ?? [];
 let deposits = lastDeposits;
-const raw = new Map<string, { destinations: Set<string>; earliest: string | null }>();
 const counted = await step("deposits", async () => {
   deposits = [];
   const base = entries.filter((e) => e.network === BASE).map((e) => e.pay_to);
   const byBase = await baseTransfers(base, days, { log });
   for (const p of base) {
-    const s = summarizeDeposits(BASE, p, byBase.get(p) ?? []);
-    raw.set(keyOf(BASE, p), s.raw);
-    const { raw: _r, ...out } = s;
+    const { raw: _r, ...out } = summarizeDeposits(BASE, p, byBase.get(p) ?? []);
     deposits.push(out);
   }
   const sol = entries.filter((e) => e.network === SOLANA);
   for (const [i, e] of sol.entries()) {
     try {
       const r = await solanaTransfers(e.pay_to, days);
-      const s = summarizeDeposits(SOLANA, e.pay_to, r.transfers, r.truncated);
-      raw.set(keyOf(SOLANA, e.pay_to), s.raw);
-      const { raw: _r, ...out } = s;
+      const { raw: _r, ...out } = summarizeDeposits(SOLANA, e.pay_to, r.transfers, r.truncated);
       deposits.push(out);
     } catch (err) {
       log(`solana ${e.pay_to.slice(0, 6)}…: ${(err as Error).message.slice(0, 120)}`);
@@ -116,58 +105,9 @@ await step("sanctions", async () => {
   log(`sanctions: ${out.filter((s) => s.sanctioned).length} sanctioned, ${out.filter((s) => s.sanctioned === null).length} unchecked`);
 });
 
-// 2-3 (paid)
-const previous: ArkhamRecord[] = readdirSync(DIR).filter((n) => /^arkham-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().flatMap((n) => JSON.parse(readFileSync(resolve(DIR, n), "utf8")).records);
-if (steps.has("arkham")) {
-  const key = process.env.PROBE_EVM_PRIVATE_KEY as `0x${string}` | undefined;
-  if (!key || process.env.KYA_ARKHAM_ENABLED !== "1") log("arkham: skipped (needs PROBE_EVM_PRIVATE_KEY and KYA_ARKHAM_ENABLED=1)");
-  else {
-    const firstRun = previous.length === 0;
-    // Read after the weekly purchase, so what that spent is already gone. Unreadable: nothing is bought.
-    const { balance } = await readBalance("base", privateKeyToAccount(key).address);
-    if (balance === null) log("arkham: wallet balance unreadable, nothing bought in this run");
-    const buyer = new ArkhamBuyer(key, arkhamRunCap(firstRun), spentLast7Days(now), KYA_ATTEMPTS_FILE(), undefined, undefined, arkhamSpendable(balance));
-    const file = new ArkhamFile(resolve(DIR, `arkham-${date}.json`), now.toISOString(), arkhamRunCap(firstRun));
-    const queue = arkhamQueue(deposits, previous, now);
-    let stopped = false;
-    for (const d of queue) {
-      const r = await buyer.lookup(d.pay_to, d.network).catch((e) => (log(`arkham: ${(e as Error).message}`), undefined));
-      if (r === null) { stopped = true; break; }
-      if (!r) { file.save(buyer.spent); continue; }
-      const { tx: _tx, ...res } = r;
-      file.save(buyer.spent, { address: d.pay_to, network: d.network, role: "pay_to", checked_at: now.toISOString(), ...res });
-    }
-    // Funding sources and destinations of the payTos looked up, while the cap allows: a business
-    // label is kept with its address; anything else only as its hash.
-    if (!stopped && raw.size) {
-      const seen = new Set(previous.filter((p) => p.role === "linked").map((p) => p.address));
-      for (const d of queue) {
-        const rw = raw.get(keyOf(d.network, d.pay_to));
-        for (const a of [...(rw?.destinations ?? []), ...(rw?.earliest ? [rw.earliest] : [])]) {
-          const h = hashAddr(a);
-          if (seen.has(h) || seen.has(a)) continue;
-          seen.add(h);
-          const r = await buyer.lookup(a, d.network).catch(() => undefined);
-          if (r === null) { stopped = true; break; }
-          if (!r) { file.save(buyer.spent); continue; }
-          const { tx: _tx, ...res } = r;
-          file.save(buyer.spent, { address: res.label_kind === "entity" ? a : h, network: d.network, role: "linked", checked_at: now.toISOString(), ...res, ...(res.label_kind === "entity" ? { hash: h } : {}) } as ArkhamRecord);
-        }
-        if (stopped) break;
-      }
-    }
-    if (buyer.halted) log(`arkham: stopped (${buyer.halted})`);
-    file.save(buyer.spent);
-    log(`arkham: ${file.added.length} looked up, ${file.added.filter((r) => r.labeled).length} labeled, $${Number(buyer.spent) / 1e6} spent`);
-    previous.push(...file.added);
-  }
-}
-
 // 2-5
 if (steps.has("clusters")) {
-  const labels = new Map<string, string>();
-  for (const r of previous) if (r.role === "linked" && r.label_kind === "entity" && r.operator) labels.set((r as any).hash ?? hashAddr(r.address), r.operator);
-  const c = buildClusters({ ...index, entries }, deposits, labels, now);
+  const c = buildClusters({ ...index, entries }, deposits, now);
   write(`clusters-${date}.json`, c);
   const multi = c.clusters.filter((x) => x.pay_tos.length > 1 || x.n_hosts > 1);
   log(`clusters: ${multi.length} with more than one host or payTo; largest ${c.clusters[0]?.n_hosts ?? 0} hosts`);

@@ -1,0 +1,10 @@
+{
+ "checked_at": "2026-12-29T06:45:42.130Z",
+ "endpoint": "POST https://api.arkm.com/x402/intelligence/address ($0.20)",
+ "run_cap_usd": 20,
+ "spent_usd": 0.6,
+ "looked_up": 0,
+ "labeled": 0,
+ "note": "Only Arkham's business-entity labels are published by name. Person labels are withheld; unlabeled linked wallets appear only as hashes.",
+ "records": []
+}

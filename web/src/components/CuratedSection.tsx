@@ -468,10 +468,10 @@ export function EndpointDetail({ i }: { i: Item }) {
 }
 
 type KyaFile = {
-  method: Record<"ja" | "en" | "zh", { fields: Record<string, string>; limits: string; note: string }>;
+  method: Record<"ja" | "en" | "zh", { fields: Record<string, string>; note: string }>;
   summary: {
     pay_tos: { base: number; solana: number } | null; with_deposits_30d: number | null; sanctioned: number | null; sanctions_checked_at: string | null;
-    arkham: { looked_up: number; labeled: number; spent_usd: number } | null; clusters: { groups: number; largest_hosts: number } | null;
+    clusters: { groups: number; largest_hosts: number } | null;
   } | null;
 };
 
@@ -496,14 +496,13 @@ function KyaBlock() {
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-sm text-muted-foreground">{m.limits}</p>
-      <p className="mt-2 text-sm text-muted-foreground">{m.note}</p>
+      <p className="mt-4 text-sm text-muted-foreground">{m.note}</p>
       {s?.pay_tos && (
         <p className="mt-4 text-sm tabular-nums">
           {t({
-            ja: `payTo ${s.pay_tos.base + s.pay_tos.solana}（Base ${s.pay_tos.base}・Solana ${s.pay_tos.solana}）、直近30日に入金 ${s.with_deposits_30d ?? "—"}、制裁リスト ${s.sanctioned ?? "—"}、まとまり ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} ホスト）、Arkham 照会 ${s.arkham?.looked_up ?? 0}（ラベル ${s.arkham?.labeled ?? 0}）`,
-            en: `payTos ${s.pay_tos.base + s.pay_tos.solana} (Base ${s.pay_tos.base}, Solana ${s.pay_tos.solana}); with deposits in 30 days ${s.with_deposits_30d ?? "—"}; on a sanctions list ${s.sanctioned ?? "—"}; groups ${s.clusters?.groups ?? "—"} (largest ${s.clusters?.largest_hosts ?? "—"} hosts); Arkham lookups ${s.arkham?.looked_up ?? 0} (${s.arkham?.labeled ?? 0} labeled)`,
-            zh: `payTo ${s.pay_tos.base + s.pay_tos.solana} 个（Base ${s.pay_tos.base}、Solana ${s.pay_tos.solana}）；最近 30 天有入金 ${s.with_deposits_30d ?? "—"}；在制裁名单上 ${s.sanctioned ?? "—"}；关联群 ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} 个主机）；Arkham 查询 ${s.arkham?.looked_up ?? 0}（有标签 ${s.arkham?.labeled ?? 0}）`,
+            ja: `payTo ${s.pay_tos.base + s.pay_tos.solana}（Base ${s.pay_tos.base}・Solana ${s.pay_tos.solana}）、直近30日に入金 ${s.with_deposits_30d ?? "—"}、制裁リスト ${s.sanctioned ?? "—"}、まとまり ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} ホスト）`,
+            en: `payTos ${s.pay_tos.base + s.pay_tos.solana} (Base ${s.pay_tos.base}, Solana ${s.pay_tos.solana}); with deposits in 30 days ${s.with_deposits_30d ?? "—"}; on a sanctions list ${s.sanctioned ?? "—"}; groups ${s.clusters?.groups ?? "—"} (largest ${s.clusters?.largest_hosts ?? "—"} hosts)`,
+            zh: `payTo ${s.pay_tos.base + s.pay_tos.solana} 个（Base ${s.pay_tos.base}、Solana ${s.pay_tos.solana}）；最近 30 天有入金 ${s.with_deposits_30d ?? "—"}；在制裁名单上 ${s.sanctioned ?? "—"}；关联群 ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} 个主机）`,
           })}
         </p>
       )}

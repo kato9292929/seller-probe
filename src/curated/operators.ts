@@ -1,7 +1,7 @@
 // Operator cards for the top of the page: one card per curated operator, with its name, 1P/3P,
 // logo (targets/operators.json, written by `npm run logos`) and the result of its purchases.
 // Pure: no I/O.
-import { type RunResult, VERDICTS, VERDICT_LABEL, type Verdict, badgeFromRuns, isPaymentStage, runResult } from "../verdict.js";
+import { type RunResult, VERDICTS, VERDICT_LABEL, type Verdict, badgeFromRuns, countedRuns, isPaymentStage, runResult } from "../verdict.js";
 
 /** A service in kato9292929/endpoint's data/services.json (the source x402jp.com uses). */
 export type OfficialService = {
@@ -134,7 +134,7 @@ export function operatorCards(items: ItemIn[], metas: OperatorMeta[], runs: Map<
       operator: key, slug: m?.slug ?? slugOf(first.host), name, party: m?.party ?? "1P", via: m?.party === "3P" ? (m.via[0] ?? null) : null,
       host: first.host, domain: m?.domain ?? registrable(first.host), category: titleCase(m?.category ?? first.category),
       logo: m?.logo ?? null, logo_source: m?.logo_source ?? "initials", initials: initials(name),
-      badge, badge_label: badgeLabel(badge), badge_runs: b.runs, badge_from: opRuns.filter((r) => r.verdict).slice(-3),
+      badge, badge_label: badgeLabel(badge), badge_runs: b.runs, badge_from: countedRuns(opRuns, (r) => r.verdict),
       network: networkOf(key, its),
       endpoints: its.length, bought: paidStage.length, delivered: cats.filter((c) => c === "C2" || c === "C3" || c === "C4" || c === "B4").length, as_described: cats.filter((c) => c === "C3").length,
       price_min: prices.length ? Math.min(...prices) : null,
