@@ -18,6 +18,9 @@ import { RECEIPT_HEADER, WELL_KNOWN_PATH, decodeReceipt, parseWellKnown, verifyR
 // src/check.ts
 var MAX_BODY = 256 * 1024;
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICT_LABEL = {
   A1: { ja: "\u4F7F\u3044\u65B9\u306E\u516C\u958B\u306A\u3057", en: "No published usage", zh: "\u672A\u516C\u5F00\u8C03\u7528\u65B9\u5F0F" },

@@ -1,6 +1,7 @@
 // Operator cards for the top of the page: one card per curated operator, with its name, 1P/3P,
 // logo (targets/operators.json, written by `npm run logos`) and the result of its purchases.
 // Pure: no I/O.
+import { BASE, keyOf, normNetwork, normPayTo } from "../kya/core.js";
 import { type RunResult, VERDICTS, VERDICT_LABEL, type Verdict, badgeFromRuns, countedRuns, isPaymentStage, runResult } from "../verdict.js";
 
 /** A service in kato9292929/endpoint's data/services.json (the source x402jp.com uses). */
@@ -54,7 +55,7 @@ export const badgeLabel = (b: Badge): string =>
 type ItemIn = {
   id: string; operator_key: string; host: string; url: string; price_usd: number | null; category: string | null; network?: string | null;
   reasons: { operator_tx: number | null; operator_buyers: number | null };
-  last: { category: string | null; network?: string | null } | null;
+  last: { category: string | null; network?: string | null; pay_to?: string | null } | null;
 };
 
 export type OperatorCard = {
@@ -81,6 +82,8 @@ export type OperatorCard = {
   not_bought_reason: string | null;
   not_bought_codes: { code: string; price?: number }[];
   tx: number | null; buyers: number | null;
+  /** The receiving addresses its 402s gave in the latest purchases. */
+  pay_tos: { network: "Base" | "Solana"; address: string }[];
   item_ids: string[];
 };
 
@@ -106,6 +109,17 @@ export function networkOf(key: string, its: Pick<ItemIn, "network" | "last">[]):
   if (/^solana/i.test(net)) return "Solana";
   const addr = key.match(/^payto:([a-z0-9]+)$/i)?.[1];
   return !addr ? null : /^0x[0-9a-f]{40}$/i.test(addr) ? "Base" : addr.length >= 32 && addr.length <= 44 ? "Solana" : null;
+}
+
+/** Each address the endpoints' latest purchases were asked to pay, once. */
+function payTosOf(its: Pick<ItemIn, "last">[]): OperatorCard["pay_tos"] {
+  const out = new Map<string, OperatorCard["pay_tos"][number]>();
+  for (const { last } of its) {
+    const network = normNetwork(last?.network);
+    const address = network && normPayTo(network, last?.pay_to);
+    if (network && address) out.set(keyOf(network, address), { network: network === BASE ? "Base" : "Solana", address });
+  }
+  return [...out.values()];
 }
 
 const titleCase = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : null);
@@ -142,6 +156,7 @@ export function operatorCards(items: ItemIn[], metas: OperatorMeta[], runs: Map<
       not_bought_reason: none ? notBoughtReason(its) : null,
       not_bought_codes: none ? notBoughtCodes(its) : [],
       tx: first.reasons.operator_tx, buyers: first.reasons.operator_buyers,
+      pay_tos: payTosOf(its),
       item_ids: its.map((i) => i.id),
     });
   }

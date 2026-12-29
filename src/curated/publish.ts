@@ -23,6 +23,12 @@ export function judgeRow(r: Row, shapes?: ShapeMap) {
   return { verdict: v?.verdict ?? null, reason: v?.reason ?? null, criteria_version: CRITERIA_VERSION, v1_category: categorize(r)?.category ?? null };
 }
 
+/** The Probe's own wallet, where a seller's response repeats it, is not shown on the page. */
+function hideWallet(text: unknown, payer: unknown): string | null {
+  if (typeof text !== "string") return null;
+  return typeof payer === "string" && payer.length >= 32 ? text.replace(new RegExp(`(0x)?0*${payer.replace(/^0x/i, "")}`, "gi"), "[Probe wallet]") : text;
+}
+
 function evidence(r: Row, shapes?: ShapeMap) {
   const v = judgeRow(r, shapes);
   return {
@@ -31,10 +37,10 @@ function evidence(r: Row, shapes?: ShapeMap) {
     request: publicRequest(r.request), request_tried: (r.request_tried as string[] | undefined) ?? null,
     http_status: (r.http_status ?? null) as number | null, response_sha256: (r.response_sha256 ?? null) as string | null, response_bytes: (r.response_bytes ?? null) as number | null,
     content_type: (r.response_content_type ?? null) as string | null,
-    tx: (r.tx ?? null) as string | null, chain: (r.chain ?? null) as string | null, network: (r.network ?? null) as string | null, amount: (r.amount ?? null) as string | null,
+    tx: (r.tx ?? null) as string | null, chain: (r.chain ?? null) as string | null, network: (r.network ?? null) as string | null, pay_to: (r.pay_to ?? null) as string | null, amount: (r.amount ?? null) as string | null,
     onchain_ok: (r.onchain_ok ?? null) as boolean | null,
-    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: hasPersonalData(r.body_head as string | null) ? WITHHELD : ((r.body_head ?? null) as string | null),
-    error_body: (r.error_body ?? null) as string | null, skipped: (r.skipped ?? null) as string | null,
+    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: hasPersonalData(r.body_head as string | null) ? WITHHELD : hideWallet(r.body_head, r.payer),
+    error_body: hideWallet(r.error_body, r.payer), skipped: (r.skipped ?? null) as string | null,
   };
 }
 

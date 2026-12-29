@@ -84,3 +84,13 @@ test("log: the two people-search bodies are gone, with the date and the reason; 
     assert.deepEqual([r[0].body_head, r[0].body_head_removed.date, r[0].verdict, r[0].amount, /^0x[0-9a-f]{64}$/.test(r[0].tx)], [WITHHELD, "2026-12-27", "C4", "10000", true]);
   }
 });
+
+test("publish: the Probe's own wallet is hidden where a seller's response repeats it", () => {
+  const curated = JSON.parse(readFileSync(new URL("../targets/curated.json", import.meta.url), "utf8"));
+  const i = curated.items[0];
+  const payer = "0x" + "aB".repeat(20);
+  const row: any = { kind: "paid", pick: "curated", curated_id: i.id, host: i.host, url: i.url, ts: "2026-12-14T00:00:00Z", http_status: 200, payer, body_head: `{"payer":"${payer.toLowerCase()}","ok":1}`, error_body: `from ${payer}` };
+  const out = JSON.stringify(curatedReport({ records: [row], selfChecks: [], curated, now: new Date("2026-12-15T00:00:00Z"), operators: [] }));
+  assert.ok(!out.toLowerCase().includes("abab"));
+  assert.ok(out.includes('{\\"payer\\":\\"[Probe wallet]\\",\\"ok\\":1}'));
+});

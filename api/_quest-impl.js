@@ -424,6 +424,9 @@ async function checkSeller(url, deps = {}) {
   return { url: url.toString(), host, checked_at: (/* @__PURE__ */ new Date()).toISOString(), items };
 }
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICT_LABEL = {
   A1: { ja: "\u4F7F\u3044\u65B9\u306E\u516C\u958B\u306A\u3057", en: "No published usage", zh: "\u672A\u516C\u5F00\u8C03\u7528\u65B9\u5F0F" },
