@@ -4,3 +4,9 @@
 {"kind":"kya_attempt","ts":"2026-12-28T21:01:03.956Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"0","network":"eip155:8453","ok":false,"tx":null}
 {"kind":"kya_attempt","ts":"2026-12-28T21:01:04.037Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"200000","network":"eip155:8453"}
 {"kind":"kya_attempt","ts":"2026-12-28T21:01:04.519Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"0","network":"eip155:8453","ok":false,"tx":null}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:45.504Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"200000","network":"eip155:8453"}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:46.025Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"0","network":"eip155:8453","ok":false,"tx":null,"http_status":500,"error_body":"{\"success\":false,\"error\":\"Settlement failed\"}"}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:46.088Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"200000","network":"eip155:8453"}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:46.534Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"0","network":"eip155:8453","ok":false,"tx":null,"http_status":500,"error_body":"{\"success\":false,\"error\":\"Settlement failed\"}"}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:46.576Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"200000","network":"eip155:8453"}
+{"kind":"kya_attempt","ts":"2026-12-29T06:45:46.865Z","endpoint":"https://api.arkm.com/x402/intelligence/address","amount":"0","network":"eip155:8453","ok":false,"tx":null,"http_status":500,"error_body":"{\"success\":false,\"error\":\"Settlement failed\"}"}
