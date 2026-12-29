@@ -146,7 +146,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
       <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto [&>*]:min-w-0">
         {card && (
           <>
-            <DialogTitle className="flex items-center gap-3">
+            <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-6">
               <Logo c={card} />
               <span>{card.name}</span>
               {card.network && <span className="rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{card.network}</span>}
