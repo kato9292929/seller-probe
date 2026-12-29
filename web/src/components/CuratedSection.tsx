@@ -382,7 +382,7 @@ export function EndpointDetail({ i }: { i: Item }) {
   const { t, lang } = useLang();
   const r = i.reasons;
   return (
-    <div className="mt-3 space-y-2 text-sm">
+    <div className="mt-3 space-y-2 text-sm [overflow-wrap:anywhere]">
       <p className="text-muted-foreground">
         {t({
           ja: `選んだ理由：${r.listed_in.join(", ")}（運営者 tx ${r.operator_tx ?? "—"}・buyer ${r.operator_buyers ?? "—"}、${r.operator_stats_source}）／エンドポイント 30日 ${r.endpoint_calls_30d ?? "—"} 回・${r.endpoint_payers_30d ?? "—"} 人（${r.endpoint_stats_source}）`,

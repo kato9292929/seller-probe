@@ -16,6 +16,7 @@ type Card = {
   badge: string; badge_label: string; badge_runs?: number; network?: string | null;
   endpoints: number; bought: number; delivered: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
   delivered_without_payment: number; not_bought_reason: string | null; not_bought_codes?: { code: string; price?: number }[];
+  pay_tos?: { network: "Base" | "Solana"; address: string }[];
   item_ids: string[];
 };
 type Data = Curated & { summary: { operators: number; endpoints: number; purchased_on: string | null }; cards: Card[] };
@@ -114,11 +115,35 @@ function CardGrid({ cards, onOpen, cats }: { cards: Card[]; onOpen: (c: Card) =>
   );
 }
 
+/** The addresses its 402s asked to pay in the latest purchases, each with a link to its Arkham page. */
+function PayTos({ c }: { c: Card }) {
+  const { t } = useLang();
+  if (!c.pay_tos?.length) return null;
+  return (
+    <div className="mt-2 rounded-lg border bg-card/60 px-4 py-3 text-sm">
+      <h3 className="font-medium">{t({ ja: "KYA：代金の入金先", en: "KYA: who receives the payment", zh: "KYA：收款地址" })}</h3>
+      <ul className="mt-2 space-y-1.5">
+        {c.pay_tos.map((p) => (
+          <li key={`${p.network}|${p.address}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{p.network}</span>
+            <span className="font-mono text-xs" title={p.address}>
+              {p.address.slice(0, 6)}…{p.address.slice(-4)}
+            </span>
+            <a className="underline" href={`https://arkm.com/explorer/address/${p.address}`} target="_blank" rel="noreferrer">
+              {t({ ja: "Arkhamで見る", en: "View on Arkham", zh: "在 Arkham 查看" })}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function OperatorDialog({ card, items, categories, onClose }: { card: Card | null; items: Item[]; categories: Category[] | undefined; onClose: () => void }) {
   const { t, lang } = useLang();
   return (
     <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto [&>*]:min-w-0">
         {card && (
           <>
             <DialogTitle className="flex items-center gap-3">
@@ -134,6 +159,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                 zh: `${card.host} · x402 Endpoint 的 tx ${card.tx?.toLocaleString() ?? "—"}、买家 ${card.buyers?.toLocaleString() ?? "—"} · 进入付款阶段的 ${card.bought} 个端点中，C3 已交付・与说明一致的有 ${card.as_described} 个`,
               })}
             </DialogDescription>
+            <PayTos c={card} />
             <div className="mt-2 space-y-3">
               {items.map((i) => (
                 <div key={i.id} className="rounded-lg border bg-card/60 px-4 py-3">

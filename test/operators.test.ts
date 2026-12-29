@@ -109,3 +109,11 @@ test("sellers the Probe never tried to pay are 'not measured', never 'not paid' 
   const c: any = checkBeforePaying(index, "https://blockrun.io/chat", "GET", "en");
   assert.deepEqual([c.recommendation, c.not_measured], ["pay_ok", null]);
 });
+
+test("cards: the receiving addresses of the latest purchases, each once, without the zero address", () => {
+  const evm = "0x" + "Ab".repeat(20);
+  const sol = "9mY1Qw4cAeWJZbUzS8y4Bkz7r4P1kN9cZ2n1V5wS8xYy";
+  const it = (id: string, network: string | null, pay_to: string | null) => ({ id, operator_key: "k", host: "a.com", url: "https://a.com/" + id, price_usd: 0.01, category: null, reasons: { operator_tx: null, operator_buyers: null }, last: { category: "C3", network, pay_to } });
+  const [c] = operatorCards([it("1", "eip155:8453", evm), it("2", "base", evm.toLowerCase()), it("3", "solana", sol), it("4", "base", "0x" + "0".repeat(40)), it("5", null, null)], []);
+  assert.deepEqual(c.pay_tos, [{ network: "Base", address: evm.toLowerCase() }, { network: "Solana", address: sol }]);
+});
