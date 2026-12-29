@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   BASE, MAX_LINK_FANOUT, SOLANA, ZERO_ADDRESS, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork,
