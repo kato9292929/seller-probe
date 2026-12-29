@@ -182,7 +182,7 @@ writeFileSync(resolve(OUT, "kya.json"), JSON.stringify({ generated_at, method: K
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");
 if (existsSync(ingestedFile)) writeFileSync(resolve(OUT, "ingested.json"), readFileSync(ingestedFile, "utf8"));
 writeFileSync(resolve(OUT, "weights.json"), JSON.stringify(weights, null, 1) + "\n");
-// payTo KYA (kya/, npm run kya): the latest file of each kind, all Arkham files.
+// payTo KYA (kya/, npm run kya): the latest file of each kind.
 function kyaFromFiles() {
   const dir = resolve(ROOT, "kya");
   if (!existsSync(dir)) return null;
@@ -196,7 +196,6 @@ function kyaFromFiles() {
     index: existsSync(resolve(dir, "payto-index.json")) ? JSON.parse(readFileSync(resolve(dir, "payto-index.json"), "utf8")) : null,
     deposits: last("deposits-")?.pay_tos ?? [],
     sanctions: sanctions?.entries ?? [],
-    arkham: names.filter((n) => /^arkham-\d{4}-\d{2}-\d{2}\.json$/.test(n)).flatMap((n) => JSON.parse(readFileSync(resolve(dir, n), "utf8")).records),
     clusters: last("clusters-"),
     checkedAt: sanctions?.checked_at ?? null,
   });
@@ -213,13 +212,11 @@ function kyaSummary() {
   const dep = last("deposits-");
   const san = last("sanctions-");
   const cl = last("clusters-");
-  const ark = names.filter((n) => /^arkham-\d{4}-\d{2}-\d{2}\.json$/.test(n)).map((n) => JSON.parse(readFileSync(resolve(dir, n), "utf8")));
   const multi = (cl?.clusters ?? []).filter((c: any) => c.pay_tos.length > 1 || c.n_hosts > 1);
   return {
     pay_tos: idx ? { base: idx.entries.filter((e: any) => e.network === "eip155:8453").length, solana: idx.entries.filter((e: any) => e.network !== "eip155:8453").length } : null,
     with_deposits_30d: dep ? dep.pay_tos.filter((d: any) => d.deposits_30d > 0).length : null,
     sanctioned: san?.sanctioned ?? null, sanctions_checked_at: san?.checked_at ?? null,
-    arkham: ark.length ? { looked_up: ark.reduce((n, a) => n + a.looked_up, 0), labeled: ark.reduce((n, a) => n + a.labeled, 0), spent_usd: ark.reduce((n, a) => n + a.spent_usd, 0) } : null,
     clusters: cl ? { groups: multi.length, largest_hosts: multi[0]?.n_hosts ?? 0, note: cl.note } : null,
   };
 }

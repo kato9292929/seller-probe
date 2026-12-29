@@ -1,5 +1,4 @@
-// Network reads for the KYA (public RPCs and the OFAC list; no key). Paid Arkham lookups are in
-// src/kya/arkham.ts. Every call here is a read; nothing is sent to a seller.
+// Network reads for the KYA (public RPCs and the OFAC list; no key). Every call here is a read; nothing is sent to a seller.
 import { SOLANA_TX_VERSION, USDC } from "../config.js";
 import { rpc, sleep } from "../chains/rpc.js";
 import { BASE, SOLANA, type Transfer } from "./core.js";

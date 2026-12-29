@@ -155,7 +155,6 @@ export function kyaView(index: Index, host: string) {
   const ind = pts.map((p) => p.independent_senders_30d).filter((n): n is number => n != null);
   return {
     pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
-    operator: pts.map((p) => p.operator).find(Boolean) ?? null,
     sanctioned,
     cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
     independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
