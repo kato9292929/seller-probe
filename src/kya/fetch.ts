@@ -1,7 +1,8 @@
 // Network reads for the KYA (public RPCs and the OFAC list; no key). Every call here is a read; nothing is sent to a seller.
 import { SOLANA_TX_VERSION, USDC } from "../config.js";
+import { baseBlockAt } from "../chains/base-time.js";
 import { rpc, sleep } from "../chains/rpc.js";
-import { BASE, SOLANA, type Transfer } from "./core.js";
+import { BASE, SOLANA, type Transfer, addTransfer } from "./core.js";
 
 export const KYA_BASE_RPC = () => process.env.KYA_BASE_RPC_URL || "https://base-rpc.publicnode.com";
 export const KYA_ETH_RPC = () => process.env.KYA_ETH_RPC_URL || "https://ethereum-rpc.publicnode.com";
@@ -14,15 +15,17 @@ const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const topicOf = (a: string) => "0x" + "0".repeat(24) + a.slice(2).toLowerCase();
 const addrOf = (t: string) => "0x" + t.slice(26).toLowerCase();
-/** Base makes a block every 2 seconds. */
-export const BASE_BLOCKS_PER_DAY = 43_200;
-
 /** USDC transfers into (side "to") or out of (side "from") the given payTos, split on errors. */
 async function baseLogs(url: string, side: "from" | "to", addrs: string[], from: number, to: number, out: Transfer[]): Promise<void> {
   const topics = side === "to" ? [TRANSFER, null, addrs.map(topicOf)] : [TRANSFER, addrs.map(topicOf)];
+  const params = [{ address: BASE_USDC, fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), topics }];
   try {
-    const logs: any[] = await rpc(url, "eth_getLogs", [{ address: BASE_USDC, fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), topics }], 3);
-    for (const l of logs) out.push({ from: addrOf(l.topics[1]), to: addrOf(l.topics[2]), amount: BigInt(l.data), ts: Number(BigInt(l.blockNumber)) });
+    // Too many results is not worth a retry: the same range fails the same way.
+    const logs: any[] = await rpc(url, "eth_getLogs", params, 1).catch((e) => {
+      if (/max results/.test(String(e))) throw e;
+      return rpc(url, "eth_getLogs", params, 3);
+    });
+    for (const l of logs) out.push({ from: addrOf(l.topics[1]), to: addrOf(l.topics[2]), amount: BigInt(l.data), ts: l.blockTimestamp ? Number(l.blockTimestamp) : undefined });
   } catch (e) {
     if (to - from < 500) throw e;
     const mid = Math.floor((from + to) / 2);
@@ -31,31 +34,33 @@ async function baseLogs(url: string, side: "from" | "to", addrs: string[], from:
   }
 }
 
-/** Last `days` days of USDC in and out of Base payTos. ts on each transfer is the block number. */
+/** Last `days` days of USDC in and out of Base payTos, summed per pair of wallets. Times are unix seconds. */
 export async function baseTransfers(payTos: string[], days = 30, opt: { url?: string; batch?: number; chunk?: number; log?: (s: string) => void } = {}): Promise<Map<string, Transfer[]>> {
   const url = opt.url ?? KYA_BASE_RPC();
-  const batch = opt.batch ?? 500;
+  const batch = opt.batch ?? 1500;
   const chunk = opt.chunk ?? 49_000; // publicnode caps eth_getLogs at 50,000 blocks
   const head = Number(BigInt(await rpc(url, "eth_blockNumber", [])));
-  const start = head - days * BASE_BLOCKS_PER_DAY;
-  const byPayTo = new Map<string, Transfer[]>(payTos.map((p) => [p.toLowerCase(), []]));
-  for (let i = 0; i < payTos.length; i += batch) {
-    const addrs = payTos.slice(i, i + batch).map((a) => a.toLowerCase());
-    const set = new Set(addrs);
-    for (const side of ["to", "from"] as const) {
+  const start = await baseBlockAt(Math.floor(Date.now() / 1000) - days * 86_400, head);
+  opt.log?.(`base: ${days} days = blocks ${start}–${head}`);
+  const byPayTo = new Map<string, Map<string, Transfer>>(payTos.map((p) => [p.toLowerCase(), new Map()]));
+  const read = async (side: "to" | "from") => {
+    for (let i = 0; i < payTos.length; i += batch) {
+      const addrs = payTos.slice(i, i + batch).map((a) => a.toLowerCase());
+      const set = new Set(addrs);
       for (let b = start; b <= head; b += chunk) {
         const got: Transfer[] = [];
         await baseLogs(url, side, addrs, b, Math.min(head, b + chunk - 1), got);
         for (const t of got) {
           const k = side === "to" ? t.to : t.from;
-          if (set.has(k)) byPayTo.get(k)!.push(t);
+          if (set.has(k)) addTransfer(byPayTo.get(k)!, t);
         }
         await sleep(150);
       }
+      opt.log?.(`base: ${side === "to" ? "in" : "out"} ${Math.min(i + batch, payTos.length)}/${payTos.length} payTos`);
     }
-    opt.log?.(`base: ${Math.min(i + batch, payTos.length)}/${payTos.length} payTos`);
-  }
-  return byPayTo;
+  };
+  await Promise.all([read("to"), read("from")]);
+  return new Map([...byPayTo].map(([p, pairs]) => [p, [...pairs.values()]]));
 }
 
 /** USDC token-balance changes of one Solana payTo's token accounts over the last `days` days. */

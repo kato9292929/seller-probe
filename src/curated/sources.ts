@@ -182,10 +182,10 @@ export async function fetchCatalog(): Promise<import("./curate.js").CatalogEndpo
 }
 
 /**
- * Logs over this many Base blocks per query; 7 days is ~302,400 blocks. publicnode accepts up to
- * 50,000 but was seen answering wide ranges incompletely (2026-11-08), so the scan uses short ones.
+ * Logs over this many Base blocks per query (2.5 hours at 0.2 s a block; 7 days is ~3 million blocks).
+ * publicnode accepts up to 50,000.
  */
-const LOG_SPAN = 9_000;
+const LOG_SPAN = 45_000;
 export const BASE_LOGS_RPC = () => process.env.BASE_LOGS_RPC_URL || "https://base-rpc.publicnode.com";
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const topic = (a: string) => "0x" + a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
@@ -198,7 +198,8 @@ const topic = (a: string) => "0x" + a.toLowerCase().replace(/^0x/, "").padStart(
 export async function baseSelfTrade(payTo: string, days = 7, url = BASE_LOGS_RPC()): Promise<string | null> {
   const { rpc } = await import("../chains/rpc.js");
   const head = parseInt(await rpc<string>(url, "eth_blockNumber", []), 16);
-  const from = head - Math.ceil((days * 86_400) / 2);
+  const { baseBlockAt } = await import("../chains/base-time.js");
+  const from = await baseBlockAt(Math.floor(Date.now() / 1000) - days * 86_400, head);
   for (let hi = head; hi > from; hi -= LOG_SPAN) {
     const lo = Math.max(from, hi - LOG_SPAN + 1);
     const logs = await rpc<any[]>(url, "eth_getLogs", [{

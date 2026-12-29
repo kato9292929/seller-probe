@@ -62,8 +62,26 @@ export function buildPayToIndex(records: FreeRow[], now: Date, windowDays: numbe
 
 // ------------------------------------------------------------------ 2-2 deposits
 
-/** One USDC transfer touching a payTo (raw addresses; kept in memory only). */
-export type Transfer = { from: string; to: string; amount: bigint; ts?: number };
+/**
+ * USDC from one wallet to another, one of them a payTo (raw addresses; kept in memory only): one
+ * transfer, or `n` of them summed, with `ts` the first and `last` the last.
+ */
+export type Transfer = { from: string; to: string; amount: bigint; ts?: number; n?: number; last?: number };
+
+/** Adds one transfer to its pair, so that a month of transfers is held as pairs, not one by one. */
+export function addTransfer(pairs: Map<string, Transfer>, t: Transfer): void {
+  const k = `${t.from}|${t.to}`;
+  const p = pairs.get(k);
+  if (!p) {
+    pairs.set(k, { ...t, n: t.n ?? 1, last: t.last ?? t.ts });
+    return;
+  }
+  p.n! += t.n ?? 1;
+  p.amount += t.amount;
+  if (t.ts === undefined) return;
+  p.ts = Math.min(p.ts ?? t.ts, t.ts);
+  p.last = Math.max(p.last ?? t.ts, t.last ?? t.ts);
+}
 export type DepositSummary = {
   network: KyaNetwork;
   pay_to: string;
@@ -92,7 +110,7 @@ export function summarizeDeposits(network: KyaNetwork, payTo: string, transfers:
     const to = norm(t.to);
     if (from === ZERO_ADDRESS || to === ZERO_ADDRESS) continue;
     if (to === me && from !== me) {
-      n++;
+      n += t.n ?? 1;
       amount += t.amount;
       senders.add(from);
       if (t.ts != null && (!earliest || t.ts < earliest.ts)) earliest = { ts: t.ts, from };

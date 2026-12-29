@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  BASE, MAX_LINK_FANOUT, SOLANA, ZERO_ADDRESS, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork,
-  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type DepositSummary, type PayToIndex,
+  BASE, MAX_LINK_FANOUT, SOLANA, ZERO_ADDRESS, addTransfer, buildClusters, buildPayToIndex, hashAddr, keyOf, kyaIndex, normNetwork,
+  sdnAddresses, sdnEvm, sdnSolana, summarizeDeposits, type DepositSummary, type PayToIndex, type Transfer,
 } from "../src/kya/core.js";
+import { baseBlockAt } from "../src/chains/base-time.js";
 import { checkBeforePaying, kyaView } from "../src/mcp.js";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
@@ -126,4 +127,26 @@ test("the zero address is left out of the index, the deposits and the clusters",
   const entry = { network: BASE, pay_to: ZERO_ADDRESS, hosts: ["b.example"], n_hosts: 1, last_seen: NOW.toISOString() } as const;
   const c = buildClusters({ ...ix, entries: [...ix.entries, { ...entry, hosts: ["b.example"] }] }, old, NOW);
   assert.deepEqual(c.clusters.map((x) => x.pay_tos.length), [1, 1]);
+});
+
+test("2-2 the 30-day window starts at the right block though Base's block interval changed", async () => {
+  // 2 s per block up to block 1,000, then 0.2 s (whole seconds, five blocks each).
+  const timeOf = async (b: number) => (b <= 1000 ? 2 * b : 2000 + Math.floor((b - 1000) / 5));
+  for (const ts of [0, 500, 1999, 2000, 2001, 2600]) {
+    const b = await baseBlockAt(ts, 5000, timeOf);
+    assert.ok((await timeOf(b)) >= ts && (b === 0 || (await timeOf(b - 1)) < ts), `${ts} → ${b}`);
+  }
+});
+
+test("2-2 transfers summed per pair give the same deposits as one by one", () => {
+  const me = A(100);
+  const each: Transfer[] = [
+    { from: A(1), to: me, amount: 10_000n, ts: 5 }, { from: A(2), to: me, amount: 20_000n, ts: 3 }, { from: A(2), to: me, amount: 5_000n, ts: 9 },
+    { from: me, to: A(2), amount: 1_000n, ts: 10 }, { from: me, to: A(9), amount: 30_000n, ts: 11 }, { from: A(2), to: me, amount: 7n, ts: 1 },
+  ];
+  const pairs = new Map<string, Transfer>();
+  for (const t of each) addTransfer(pairs, t);
+  assert.equal(pairs.size, 4);
+  assert.deepEqual(pairs.get(`${A(2)}|${me}`), { from: A(2), to: me, amount: 25_007n, ts: 1, n: 3, last: 9 });
+  assert.deepEqual(summarizeDeposits(BASE, me, [...pairs.values()]), summarizeDeposits(BASE, me, each));
 });
