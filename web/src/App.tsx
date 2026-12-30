@@ -11,6 +11,8 @@ import { MethodSection } from "@/components/MethodSection";
 import { Nav } from "@/components/Nav";
 import { LeaderboardPage, QuestPage } from "@/components/QuestPage";
 import { OperatorCards } from "@/components/OperatorCards";
+import { UpdateBanner } from "@/components/UpdateBanner";
+import { UpdatePage } from "@/components/UpdatePage";
 import { WalletSection } from "@/components/WalletSection";
 import { ScoresSection } from "@/components/ScoresSection";
 import { type Scores, type Weights, getJson } from "@/lib/data";
@@ -21,6 +23,7 @@ export default function App() {
   if (path === "/purchases") return <Purchases />;
   if (path === "/quest") return <QuestPage />;
   if (path === "/quest/leaderboard") return <LeaderboardPage />;
+  if (path === "/updates/kya") return <UpdatePage />;
   return <Home />;
 }
 
@@ -38,6 +41,7 @@ function Home() {
     <>
       <Hero />
       <main>
+        <UpdateBanner />
         <McpSection />
         {/* Top: the curated purchases as operator cards (12; the rest on /purchases) */}
         <OperatorCards limit={12} />

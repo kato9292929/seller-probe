@@ -37,7 +37,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = LANGS.find((x) => x.id === lang)?.html ?? "en";
-    document.title = TITLE[lang];
+    if (!window.location.pathname.startsWith("/updates/")) document.title = TITLE[lang]; // an update keeps its own
   }, [lang]);
   const value = useMemo<Ctx>(() => ({ lang, setLang, t: (s: L) => s[lang] }), [lang, setLang]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
