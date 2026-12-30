@@ -108,7 +108,7 @@ export async function buyCurated(item: CuratedItem, ctx: Ctx, today: string): Pr
   const { tried, unreachable, bazaarDef, headers, outputDef, built } = await prepare(item, today);
   if (!built.ok) {
     const rec: any = {
-      kind: "paid", host: item.host, url: item.url, // No answer at all says nothing about whether the usage is published.
+      kind: "paid", ...(ctx.dryRun ? { dry_run: true } : {}), host: item.host, url: item.url, // No answer at all says nothing about whether the usage is published.
       skipped: unreachable ? `unreachable: ${unreachable}` : `no_usage: ${built.tried.join(" | ")}`, ...base,
       request: null, request_tried: [...tried, ...built.tried], checks: null, body_head: null, shape_check: null, body_skeleton: null,
     };

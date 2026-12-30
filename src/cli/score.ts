@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { LOG_DIR, SELF_CHECK_DIR, readRecords } from "../log.js";
-import { curatedReport, judgeRow } from "../curated/publish.js";
+import { curatedReport, judgeRow, lastPerDay } from "../curated/publish.js";
 import { mcpIndex } from "../mcp-index.js";
 import type { ShapeMap } from "../verdict.js";
 import { existsSync, readdirSync } from "node:fs";
@@ -146,11 +146,14 @@ const curatedRecords = applyReconciliations(readRecords(LOG_DIR(), 400, now));
 // Every purchase ever made by the Probe, judged with the current criteria (v1 kept beside it), plus
 // the rows from records/purchases.jsonl (npm run wallet): /data/verdicts.json.
 const ingestedFile = resolve(ROOT, "targets/ingested.json");
+const bought = curatedRecords.filter((r: any) => r.kind === "paid" && !r.dry_run) as any[];
+const kept = new Set(lastPerDay(bought.filter((r) => r.pick === "curated")));
+const purchases = bought.filter((r) => r.pick !== "curated" || kept.has(r));
 writeFileSync(
   resolve(OUT, "verdicts.json"),
   JSON.stringify({
     generated_at: now.toISOString(), criteria,
-    probe: curatedRecords.filter((r: any) => r.kind === "paid" && !r.dry_run).map((r: any) => ({
+    probe: purchases.map((r: any) => ({
       ts: r.ts, host: r.host, url: r.request?.url ?? r.url, curated_id: r.curated_id ?? null, tx: r.tx ?? null, ...judgeRow(r, shapes),
     })),
     other: existsSync(ingestedFile) ? JSON.parse(readFileSync(ingestedFile, "utf8")).rows.map((r: any) => ({
