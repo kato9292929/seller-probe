@@ -226,10 +226,10 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 
 ## payTo の KYA（2026-12-24 から）
 
-`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana。誰のものでもない `0x000…000` は除く）について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
+`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana。誰のものでもない `0x000…000` は除く）と、週次購入の 402 に出た payTo について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
 
-1. `kya/payto-index.json`：直近 7 日の 402 に出た payTo をホストごとにまとめた一覧。
-2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日の USDC の入金（件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたら `truncated`。実際の入金は数えた分より多い）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
+1. `kya/payto-index.json`：直近 7 日の 402 に出た payTo（無料の測定と週次購入）をホストごとにまとめた一覧。
+2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日（`from`〜`to`）の USDC の入金（Probe の支払いは除く。件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたときと読めない取引があったときは `truncated`。実際の入金は数えた分より多い）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
 3. `kya/sanctions-YYYY-MM-DD.json`：Base の payTo は Chainalysis の制裁オラクル（Ethereum mainnet の `0x40C57923924B5c5c5455c48D93317139ADDaC8fb`、`isSanctioned`）と OFAC の SDN リスト、Solana の payTo は SDN リストと照合する。鍵は要らない。
 4. `kya/clusters-YYYY-MM-DD.json`：同じ payTo・複数の payTo を出すホスト・同じ資金元・同じ送り先でつながるホストのまとまり。つながりを示す地図で、不正の証拠ではない。10 を超える payTo とつながるウォレット（取引所や決済の中継とみられるもの）はつながりに使わない。
 

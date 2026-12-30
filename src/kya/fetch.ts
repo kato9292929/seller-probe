@@ -35,12 +35,14 @@ async function baseLogs(url: string, side: "from" | "to", addrs: string[], from:
 }
 
 /** Last `days` days of USDC in and out of Base payTos, summed per pair of wallets. Times are unix seconds. */
-export async function baseTransfers(payTos: string[], days = 30, opt: { url?: string; batch?: number; chunk?: number; log?: (s: string) => void } = {}): Promise<Map<string, Transfer[]>> {
+export async function baseTransfers(payTos: string[], days = 30, opt: { url?: string; batch?: number; chunk?: number; log?: (s: string) => void; end?: number } = {}): Promise<Map<string, Transfer[]>> {
   const url = opt.url ?? KYA_BASE_RPC();
   const batch = opt.batch ?? 1500;
   const chunk = opt.chunk ?? 49_000; // publicnode caps eth_getLogs at 50,000 blocks
-  const head = Number(BigInt(await rpc(url, "eth_blockNumber", [])));
-  const start = await baseBlockAt(Math.floor(Date.now() / 1000) - days * 86_400, head);
+  const end = opt.end ?? Math.floor(Date.now() / 1000);
+  const tip = Number(BigInt(await rpc(url, "eth_blockNumber", [])));
+  const start = await baseBlockAt(end - days * 86_400, tip);
+  const head = (await baseBlockAt(end, tip + 1)) - 1; // the last block before `end`
   opt.log?.(`base: ${days} days = blocks ${start}–${head}`);
   const byPayTo = new Map<string, Map<string, Transfer>>(payTos.map((p) => [p.toLowerCase(), new Map()]));
   const read = async (side: "to" | "from") => {
@@ -64,11 +66,12 @@ export async function baseTransfers(payTos: string[], days = 30, opt: { url?: st
 }
 
 /** USDC token-balance changes of one Solana payTo's token accounts over the last `days` days. */
-export async function solanaTransfers(owner: string, days = 30, opt: { url?: string; maxSigs?: number; maxTx?: number } = {}): Promise<{ transfers: Transfer[]; truncated: boolean }> {
+export async function solanaTransfers(owner: string, days = 30, opt: { url?: string; maxSigs?: number; maxTx?: number; end?: number } = {}): Promise<{ transfers: Transfer[]; truncated: boolean }> {
   const url = opt.url ?? KYA_SOLANA_RPC();
   const maxSigs = opt.maxSigs ?? 1000;
   const maxTx = opt.maxTx ?? 60; // the public RPC takes 1–3 s per transaction; past this the payTo is marked truncated
-  const cutoff = Math.floor(Date.now() / 1000) - days * 86_400;
+  const end = opt.end ?? Math.floor(Date.now() / 1000);
+  const cutoff = end - days * 86_400;
   const accts: any = await rpc(url, "getTokenAccountsByOwner", [owner, { mint: USDC.solana }, { encoding: "jsonParsed" }]);
   const atas: string[] = (accts?.value ?? []).map((a: any) => a.pubkey);
   const transfers: Transfer[] = [];
@@ -83,7 +86,7 @@ export async function solanaTransfers(owner: string, days = 30, opt: { url?: str
       let older = false;
       for (const s of page) {
         if (s.blockTime != null && s.blockTime < cutoff) { older = true; break; }
-        if (!s.err) sigs.push(s);
+        if (!s.err && (s.blockTime ?? 0) < end) sigs.push(s);
       }
       if (older || page.length < 1000) break;
       if (sigs.length >= maxSigs) { truncated = true; break; }
@@ -93,7 +96,10 @@ export async function solanaTransfers(owner: string, days = 30, opt: { url?: str
     for (const s of sigs.slice(0, maxTx)) {
       const tx: any = await rpc(url, "getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: SOLANA_TX_VERSION, commitment: "finalized" }]).catch(() => null);
       await sleep(120);
-      if (!tx?.meta) continue;
+      if (!tx?.meta) {
+        truncated = true; // one that could not be read: what is counted is a minimum
+        continue;
+      }
       const bal = (list: any[] | undefined) => new Map((list ?? []).filter((b) => b.mint === USDC.solana).map((b) => [b.accountIndex, { owner: b.owner as string, amt: BigInt(b.uiTokenAmount?.amount ?? "0") }]));
       const pre = bal(tx.meta.preTokenBalances);
       const post = bal(tx.meta.postTokenBalances);
