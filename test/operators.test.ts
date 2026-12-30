@@ -135,3 +135,21 @@ test("run counts: one row per endpoint and day, the last; the latest run stands 
   assert.deepEqual([rep.not_measured, rep.categories.find((c) => c.key === "A1")!.count], [1, 1]);
   assert.equal(rep.items.find((i) => i.id === "a")!.last!.date, "2026-12-28");
 });
+
+test("check API: a latest purchase that was not measured is reported as such, not with an older verdict", () => {
+  const item = { id: "w", operator: "w", operator_name: "W", host: "w.io", url: "https://w.io/chat", name: "chat", category: "compute", price_usd: 0.001, network: null, reasons: {}, bazaar: null };
+  const row = (x: any) => ({ kind: "paid", pick: "curated", curated_id: "w", host: "w.io", url: "https://w.io/chat", operator: "w", http_status: null, tx: null, ...x });
+  const ok = { http_status: 200, response_bytes: 10, tx: "0xa", onchain_ok: true, authorization_used: true, chain: "base", shape_check: { published: true, checked: ["type"], problems: [] } };
+  const curated: any = { items: [item], excluded: [], excluded_counts: {}, candidates: {}, rules: [], sources: [] };
+  const check = (records: any[]): any => checkBeforePaying(mcpIndex({ records, curated, now: new Date("2026-12-29T00:00:00Z") }) as any, "https://w.io/chat", "GET", "en");
+  const timeout = row({ ts: "2026-12-28T20:21:00Z", skipped: "unreachable: timeout" });
+  for (const [earlier, verdict] of [[{ skipped: "no_usage: nothing" }, "A1"], [ok, "C3"]] as const) {
+    const v = check([row({ ts: "2026-12-14T21:00:00Z", ...earlier }), timeout]);
+    assert.deepEqual([v.latest_verdict, v.badge, v.recommendation, v.not_measured.date], [null, null, "unknown", "2026-12-28"]);
+    assert.match(v.not_measured.reason, /timeout/);
+    assert.match(v.recommendation_text, /^Not measured/);
+    assert.deepEqual(v.history, [{ date: "2026-12-14", verdict }, { date: "2026-12-28", verdict: null }]);
+  }
+  const back = check([timeout, row({ ts: "2026-12-29T00:00:00Z", ...ok })]);
+  assert.deepEqual([back.latest_verdict.code, back.not_measured], ["C3", null]);
+});

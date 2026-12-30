@@ -94,7 +94,9 @@ const NOT_MEASURED_TEXT: Record<CheckLang, string> = {
   ja: "未測定：Probe側で購入を試せていない。seller の良し悪しを示すものではない。",
   zh: "未测量：Probe 一侧未能尝试购买。这不说明卖家的好坏。",
 };
-const notMeasured = (e: IndexEndpoint) => !e.badge && !!e.latest;
+const notMeasured = (e: IndexEndpoint) => !!e.latest && !e.latest.verdict;
+/** The last purchase that got a verdict. */
+const lastJudged = (e: IndexEndpoint) => e.history.filter((h) => h.verdict).at(-1)?.date ?? null;
 const NOT_MEASURED: Record<CheckLang, string> = { en: "Not measured", ja: "未測定", zh: "未测量" };
 const RECS: Recommendation[] = ["pay_ok", "pay_ok_unverified", "caution", "do_not_pay", "may_not_settle", "unknown"];
 const REC_RULE: Record<Recommendation, string> = {
@@ -147,7 +149,7 @@ export function kyaView(index: Index, host: string) {
     verdicts = {};
     for (const e of index.endpoints) {
       if (!hs.has(normHost(new URL(e.url).host))) continue;
-      const v = e.latest?.verdict ?? "no_purchase";
+      const v = e.latest ? (e.latest.verdict ?? "not_measured") : "no_purchase";
       verdicts[v] = (verdicts[v] ?? 0) + 1;
     }
   }
@@ -185,7 +187,7 @@ function checkBeforePayingBase(index: Index, raw: string, method: string | undef
   return {
     ...base, recommendation: "unknown" as Recommendation, recommendation_text: REC_TEXT.unknown[lang], note,
     same_host_endpoints: m.host_endpoints.map((e) => ({
-      url: e.url, method: e.method, badge: e.badge, badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang), last_purchase: e.badge ? (e.latest?.date ?? null) : null, probe_page: pageUrl(e),
+      url: e.url, method: e.method, badge: e.badge, badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang), last_purchase: e.badge ? lastJudged(e) : null, probe_page: pageUrl(e),
     })),
     probe_page: pageUrl(null),
   };
@@ -253,7 +255,7 @@ export function findVerified(index: Index, a: { query?: string; network?: string
     .filter((e) => !a.network || e.network === a.network)
     .filter((e) => a.max_price == null || (e.price_usd != null && e.price_usd <= a.max_price))
     .sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url))
-    .map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e) }));
+    .map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: lastJudged(e), probe_page: pageUrl(e) }));
 }
 
 export function methodology(index: Index, lang: CheckLang) {
@@ -261,7 +263,7 @@ export function methodology(index: Index, lang: CheckLang) {
     criteria_version: index.criteria_version,
     criteria_versions: index.criteria?.versions ?? null,
     verdicts: VERDICTS.map((k) => ({ code: k, label: VERDICT_LABEL[k][lang], definition: VERDICT_DEFINITION[k][lang] })),
-    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count.", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。決済の前に402が返らなかった要求は未測定とし、数えない。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。付款前未返回 402 的请求视为未测量，不计入。" }[lang],
+    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count; while the latest one is not measured there is no badge.", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。決済の前に402が返らなかった要求は未測定とし、数えない。直近が未測定の間はバッジを出さない。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。付款前未返回 402 的请求视为未测量，不计入。最近一次未测量时不显示徽章。" }[lang],
     recommendation_table: RECS.map((r) => ({ recommendation: r, from_badge: REC_RULE[r], meaning: REC_TEXT[r][lang] })),
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "毎週月曜、Probe は自分のウォレットで対象の各エンドポイントを1回ずつ買う。対象の一覧は毎月1日に選び直す。", zh: "每周一 Probe 用自己的钱包将名单中的每个端点各购买一次。名单每月 1 日重新选定。" }[lang],

@@ -96,7 +96,8 @@ var NOT_MEASURED_TEXT = {
   ja: "\u672A\u6E2C\u5B9A\uFF1AProbe\u5074\u3067\u8CFC\u5165\u3092\u8A66\u305B\u3066\u3044\u306A\u3044\u3002seller \u306E\u826F\u3057\u60AA\u3057\u3092\u793A\u3059\u3082\u306E\u3067\u306F\u306A\u3044\u3002",
   zh: "\u672A\u6D4B\u91CF\uFF1AProbe \u4E00\u4FA7\u672A\u80FD\u5C1D\u8BD5\u8D2D\u4E70\u3002\u8FD9\u4E0D\u8BF4\u660E\u5356\u5BB6\u7684\u597D\u574F\u3002"
 };
-var notMeasured = (e) => !e.badge && !!e.latest;
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
+var lastJudged = (e) => e.history.filter((h) => h.verdict).at(-1)?.date ?? null;
 var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
@@ -147,7 +148,7 @@ function kyaView(index, host) {
     verdicts = {};
     for (const e of index.endpoints) {
       if (!hs.has(normHost(new URL(e.url).host))) continue;
-      const v = e.latest?.verdict ?? "no_purchase";
+      const v = e.latest ? e.latest.verdict ?? "not_measured" : "no_purchase";
       verdicts[v] = (verdicts[v] ?? 0) + 1;
     }
   }
@@ -185,7 +186,7 @@ function checkBeforePayingBase(index, raw, method, lang) {
       method: e.method,
       badge: e.badge,
       badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang),
-      last_purchase: e.badge ? e.latest?.date ?? null : null,
+      last_purchase: e.badge ? lastJudged(e) : null,
       probe_page: pageUrl(e)
     })),
     probe_page: pageUrl(null)
