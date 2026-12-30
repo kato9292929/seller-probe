@@ -75,7 +75,7 @@ function match(index, t) {
   const ep = t.scheme === "https" ? sameHost.find((e) => e.path === t.path && e.method === t.method) ?? null : null;
   return { kind: ep ? "endpoint" : sameHost.length ? "host_only" : "none", endpoint: ep, host_endpoints: sameHost };
 }
-var notMeasured = (e) => !e.badge && !!e.latest;
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
 var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
