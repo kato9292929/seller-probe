@@ -117,3 +117,21 @@ test("cards: the receiving addresses of the latest purchases, each once, without
   const [c] = operatorCards([it("1", "eip155:8453", evm), it("2", "base", evm.toLowerCase()), it("3", "solana", sol), it("4", "base", "0x" + "0".repeat(40)), it("5", null, null)], []);
   assert.deepEqual(c.pay_tos, [{ network: "Base", address: evm.toLowerCase() }, { network: "Solana", address: sol }]);
 });
+
+test("run counts: one row per endpoint and day, the last; the latest run stands even when it measured nothing", () => {
+  const item = (id: string) => ({ id, operator: "op", operator_name: "Op", host: "op.io", url: `https://op.io/${id}`, name: id, description: null, category: "compute", price_usd: 0.001, network: null, reasons: {} });
+  const row = (x: any) => ({ kind: "paid", pick: "curated", host: "op.io", url: "https://op.io/x", operator: "op", http_status: null, tx: null, ...x });
+  const records: any[] = [
+    row({ curated_id: "a", ts: "2026-12-14T21:00:00Z", skipped: "no_usage: nothing" }),
+    row({ curated_id: "a", ts: "2026-12-28T19:45:00Z", skipped: "unreachable: timeout" }), // a dry run's row without the mark
+    row({ curated_id: "b", ts: "2026-12-28T19:46:00Z", dry_run: true, skipped: "dry_run: signed, not sent" }),
+    row({ curated_id: "a", ts: "2026-12-28T20:21:00Z", skipped: "unreachable: timeout" }),
+    row({ curated_id: "b", ts: "2026-12-28T20:22:00Z", skipped: "no_usage: nothing" }),
+  ];
+  const curated: any = { items: [item("a"), item("b")], excluded: [], excluded_counts: {}, candidates: {}, rules: [], sources: [] };
+  const rep = curatedReport({ records, selfChecks: [], curated, now: new Date("2026-12-29T00:00:00Z") });
+  const run = rep.runs.at(-1)!;
+  assert.deepEqual([run.endpoints, run.counts.not_measured, run.counts.A1], [2, 1, 1]);
+  assert.deepEqual([rep.not_measured, rep.categories.find((c) => c.key === "A1")!.count], [1, 1]);
+  assert.equal(rep.items.find((i) => i.id === "a")!.last!.date, "2026-12-28");
+});

@@ -46,16 +46,28 @@ function evidence(r: Row, shapes?: ShapeMap) {
 
 const zero = () => Object.fromEntries([...VERDICTS, "not_measured"].map((k) => [k, 0])) as Record<Verdict | "not_measured", number>;
 
+/**
+ * One row per endpoint and day, the last one: a dry run on the day of the purchase left a row without
+ * a dry_run mark (2026-12-28, an endpoint that did not answer), which counted the endpoint twice.
+ */
+export function lastPerDay<T extends Row>(rows: T[]): T[] {
+  const last = new Map<string, T>();
+  for (const r of rows) {
+    const k = `${r.ts.slice(0, 10)}|${r.curated_id}`;
+    const cur = last.get(k);
+    if (!cur || r.ts > cur.ts) last.set(k, r);
+  }
+  return [...last.values()];
+}
+
 export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: CuratedFile | null; now: Date; operators?: OperatorMeta[]; shapes?: ShapeMap; criteria?: unknown }) {
-  const curatedRows = a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run);
-  // The latest purchase of each endpoint; a row that measured nothing (budget, deferred) does not
-  // replace a measured one.
+  const curatedRows = lastPerDay(a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run));
+  // The latest purchase of each endpoint, measured or not: an older verdict is not shown as this run's.
   const latest = new Map<string, Row>();
-  const measured = (r: Row) => judgeRow(r, a.shapes).verdict !== null;
   for (const r of curatedRows) {
     const id = String(r.curated_id);
     const cur = latest.get(id);
-    if (!cur || (measured(r) && (r.ts > cur.ts || !measured(cur))) || (!measured(cur) && r.ts > cur.ts)) latest.set(id, r);
+    if (!cur || r.ts > cur.ts) latest.set(id, r);
   }
   const items = (a.curated?.items ?? []).map((i) => ({
     id: i.id, operator: i.operator_name, operator_key: i.operator, host: i.host, url: i.url, name: i.name, description: i.description, category: i.category,
