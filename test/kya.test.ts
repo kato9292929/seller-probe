@@ -150,3 +150,19 @@ test("2-2 transfers summed per pair give the same deposits as one by one", () =>
   assert.deepEqual(pairs.get(`${A(2)}|${me}`), { from: A(2), to: me, amount: 25_007n, ts: 1, n: 3, last: 9 });
   assert.deepEqual(summarizeDeposits(BASE, me, [...pairs.values()]), summarizeDeposits(BASE, me, each));
 });
+
+test("2-2 deposits: the Probe's own payments are not counted", () => {
+  const me = A(100);
+  const s = summarizeDeposits(BASE, me, [{ from: A(7), to: me, amount: 10_000n, ts: 1 }, { from: A(1), to: me, amount: 20_000n, ts: 2 }], false, new Set([A(7)]));
+  assert.deepEqual([s.deposits_30d, s.amount_30d_usdc, s.senders_30d, s.independent_senders_30d, s.earliest_sender], [1, 0.02, 1, 1, hashAddr(A(1))]);
+});
+
+test("2-1 index: the address a weekly purchase was asked to pay is included, each host once", () => {
+  const idx = buildPayToIndex([
+    { kind: "free", host: "h", ts: "2026-12-20T00:00:00Z", network: "base", pay_to: A(1) },
+    { kind: "paid", curated_id: "x", host: "h", ts: "2026-12-21T00:00:00Z", network: "base", pay_to: A(1) },
+    { kind: "paid", curated_id: "y", host: "g", ts: "2026-12-21T00:00:00Z", network: "base", pay_to: A(2) },
+    { kind: "paid", host: "z", ts: "2026-12-21T00:00:00Z", network: "base", pay_to: A(3) },
+  ], NOW, 7);
+  assert.deepEqual(idx.entries.map((e) => [e.pay_to, e.hosts]), [[A(1), ["h"]], [A(2), ["g"]]]);
+});
