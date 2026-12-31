@@ -37,14 +37,14 @@
     "@payai/facilitator": "^2.4.6",
     "@radix-ui/react-dialog": "^1.3.1",
     "@radix-ui/react-slot": "^1.5.0",
-    "@solana/kit": "^5.5.1",
+    "@solana/kit": "^8.7.0",
     "@upstash/redis": "^1.41.1",
     "@vercel/og": "^1.1.0",
-    "@x402/core": "^2.28.0",
-    "@x402/evm": "^2.28.0",
-    "@x402/extensions": "^2.28.0",
-    "@x402/fetch": "^2.28.0",
-    "@x402/svm": "^2.28.0",
+    "@x402/core": "~2.31.0",
+    "@x402/evm": "~2.31.0",
+    "@x402/extensions": "~2.31.0",
+    "@x402/fetch": "~2.31.0",
+    "@x402/svm": "~2.31.0",
     "@x402jp/delivery-receipt-verify": "^0.1.1",
     "bs58": "^6.0.0",
     "class-variance-authority": "^0.7.1",
@@ -54,7 +54,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.6.1",
-    "viem": "^2.57.5",
+    "viem": "^2.58.18",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -68,6 +68,6 @@
     "tailwindcss-animate": "^1.0.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vite": "^6.4.4"
+    "vite": "^6.4.6"
   }
 }
