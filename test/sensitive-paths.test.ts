@@ -68,7 +68,11 @@ test("every listed place exists in the repository", async () => {
 
 test("the workflow runs main's check and never the pull request's code", () => {
   const yml = readFileSync(join(ROOT, DIR, "sensitive-paths.yml"), "utf8");
-  assert.match(yml, /^on:\n  pull_request_target:/m);
+  assert.match(yml, /^on:\n  workflow_run:\n    workflows: \[ci\]\n/m);
+  // GitHub refuses to start it in a public repository (2026-12-31: startup_failure).
+  assert.doesNotMatch(yml, /^  pull_request_target:/m);
+  // It follows the run named "ci", which has to exist for every pull request.
+  assert.match(readFileSync(join(ROOT, DIR, "ci.yml"), "utf8"), /^name: ci\n[\s\S]*^  pull_request:\n/m);
   assert.match(yml, /ref: main\n/);
   assert.doesNotMatch(yml, /git (checkout|merge|switch)|npm |npx /);
 });
