@@ -61,7 +61,7 @@ test("other files are not listed, nor a name that only begins like a listed file
 test("every listed place exists in the repository", async () => {
   const src = readFileSync(join(ROOT, SCRIPT), "utf8");
   const paths = [...src.slice(src.indexOf("PATHS = ["), src.indexOf("];")).matchAll(/"(.+?)"/g)].map((m) => m[1]);
-  assert.equal(paths.length, 14);
+  assert.equal(paths.length, 19);
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).split("\n");
   for (const p of paths) assert.ok(files.some((f) => (p.endsWith("/") ? f.startsWith(p) : f === p)), p);
 });
