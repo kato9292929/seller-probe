@@ -1,0 +1,42 @@
+name: sensitive-paths
+# Shows, as one comment on the pull request, which of its files touch the purchase, the verdict, the
+# totals or their settings (sensitive-paths.mjs). It only shows them; it does not block the merge.
+# pull_request_target: the workflow and the script are main's, so a pull request cannot change its own
+# check. The pull request's commits are only fetched for `git diff`: never checked out, never run.
+on:
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: sensitive-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pull/head"
+      - name: List the files
+        run: |
+          node .github/workflows/sensitive-paths.mjs "$BASE" "$HEAD" > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Show them on the pull request
+        run: |
+          ID=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- sensitive-paths -->"))) | .id' | head -n 1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@"$RUNNER_TEMP/body.md" --silent
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/body.md" --silent
+          fi
