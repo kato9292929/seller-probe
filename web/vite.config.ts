@@ -32,5 +32,10 @@ export default defineConfig({
   root: __dirname,
   plugins: [react(), scoresDev()],
   resolve: { alias: { "@": resolve(__dirname, "src") } },
-  build: { outDir: DIST, emptyOutDir: true },
+  build: {
+    outDir: DIST,
+    emptyOutDir: true,
+    // An update has an HTML file of its own, so its title and share image are there without JavaScript.
+    rollupOptions: { input: [resolve(__dirname, "index.html"), resolve(__dirname, "updates/kya/index.html")] },
+  },
 });

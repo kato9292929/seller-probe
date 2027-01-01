@@ -16,8 +16,7 @@ async function handle(req) {
     return await m.handleQuest(req);
   } catch (e) {
     console.error("quest failed", e);
-    const detail = String(e?.message ?? e).slice(0, 200);
-    return Response.json({ error: "quest_error", detail }, { status: 500 });
+    return m.errorResponse(e);
   }
 }
 var GET = handle;

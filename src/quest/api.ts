@@ -13,6 +13,12 @@ import { VERDICT_LABEL, type Verdict } from "../verdict.js";
 import { type QuestConfig, questConfig } from "./config.js";
 import { type Prepared, type Shape, json, paidRoute, resourceServerFor, routeConfig, facilitatorFor } from "./paywall.js";
 import { K, dayOf, leaderboard, lower, stats, weekOf } from "./points.js";
+
+async function statsBody(s: Store, now: Date) {
+  const days = await stats(s, now);
+  const sum = (k: "payments" | "from_agents" | "from_external" | "free_funded" | "self_funded") => days.reduce((n, d) => n + d[k], 0);
+  return { totals_30d: { payments: sum("payments"), from_agents: sum("from_agents"), from_external: sum("from_external"), free_funded: sum("free_funded"), self_funded: sum("self_funded") }, days };
+}
 import { type Store, upstashStore } from "./store.js";
 import { type Account, type Wallets, cdpWallets } from "./wallets.js";
 import { shareHtml, shareImage } from "./share.js";
@@ -139,7 +145,7 @@ export function questHandler(d: Deps) {
     if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
     server ??= resourceServerFor(facilitatorFor(cfg));
     let h = routes.get(`${op}|${originOf(req)}`);
-    if (!h) routes.set(`${op}|${originOf(req)}`, (h = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare })));
+    if (!h) routes.set(`${op}|${originOf(req)}`, (h = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare, now })));
     return h(req);
   };
   const verdict = paid("verdict", "Seller Probe verdict for an x402 endpoint before you pay it: recommendation, latest verdict, badge over the last three weekly purchases, evidence tx and the input the Probe sent.", VERDICT_SHAPE, verdictPrepare);
@@ -204,14 +210,18 @@ export function questHandler(d: Deps) {
       await d.store!.del(`q:free:${addr}`);
       return { granted: false, reason: "daily_cap_reached" };
     }
+    let operator: string | undefined;
     try {
-      const tx = await d.wallets!.sendUsdc(await d.wallets!.operator(), agent.address, amount);
+      const op = await d.wallets!.operator();
+      operator = op.address;
+      const tx = await d.wallets!.sendUsdc(op, agent.address, amount);
       await d.store!.set(`q:free:${addr}`, { at: now().toISOString(), tx, amount: amount.toString() });
+      await d.store!.set(K.freeLeft(addr), Number(amount), { ex: 400 * DAY });
       return { granted: true, runs: cfg.freeRuns, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` };
     } catch (e) {
       await d.store!.incrby(capKey, -Number(amount));
       await d.store!.del(`q:free:${addr}`);
-      return { granted: false, reason: "transfer_failed", message: (e as Error).message.slice(0, 200) };
+      return { granted: false, reason: "transfer_failed", message: (e as Error).message.slice(0, 200), operator };
     }
   }
 
@@ -327,6 +337,7 @@ export function questHandler(d: Deps) {
     const bal = await d.wallets!.balance(agent.address);
     if (bal <= 0n) return json(400, { error: "empty", message: "Nothing to withdraw" });
     const tx = await d.wallets!.withdraw(agent, getAddress(addr), bal);
+    await d.store!.del(K.freeLeft(addr)); // unspent free runs left with the withdrawal
     return json(200, { amount_usdc: Number(bal) / 1e6, to: addr, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` });
   }
 
@@ -356,7 +367,7 @@ export function questHandler(d: Deps) {
       case "run-step": return runStep(req);
       case "withdraw": return withdraw(req);
       case "leaderboard": return d.store ? json(200, { ...(await leaderboard(d.store, now())), note: "Prizes go only to addresses that joined by signing in (joined: true)." }, { "cache-control": "public, max-age=30" }) : needStore()!;
-      case "stats": return d.store ? json(200, { days: await stats(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts." }, { "cache-control": "public, max-age=60" }) : needStore()!;
+      case "stats": return d.store ? json(200, { ...(await statsBody(d.store, now())), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts. free_funded: paid from the free runs the Probe funded; self_funded: paid with the participant's or external payer's own USDC." }, { "cache-control": "public, max-age=60" }) : needStore()!;
       default: return json(404, { error: "not_found" });
     }
   }
@@ -389,4 +400,5 @@ export async function handleQuest(req: Request): Promise<Response> {
   const pub = new Request(`${origin}/quest/api/${op}${qs ? `?${qs}` : ""}`, { method: req.method, headers: req.headers, body: req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer() });
   return handler.route(pub);
 }
+export { errorResponse } from "./cdp-error.js";
 export { SITE };

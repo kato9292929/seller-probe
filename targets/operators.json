@@ -9,7 +9,7 @@
    "party": "1P",
    "via": [],
    "domain": "quicknode.com",
-   "category": "other",
+   "category": "compute",
    "official_slug": "quicknode",
    "logo": "/logos/quicknode.ico",
    "logo_source": "official"
@@ -21,7 +21,7 @@
    "party": "1P",
    "via": [],
    "domain": "messari.io",
-   "category": "media",
+   "category": "data",
    "official_slug": "messari",
    "logo": "/logos/messari.svg",
    "logo_source": "official"
@@ -81,7 +81,7 @@
    "party": "1P",
    "via": [],
    "domain": "claw402.ai",
-   "category": "messaging",
+   "category": "compute",
    "official_slug": "claw402",
    "logo": "/logos/claw402.ico",
    "logo_source": "official"
@@ -93,7 +93,7 @@
    "party": "1P",
    "via": [],
    "domain": "agent402.tools",
-   "category": "messaging",
+   "category": "compute",
    "official_slug": "agent402",
    "logo": "/logos/agent402.svg",
    "logo_source": "official"
@@ -105,7 +105,7 @@
    "party": "1P",
    "via": [],
    "domain": "pocket.network",
-   "category": "compute",
+   "category": "data",
    "official_slug": "agentic-portal",
    "logo": "/logos/agentic-portal.svg",
    "logo_source": "official"
@@ -129,7 +129,7 @@
    "party": "1P",
    "via": [],
    "domain": "api-xpay.com",
-   "category": "data",
+   "category": "compute",
    "official_slug": "x-pay",
    "logo": "/logos/x-pay.png",
    "logo_source": "official"
@@ -165,7 +165,7 @@
    "party": "1P",
    "via": [],
    "domain": "onesource.io",
-   "category": "compute",
+   "category": "data",
    "official_slug": "onesource",
    "logo": "/logos/onesource.ico",
    "logo_source": "official"
@@ -201,7 +201,7 @@
    "party": "1P",
    "via": [],
    "domain": "twit.sh",
-   "category": "search",
+   "category": "data",
    "official_slug": "twit-sh",
    "logo": "/logos/twit-sh.ico",
    "logo_source": "official"
@@ -213,7 +213,7 @@
    "party": "1P",
    "via": [],
    "domain": "coingecko.com",
-   "category": "search",
+   "category": "data",
    "official_slug": "coingecko",
    "logo": "/logos/coingecko.ico",
    "logo_source": "official"
@@ -237,7 +237,7 @@
    "party": "1P",
    "via": [],
    "domain": "botpay.network",
-   "category": "compute",
+   "category": "other",
    "official_slug": "botpay",
    "logo": "/logos/botpay.png",
    "logo_source": "official"
@@ -309,7 +309,7 @@
    "party": "1P",
    "via": [],
    "domain": "tbs-digital.com",
-   "category": "search",
+   "category": "data",
    "official_slug": "tbs-digital-com",
    "logo": "/logos/tbs-digital-com.svg",
    "logo_source": "official"
@@ -345,7 +345,7 @@
    "party": "1P",
    "via": [],
    "domain": "ssh.autos",
-   "category": "messaging",
+   "category": "data",
    "official_slug": "automatic",
    "logo": "/logos/automatic.svg",
    "logo_source": "official"
@@ -357,7 +357,7 @@
    "party": "1P",
    "via": [],
    "domain": "techswitch.ca",
-   "category": "search",
+   "category": "compute",
    "official_slug": "api-wild",
    "logo": null,
    "logo_source": "initials"

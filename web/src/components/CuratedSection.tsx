@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getJson } from "@/lib/data";
 import { type Lang, useLang } from "@/lib/i18n";
-import { BADGE_NOTE, RESULT_GROUPS, groupOf, resultLabel } from "@/lib/results";
+import { BADGE_NOTE, NOT_MEASURED, NOT_MEASURED_WHY, RESULT_GROUPS, WITHHELD, WITHHELD_TEXT, groupOf, resultLabel } from "@/lib/results";
 import { SectionTitle } from "./SectionTitle";
 
 type Check = { name: string; result: "pass" | "fail" | "not_checked"; detail: string };
@@ -37,7 +37,7 @@ export type Curated = {
   own_sellers: { target: string; host: string; date: string; url: string | null; category: string | null; category_key?: string | null; reason: string | null; http_status: number | null; tx: string | null; chain: string | null; response_sha256: string | null; receipt_ok: boolean | null }[];
 };
 
-/** Criteria v2 verdicts: C3 green, C1/C2 filled, the rest outlined (the code is always shown with the word). */
+/** Criteria v3 verdicts: C3 green, C1/C2 filled, the rest outlined (the code is always shown with the word). */
 export const TONE: Record<string, "accent" | "outline" | "default"> = {
   C3: "accent", C2: "default", C1: "default",
   C4: "outline", B1: "outline", B2: "outline", B3: "outline", B4: "outline", A1: "outline", A2: "outline", A3: "outline",
@@ -108,7 +108,7 @@ export function CuratedSection() {
       el.scrollIntoView();
     }
   }, [d]);
-  const items = (d?.items ?? []).filter((i) => !cat || groupOf(i.last?.category) === cat || i.last?.category === cat);
+  const items = (d?.items ?? []).filter((i) => !cat || (cat === "N" && !!i.last && !i.last.category) || groupOf(i.last?.category) === cat || i.last?.category === cat);
   const countOf = (codes: string[]) => (d?.categories ?? []).filter((c) => codes.includes(c.key)).reduce((n, c) => n + c.count, 0);
   const notBought = t({ ja: "未購入", en: "Not bought", zh: "未购买" });
   const slash = lang === "en" ? " / " : "／";
@@ -152,6 +152,13 @@ export function CuratedSection() {
                 <TableCell className="text-right tabular-nums">{d?.last_run ? countOf(g.codes) : "—"}</TableCell>
               </TableRow>
             ))}
+            <TableRow className="cursor-pointer" onClick={() => setCat(cat === "N" ? "" : "N")}>
+              <TableCell className="whitespace-normal">
+                <Badge variant="outline" className="whitespace-normal">{t(NOT_MEASURED)}</Badge>
+              </TableCell>
+              <TableCell className="whitespace-normal text-sm text-muted-foreground">{t(NOT_MEASURED_WHY)}</TableCell>
+              <TableCell className="text-right tabular-nums">{d?.last_run ? (d.not_measured ?? 0) : "—"}</TableCell>
+            </TableRow>
           </TableBody>
         </Table>
       </div>
@@ -210,6 +217,12 @@ export function CuratedSection() {
                     ))}
                   </TableRow>
                 ))}
+                <TableRow>
+                  <TableCell className="whitespace-nowrap text-sm">{t(NOT_MEASURED)}</TableCell>
+                  {d.runs.slice(-6).map((r) => (
+                    <TableCell key={r.date} className="text-right tabular-nums">{r.counts.not_measured ?? 0}</TableCell>
+                  ))}
+                </TableRow>
               </TableBody>
             </Table>
           </div>
@@ -237,7 +250,7 @@ export function CuratedSection() {
         {items.map((i) => (
           <details key={i.id} id={`ep-${i.id}`} className="scroll-mt-8 rounded-lg border bg-card/60 px-4 py-3">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
-              <Badge variant={TONE[i.last?.category ?? ""] ?? "outline"}>{categoryLabel(d?.categories, i.last?.category, lang, notBought)}</Badge>
+              <Badge variant={TONE[i.last?.category ?? ""] ?? "outline"}>{categoryLabel(d?.categories, i.last?.category, lang, i.last ? NOT_MEASURED[lang] : notBought)}</Badge>
               <span className="font-medium">{i.host}</span>
               <span className="break-all text-sm text-muted-foreground">
                 {i.last?.request?.method ?? ""} {new URL(i.url).pathname}
@@ -359,6 +372,7 @@ export function CuratedSection() {
           </div>
         </>
       )}
+      <KyaBlock />
     </section>
   );
 }
@@ -368,7 +382,7 @@ export function EndpointDetail({ i }: { i: Item }) {
   const { t, lang } = useLang();
   const r = i.reasons;
   return (
-    <div className="mt-3 space-y-2 text-sm">
+    <div className="mt-3 space-y-2 text-sm [overflow-wrap:anywhere]">
       <p className="text-muted-foreground">
         {t({
           ja: `選んだ理由：${r.listed_in.join(", ")}（運営者 tx ${r.operator_tx ?? "—"}・buyer ${r.operator_buyers ?? "—"}、${r.operator_stats_source}）／エンドポイント 30日 ${r.endpoint_calls_30d ?? "—"} 回・${r.endpoint_payers_30d ?? "—"} 人（${r.endpoint_stats_source}）`,
@@ -380,7 +394,7 @@ export function EndpointDetail({ i }: { i: Item }) {
         <>
           {i.last.reason && (
             <p>
-              {t({ ja: "判定の根拠：", en: "Basis: ", zh: "判定依据：" })}
+              {i.last.category ? t({ ja: "判定の根拠：", en: "Basis: ", zh: "判定依据：" }) : t({ ja: "未測定（Probe側で購入を試せていない）：", en: "Not measured (the Probe could not try the purchase): ", zh: "未测量（Probe 一侧未能尝试购买）：" })}
               {i.last.reason}
             </p>
           )}
@@ -443,11 +457,54 @@ export function EndpointDetail({ i }: { i: Item }) {
             </ul>
           )}
           {(i.last.body_head || i.last.error_body) && (
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">{i.last.body_head ?? i.last.error_body}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">{i.last.body_head === WITHHELD ? t(WITHHELD_TEXT) : (i.last.body_head ?? i.last.error_body)}</pre>
           )}
         </>
       ) : (
         <p className="text-muted-foreground">{t({ ja: "まだ購入していません。", en: "Not bought yet.", zh: "尚未购买。" })}</p>
+      )}
+    </div>
+  );
+}
+
+type KyaFile = {
+  method: Record<"ja" | "en" | "zh", { fields: Record<string, string>; note: string }>;
+  summary: {
+    pay_tos: { base: number; solana: number } | null; with_deposits_30d: number | null; sanctioned: number | null; sanctions_checked_at: string | null;
+    clusters: { groups: number; largest_hosts: number } | null;
+  } | null;
+};
+
+/** payTo KYA: what each field of the check's kya block means (/data/kya.json, written by npm run score). */
+function KyaBlock() {
+  const { t, lang } = useLang();
+  const [k, setK] = useState<KyaFile | null>(null);
+  useEffect(() => {
+    fetch("/data/kya.json").then(async (r) => r.ok && setK(await r.json()), () => {});
+  }, []);
+  if (!k) return null;
+  const m = k.method[lang];
+  const s = k.summary;
+  return (
+    <div id="kya" className="mt-12 rounded-xl border bg-card/60 p-6">
+      <h3 className="mb-2 text-lg font-medium">{t({ ja: "payTo の KYA（決済前の照会の kya）", en: "payTo KYA (the kya block of a check)", zh: "payTo 的 KYA（付款前查询中的 kya）" })}</h3>
+      <dl className="space-y-2 text-sm">
+        {Object.entries(m.fields).map(([f, d]) => (
+          <div key={f}>
+            <dt className="font-mono text-foreground">{f}</dt>
+            <dd className="text-muted-foreground">{d}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 text-sm text-muted-foreground">{m.note}</p>
+      {s?.pay_tos && (
+        <p className="mt-4 text-sm tabular-nums">
+          {t({
+            ja: `payTo ${s.pay_tos.base + s.pay_tos.solana}（Base ${s.pay_tos.base}・Solana ${s.pay_tos.solana}）、直近30日に入金 ${s.with_deposits_30d ?? "—"}、制裁リスト ${s.sanctioned ?? "—"}、まとまり ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} ホスト）`,
+            en: `payTos ${s.pay_tos.base + s.pay_tos.solana} (Base ${s.pay_tos.base}, Solana ${s.pay_tos.solana}); with deposits in 30 days ${s.with_deposits_30d ?? "—"}; on a sanctions list ${s.sanctioned ?? "—"}; groups ${s.clusters?.groups ?? "—"} (largest ${s.clusters?.largest_hosts ?? "—"} hosts)`,
+            zh: `payTo ${s.pay_tos.base + s.pay_tos.solana} 个（Base ${s.pay_tos.base}、Solana ${s.pay_tos.solana}）；最近 30 天有入金 ${s.with_deposits_30d ?? "—"}；在制裁名单上 ${s.sanctioned ?? "—"}；关联群 ${s.clusters?.groups ?? "—"}（最大 ${s.clusters?.largest_hosts ?? "—"} 个主机）`,
+          })}
+        </p>
       )}
     </div>
   );

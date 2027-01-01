@@ -48,7 +48,7 @@ src/
   probe-free.ts      §3.1 無料の測定
   probe-paid.ts      §3.2 有料の測定（not_delivered の判定を含む）
   outcome.ts         有料の測定の区分（delivered / not_delivered / request_rejected / failed）。古いログも同じ規則で読む
-  verdict.ts         判定基準 v2：どこで発生した購入にも同じ区分を付ける classify（A1〜C4）と、古いログ行の読み方
+  verdict.ts         判定基準 v3：どこで発生した購入にも同じ区分を付ける classify（A1〜C4）と、古いログ行の読み方
   ingest.ts          records/purchases.jsonl（ほかの作業からの購入）の検査とチェーン上の送金の反映
   pay.ts             支払いクライアント（@x402/* 2.28、exact・公式 USDC・Solana/Base 本番のみ）
   budget.ts          1 コール $0.05・7 日間 $25 の強制
@@ -103,24 +103,31 @@ web/                 公開ページ（React + Vite + Tailwind + shadcn/ui）。
 - 公式サイト x402jp.com の事業者一覧（「x402 Endpoint」欄）に **1P** として載っている事業者は、x402 の取引件数に関係なく必ず入れる。一覧は選び直しのたびに x402jp.com のページから読み、ホストは同じ元データ（kato9292929/endpoint の `data/services.json`）から引く（ページが読めないときは services.json の先頭 10 件のうち 1P）。1 事業者あたり 0 より大きく $0.05 以下のエンドポイントを呼び出し数の多い順に最大 2 本、無ければ 1 本だけ（買うと A2 価格超過）。この分の枠を先に確保し、残りを下の規則で埋める。3P は入れない。
 - 1 運営者あたり最大 3 件（x402scan が同じ payTo でまとめるホストは 1 運営者）。0 より大きく 1 コールの上限（$0.05。2026-12-01 までは $0.01）以下の価格のエンドポイントを、Bazaar の 30 日呼び出し数の多い順に選ぶ（安い順は優先しない）。全体で 80 件を超えたら運営者の tx 数の多い順に 80 件。各件に「選んだ理由」（出どころ・tx 数・buyer 数）を残す。
 
+売り物ではない URL（口座情報・利用履歴、`/health` などの動作確認、API の入口だけの URL）と、前払いの残高でしか使えない seller（`config/seller-usage.json` の `prepaid_only`）は入れない。個人の情報を返すもの（人物・連絡先の検索、個人のプロフィール）も入れない（応答の先頭を `log/` とサイトで公開しているため。`src/curated/curate.ts` の `personalData`）。価格が載っていないものは、支払いなしの要求に 402 で価格が返ったときだけ入れる。どのカタログにも載っていない売り物は、公式ドキュメントで確かめて `products` に書く。
+
+**公式ドキュメントで確かめた呼び方**（`config/seller-usage.json` の `inputs`・`headers`）：下の定義より先に使う。1 件ずつ、見たページ（`source_url`）と確かめた日（`checked`）を書く。402 の本文に見積もり番号（`context.quote_id`）があれば `X-Quote-ID` に付けて支払い、記録に `quote_id_sent` を残す。402 に支払い方が複数あるとき（前払い $10 と都度払い $0.001 など）は、上限内の都度払いを選ぶ。
+
 **要求の組み立て**（`src/curated/request.ts`）：① 402 の定義（v2 `extensions.bazaar`、v1 `accepts[].outputSchema.input`）→ ② x402 Endpoint `/api/endpoints/:id` → ③ Bazaar → ④ 売り手の OpenAPI・llms.txt・PAY.md の順に探し、最初に見つかったものを使う。値は定義の例、無ければ型の代表値（AAPL・Tokyo・USDC のコントラクトなど）を使い、何を使ったかを `request.values` に残す。冪等キー・nonce は毎回新しく作る。どこにも無ければ払わない（「使い方が公開されていない」）。
 
 **買う前の確認と購入**（`src/curated/buy.ts`、`npm run probe:curated`、毎週月曜）：同じ要求を支払いなしで送り、402 が返ったときだけ払う（400 などなら払わない）。上限・署名・試行の記録・送金の照合は従来の有料の測定と同じ（`src/probe-paid.ts`）。同じホストへの購入は並行しない。
 
-**判定（判定基準 v2、2026-12-02 から）**（`src/verdict.ts` の `classify`）：どこで発生した購入でも同じ 1 つの関数で、観測できる事実だけから区分を決める。人が区分を書くことはない。上から当てはまったところで確定する。
+**判定（判定基準 v3、2026-12-27 から）**（`src/verdict.ts` の `classify`）：どこで発生した購入でも同じ 1 つの関数で、観測できる事実だけから区分を決める。人が区分を書くことはない。上から当てはまったところで確定する。
 
 | 段階 | 根拠 | 区分 |
 |---|---|---|
 | A 決済の前に止めた | 使い方（入力の形）が公開されていない／402 の金額が上限を超える／対応していない方式・ネットワーク | A1 使い方の公開なし／A2 価格超過／A3 方式・ネットワーク非対応 |
-| B 代金が動いていない（チェーン上で送金が確定していない） | 応答が 4xx（402 以外）／402 が返り続けた／5xx・時間切れ／2xx | B1 送金なし・断られた／B2 送金なし・決済を受け付けない／B3 送金なし・seller側の障害／B4 送金なし・届いた |
+| 未測定 | 決済を付けて送る前に 402 以外（200・400・401・404・5xx）が返った、または応答がない。支払いを一度も送っていないので、seller の結果に数えない | （区分なし） |
+| B 支払いを送ったが、代金が動いていない（チェーン上で送金が確定していない） | 応答が 4xx（402 以外）／402 が返り続けた／5xx・時間切れ／2xx | B1 送金なし・断られた／B2 送金なし・決済を受け付けない／B3 送金なし・seller側の障害／B4 送金なし・届いた |
 | C 代金が動いた（チェーン上で送金が確定している） | 2xx 以外・時間切れ・本文が空の 2xx／2xx で公開された出力の形に合わない／合う／形が公開されていない | C1 払ったが届かない／C2 届いた・説明と違う／C3 届いた・説明どおり／C4 届いた・形は確認できない |
 
 - 代金が動いたかはチェーンだけで決める（Base は EIP-3009 の `authorizationState` か tx の receipt、Solana は署名した取引の確定）。応答のヘッダーや本文は根拠にしない。
 - B1・B2 では、Probe の入力と seller のどちらに原因があるかを判定しない（v1 の「入力が合わない」「入力不足」は廃止）。送った入力の出どころと応答の本文（先頭 500 文字）を記録に残す。
 - C2・C3 で照らし合わせるのは、seller が公開した出力の形（Bazaar・402 の output のスキーマか応答例）だけ：必須の項目・型・content-type。送った値が出力に含まれるかは、公開されたスキーマがその項目を必須にしている場合だけ見る。鮮度・説明文から推した種類・「誤りに見える」本文などは見ない。本文はその場で照らし合わせ、本文そのものは残さない（先頭 500 文字・SHA-256・キーと型の骨組みを残す）。
 - B4（送金なしで 2xx が届いた）は表に無い組み合わせのため足した区分。
-- 事業者のバッジは直近 3 回の購入から機械的に出す：各回はその回に買ったエンドポイントのうち一番悪い区分、3 回のうち 2 回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」。3 回に満たなければ直近 1 回の区分に「記録 N 回」を付ける。
+- 事業者のバッジは直近 3 回の購入から機械的に出す：未測定の回は数えない。各回は、その回に支払いを送ったエンドポイントの区分がそろえばその区分、届いたものと届かなかったものがあれば「一部届いた」（件数つき）、全部届いて区分が違えば「届いた・結果は混在」、C1 があれば C1。3 回のうち 2 回以上そろった区分を出し、そろわなければ「結果が週ごとに変わる」。3 回に満たなければ直近 1 回の区分に「記録 N 回」を付ける。
 - 基準を変えたら版を上げ（`src/verdict.ts` の `CRITERIA_VERSION`、`config/criteria-versions.json`）、全履歴を読み直しで判定し直す（`log/` は書き換えない）。週ごとの比較は同じ版どうしだけ。公開済みの記事の数字は書き換えず、どの版の数字かを `config/published-figures.json` に残す。古い行（v1 の確認結果を持つ行）は、その中の v2 の事実（スキーマの必須項目と型・JSON の型・空の本文）だけを読む。どの出力スキーマが入力の返却を必須にしているかは `targets/output-shapes.json`（過去のすべての選定から作成）で引く。
+
+**個人の情報**（`src/personal.ts`）：返ってきた本文の全体に、LinkedIn の個人ページ、メールアドレス、電話番号のどれかが含まれていれば、本文の先頭（`body_head`）を `log/` に書かず「個人情報を含むため記録しない」と残す。エラー文は該当部分だけを消す。判定・金額・tx・ハッシュは残す。公開するときにも同じ検査をする。`log/` は書き換えない決まりだが、2026-12-07 と 2026-12-14 の StableEnrich `exa/search` の 2 行だけは例外として、2026-12-27 に本文を消した（人物の検索結果に個人の名前と LinkedIn の URL があったため。行の `body_head_removed` に日付と理由）。
 
 **公開**（`dist/data/curated.json`、ページの「使い方どおりに買った結果」）：区分の定義表、週ごとの件数（同じ版で判定し直したもの）、購入ごとの要求（メソッド・URL・パラメータ。支払いヘッダ・署名は載せない）・ステータス・本文の SHA-256・tx・出力の形の照合、選び方と除外の件数。全購入の判定（v2 と、比較用の v1）は `dist/data/verdicts.json`。2026-11-07 までの「払ったのに届かない」は、ログを書き換えずに読む時に同じ判定へ読み直して載せる。自社の JIN・OSD は別の欄。
 
@@ -194,6 +201,7 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 - `payto_stable` は比較できたときだけ、`latency_paid` は納品できた回だけ数える。
 - 応答時間は 1000 ms 以下を 1、10000 ms 以上を 0 として線形に換算。
 - `not_delivered` は `1 − 発生率`。
+- 2026-12-23 以降の毎日の計測で、Probe 側の名前解決の詰まりによって出たタイムアウト（`dns_ms` のない行）は数えない（`src/probe-fault.ts`。`log/` は書き換えない）。
 - 有料の測定がないホストは無料の項目だけで計算し、`coverage: "free_only"`。`request_rejected` しかないホストもここに入る。
 - `request_rejected` の行は有料の項目（settle_ok・onchain_ok・delivered・not_delivered・latency_paid）のどれにも入れない。
 
@@ -209,12 +217,23 @@ score = 100 × Σ(重み × 合格率) ÷ Σ(重み)    （観測のない項目
 
 | 順 | ファイル:行 | 内容 |
 |---|---|---|
-| 定義 | `src/config.ts:37` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
-| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:120` で呼ぶ） |
-| 2 | `src/budget.ts:30` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:31`、定義は `src/config.ts:39`）も見る。署名の前に `src/probe-paid.ts:134` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
+| 定義 | `src/config.ts:40` | `perCall: 50_000n`（USDC 6 桁で $0.05）。env や設定ファイルからは変えられない |
+| 1 | `src/pay.ts:56` | `refuseReason`：402 の金額が `LIMITS.perCall` を超える提示は買わない（`src/probe-paid.ts:140` で呼ぶ） |
+| 2 | `src/budget.ts:41` | `assertWithinBudget`：同じ上限を再検査し、7 日間 $25（`src/budget.ts:42`、定義は `src/config.ts:42`）も見る。署名の前に `src/probe-paid.ts:154` で呼ぶ。並行して買うときは、上限の検査・署名・試行の記録を 1 件ずつ順に行う（`SpendTracker`）ので、同時に上限を越えることはない |
 | 3 | `src/pay.ts:24` | 支払いライブラリ（`@x402/core`）の `spendControls.maxAmountPerPayment: "$0.05"`。上の 2 つを抜けても署名しない二重の柵 |
 
-署名は 1・2 を通った後の `src/probe-paid.ts:146`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:41` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
+署名は 1・2 を通った後の `src/probe-paid.ts:166`（`signFor`）でだけ行う。対象選定時のカタログ価格の上限（`src/config.ts:44` の `catalogMaxPriceUsd`）は対象を絞るためのもので、支払いの強制ではない。
+
+## payTo の KYA（2026-12-24 から）
+
+`npm run kya` が、毎日の無料の測定で集めた payTo（Base `eip155:8453` と Solana。誰のものでもない `0x000…000` は除く）と、週次購入の 402 に出た payTo について、次の順に調べて `kya/` に新しいファイルとして書く（`log/` は書き換えない）。
+
+1. `kya/payto-index.json`：直近 7 日の 402 に出た payTo（無料の測定と週次購入）をホストごとにまとめた一覧。
+2. `kya/deposits-YYYY-MM-DD.json`：直近 30 日（`from`〜`to`）の USDC の入金（Probe の支払いは除く。件数・金額・送り手の数・payTo から USDC を受け取ったことのない送り手の数）。Base は USDC コントラクトの `eth_getLogs`、Solana は USDC トークン口座の残高の増減（1 payTo 60 件まで、超えたときと読めない取引があったときは `truncated`。実際の入金は数えた分より多い）。送り手のアドレスは数だけを持ち、資金元と送り先はハッシュ（`h-…`）でだけ残す。
+3. `kya/sanctions-YYYY-MM-DD.json`：Base の payTo は Chainalysis の制裁オラクル（Ethereum mainnet の `0x40C57923924B5c5c5455c48D93317139ADDaC8fb`、`isSanctioned`）と OFAC の SDN リスト、Solana の payTo は SDN リストと照合する。鍵は要らない。
+4. `kya/clusters-YYYY-MM-DD.json`：同じ payTo・複数の payTo を出すホスト・同じ資金元・同じ送り先でつながるホストのまとまり。つながりを示す地図で、不正の証拠ではない。10 を超える payTo とつながるウォレット（取引所や決済の中継とみられるもの）はつながりに使わない。
+
+`/api/v1/check` と MCP の `check_seller_before_paying` は、結果を `kya`（`pay_to`・`sanctioned`・`cluster`・`independent_senders_30d`・`checked_at`）として返す。`sanctioned: true` のときだけ推奨を `do_not_pay` にし、ほかの項目は参考情報。週次購入が終わると、成功・失敗に関係なく `kya-weekly` で動く（手動の dry-run のあとは動かない）。
 
 ## 実行
 
@@ -273,12 +292,30 @@ npm run wallet:new
 |---|---|---|---|
 | `free-daily.yml` | 毎日 03:17 | ○ | targets → 無料の測定 → RFQ スナップショット → `log/` `targets/` `data/` を main にコミット |
 | `paid-weekly.yml` | 月曜 04:41 | ○（`dry_run` 入力、既定 true） | 厳選エンドポイントの購入（`npm run probe:curated`）→ `log/` を main にコミット |
+| `kya-weekly.yml` | paid-weekly が終わるたび（失敗も含む。手動の dry-run を除く） | ○ | payTo の KYA（`npm run kya`、支払いなし）→ `kya/` を main にコミット |
 | `curate-monthly.yml` | 毎月 1 日 02:23 | ○ | 選び直し（`npm run curate`、支払いなし）→ `targets/curated.json` を main にコミット |
 | `self-check-weekly.yml` | 月曜 05:53 | ○ | 自社への再送・キャッシュ試験 → `self-check/` を main にコミット |
+| `auto-check.yml` | free-daily・paid-weekly・kya-weekly が終わるたび（失敗・打ち切りも含む） | ○ | 記録の点検（下の「自動点検」、支払いなし）→ `status/anomalies.json` を main にコミット、GitHub Issue |
 
-- 4 つとも `permissions: contents: write`、`concurrency: probe-data`（直列）、checkout は `ref: main`。
+- `auto-check.yml` 以外の 5 つは `permissions: contents: write`、`concurrency: probe-data`（直列）、checkout は `ref: main`。
 - **本番の支払いのスイッチ**：リポジトリ変数 `PROBE_PAID_ENABLED` が `true` のときだけ paid-probe は実際に支払い、self-check も動く。それまでは paid-probe は定期実行でも dry-run になり、self-check は「paid runs not enabled」と記録して終わる。dry-run の結果を確認してから `true` にする。
 - **Secrets が無いとき**：paid-probe と self-check はエラーで落とさず、`kind: "run_skipped"`, `reason: "secrets not configured (未設定)"`, `missing: [...]` を記録して正常終了する（片方のチェーンだけ設定されていれば、そのチェーンだけ測る）。
+
+### 自動点検
+
+`npm run auto-check`（`src/auto-check.ts`）が `log/` を読み、次に当たるものを `status/anomalies.json` に書き、GitHub Issue（ラベル `auto-check`）で知らせる。
+
+| 種類 | 条件 |
+|---|---|
+| `free_missing` | 毎日の計測の記録がない日がある（失敗・打ち切り・起動しなかった日） |
+| `free_402_drop` | 毎日の計測で、402 を返したホストが直近 7 回の中央値より 20% 以上少ない。中央値には、異常と判定した日を入れない |
+| `free_timeouts` | 毎日の計測で、タイムアウトが全体の 10% を超えた |
+| `paid_missing` | 週次購入が予定日（月曜）に記録を残さなかった。その後の購入が記録されると消える |
+| `paid_refused_twice` | 続けて 2 回の週次購入で、同じ URL が同じ理由で決済の前に断られた。上限超えや入力不明で Probe が送らなかったものは入れない |
+
+Issue と `status/anomalies.json` には件数と日付だけを書き、seller の名前と URL は出さない。断られた URL は、手元で `npm run auto-check -- --urls` を実行すると出る。
+
+開いている Issue は種類ごとに 1 つ。続いている間は本文を書き換え、出なくなったら閉じる。`status/anomalies.json` は中身が変わったときだけ書く。
 
 ### Secrets と Variables
 

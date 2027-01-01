@@ -5,9 +5,10 @@
 import { outcomeOf } from "../outcome.js";
 import type { CuratedFile } from "./curate.js";
 import { REASONS, REASONS_EN, REASONS_ZH, rulesFor } from "./curate.js";
+import { WITHHELD, hasPersonalData } from "../personal.js";
 import { categorize } from "./judge.js";
 import { type OperatorMeta, operatorCards } from "./operators.js";
-import { CRITERIA_VERSION, type ShapeMap, VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict, classify, fromProbeRow, fromSelfCheckRow, worstOf } from "../verdict.js";
+import { CRITERIA_VERSION, type ShapeMap, VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict, classify, fromProbeRow, fromSelfCheckRow, type RunResult, runResult } from "../verdict.js";
 
 type Row = Record<string, unknown> & { ts: string; kind: string; host: string };
 
@@ -22,6 +23,12 @@ export function judgeRow(r: Row, shapes?: ShapeMap) {
   return { verdict: v?.verdict ?? null, reason: v?.reason ?? null, criteria_version: CRITERIA_VERSION, v1_category: categorize(r)?.category ?? null };
 }
 
+/** The Probe's own wallet, where a seller's response repeats it, is not shown on the page. */
+function hideWallet(text: unknown, payer: unknown): string | null {
+  if (typeof text !== "string") return null;
+  return typeof payer === "string" && payer.length >= 32 ? text.replace(new RegExp(`(0x)?0*${payer.replace(/^0x/i, "")}`, "gi"), "[Probe wallet]") : text;
+}
+
 function evidence(r: Row, shapes?: ShapeMap) {
   const v = judgeRow(r, shapes);
   return {
@@ -30,29 +37,41 @@ function evidence(r: Row, shapes?: ShapeMap) {
     request: publicRequest(r.request), request_tried: (r.request_tried as string[] | undefined) ?? null,
     http_status: (r.http_status ?? null) as number | null, response_sha256: (r.response_sha256 ?? null) as string | null, response_bytes: (r.response_bytes ?? null) as number | null,
     content_type: (r.response_content_type ?? null) as string | null,
-    tx: (r.tx ?? null) as string | null, chain: (r.chain ?? null) as string | null, network: (r.network ?? null) as string | null, amount: (r.amount ?? null) as string | null,
+    tx: (r.tx ?? null) as string | null, chain: (r.chain ?? null) as string | null, network: (r.network ?? null) as string | null, pay_to: (r.pay_to ?? null) as string | null, amount: (r.amount ?? null) as string | null,
     onchain_ok: (r.onchain_ok ?? null) as boolean | null,
-    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: (r.body_head ?? null) as string | null,
-    error_body: (r.error_body ?? null) as string | null, skipped: (r.skipped ?? null) as string | null,
+    shape_check: (r.shape_check ?? null) as unknown, checks: (r.checks as unknown[] | undefined) ?? null, body_head: hasPersonalData(r.body_head as string | null) ? WITHHELD : hideWallet(r.body_head, r.payer),
+    error_body: hideWallet(r.error_body, r.payer), skipped: (r.skipped ?? null) as string | null,
   };
 }
 
 const zero = () => Object.fromEntries([...VERDICTS, "not_measured"].map((k) => [k, 0])) as Record<Verdict | "not_measured", number>;
 
+/**
+ * One row per endpoint and day, the last one: a dry run on the day of the purchase left a row without
+ * a dry_run mark (2026-12-28, an endpoint that did not answer), which counted the endpoint twice.
+ */
+export function lastPerDay<T extends Row>(rows: T[]): T[] {
+  const last = new Map<string, T>();
+  for (const r of rows) {
+    const k = `${r.ts.slice(0, 10)}|${r.curated_id}`;
+    const cur = last.get(k);
+    if (!cur || r.ts > cur.ts) last.set(k, r);
+  }
+  return [...last.values()];
+}
+
 export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: CuratedFile | null; now: Date; operators?: OperatorMeta[]; shapes?: ShapeMap; criteria?: unknown }) {
-  const curatedRows = a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run);
-  // The latest purchase of each endpoint; a row that measured nothing (budget, deferred) does not
-  // replace a measured one.
+  const curatedRows = lastPerDay(a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run));
+  // The latest purchase of each endpoint, measured or not: an older verdict is not shown as this run's.
   const latest = new Map<string, Row>();
-  const measured = (r: Row) => judgeRow(r, a.shapes).verdict !== null;
   for (const r of curatedRows) {
     const id = String(r.curated_id);
     const cur = latest.get(id);
-    if (!cur || (measured(r) && (r.ts > cur.ts || !measured(cur))) || (!measured(cur) && r.ts > cur.ts)) latest.set(id, r);
+    if (!cur || r.ts > cur.ts) latest.set(id, r);
   }
   const items = (a.curated?.items ?? []).map((i) => ({
     id: i.id, operator: i.operator_name, operator_key: i.operator, host: i.host, url: i.url, name: i.name, description: i.description, category: i.category,
-    price_usd: i.price_usd, reasons: i.reasons,
+    price_usd: i.price_usd, network: i.network ?? null, reasons: i.reasons,
     last: latest.has(i.id) ? evidence(latest.get(i.id)!, a.shapes) : null,
   }));
   const counts = zero();
@@ -71,12 +90,12 @@ export function curatedReport(a: { records: Row[]; selfChecks: Row[]; curated: C
     }
     return { date, criteria_version: CRITERIA_VERSION, endpoints: rows.length, counts: c, v1_counts: v1 };
   });
-  // Each operator's verdict per run (the worst among its endpoints that run), oldest first.
-  const opRuns = new Map<string, { date: string; verdict: Verdict | null }[]>();
+  // Each operator's result per run (runResult over its endpoints that run), oldest first.
+  const opRuns = new Map<string, { date: string; verdict: RunResult | null }[]>();
   for (const [date, rows] of [...byDate.entries()].sort(([x], [y]) => x.localeCompare(y))) {
     const per = new Map<string, (Verdict | null)[]>();
     for (const r of rows) (per.get(String(r.operator)) ?? per.set(String(r.operator), []).get(String(r.operator))!).push(judgeRow(r, a.shapes).verdict);
-    for (const [op, vs] of per) (opRuns.get(op) ?? opRuns.set(op, []).get(op)!).push({ date, verdict: worstOf(vs) });
+    for (const [op, vs] of per) (opRuns.get(op) ?? opRuns.set(op, []).get(op)!).push({ date, verdict: runResult(vs) });
   }
   const lastRun = [...latest.values()].map((r) => r.ts).sort().at(-1) ?? null;
 

@@ -1,0 +1,46 @@
+name: sensitive-paths
+# Shows, as one comment on the pull request, which of its files touch the purchase, the verdict, the
+# totals or their settings (sensitive-paths.mjs). It only shows them; it does not block the merge.
+# Started by the pull request's "ci" run, because workflow_run takes this file and the script from main:
+# a pull request cannot change its own check. (GitHub blocks pull_request_target, which would do the
+# same, in public repositories since 2026-12-02.) The pull request's commits are only fetched for
+# `git diff`: never checked out, never run.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [requested]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: sensitive-paths-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+jobs:
+  list:
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: List the files and show them on the pull request
+        run: |
+          # The open pull requests to main whose newest commit this is; none when a newer one was pushed meanwhile.
+          for PR in $(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[] | select(.head.sha == env.HEAD) | .number'); do
+            git fetch --quiet --no-tags origin "refs/pull/$PR/head"
+            BODY="$RUNNER_TEMP/body-$PR.md"
+            node .github/workflows/sensitive-paths.mjs "$(git rev-parse HEAD)" "$HEAD" > "$BODY"
+            cat "$BODY" >> "$GITHUB_STEP_SUMMARY"
+            ID=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- sensitive-paths -->"))) | .id' | head -n 1)
+            if [ -n "$ID" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@"$BODY" --silent
+            else
+              gh api "repos/$REPO/issues/$PR/comments" -F body=@"$BODY" --silent
+            fi
+          done

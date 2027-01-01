@@ -428,6 +428,9 @@ async function checkSeller(url, deps = {}) {
   return { url: url.toString(), host, checked_at: (/* @__PURE__ */ new Date()).toISOString(), items };
 }
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICTS = ["A1", "A2", "A3", "B1", "B2", "B3", "B4", "C1", "C2", "C3", "C4"];
 var VERDICT_LABEL = {
@@ -456,9 +459,9 @@ var VERDICT_DEFINITION = {
     zh: "\u4ED8\u6B3E\u524D\u505C\u6B62\uFF1A402 \u63D0\u4F9B\u7684\u65B9\u5F0F\u3001\u7F51\u7EDC\u3001\u8D44\u4EA7\u4E2D\u6CA1\u6709 Probe \u53EF\u652F\u4ED8\u7684\u7EC4\u5408\uFF08exact\u3001Base/Solana \u4E0A\u7684 USDC\uFF09\u3002"
   },
   B1: {
-    ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u9001\u3063\u305F\u5165\u529B\u306E\u51FA\u3069\u3053\u308D\u3068\u5FDC\u7B54\u306E\u672C\u6587\u3092\u8A18\u9332\u306B\u6B8B\u3057\u3001\u539F\u56E0\u304C\u3069\u3061\u3089\u306B\u3042\u308B\u304B\u306F\u5224\u5B9A\u3057\u306A\u3044\u3002",
-    en: "No transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
-    zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u8BB0\u5F55\u6240\u53D1\u9001\u8F93\u5165\u7684\u6765\u6E90\u4E0E\u54CD\u5E94\u6B63\u6587\uFF0C\u4E0D\u5224\u5B9A\u539F\u56E0\u5728\u54EA\u4E00\u65B9\u3002"
+    ja: "\u652F\u6255\u3044\u3092\u4ED8\u3051\u3066\u9001\u3063\u305F\u304C\u3001\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u9001\u3063\u305F\u5165\u529B\u306E\u51FA\u3069\u3053\u308D\u3068\u5FDC\u7B54\u306E\u672C\u6587\u3092\u8A18\u9332\u306B\u6B8B\u3057\u3001\u539F\u56E0\u304C\u3069\u3061\u3089\u306B\u3042\u308B\u304B\u306F\u5224\u5B9A\u3057\u306A\u3044\u3002",
+    en: "A payment was sent but no transfer is confirmed on chain; the response was a 4xx (not 402). Where the input came from and the response body are kept; whose fault it was is not judged.",
+    zh: "\u5DF2\u9644\u4ED8\u6B3E\u53D1\u9001\uFF0C\u4F46\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 4xx\uFF08402 \u4EE5\u5916\uFF09\u3002\u8BB0\u5F55\u6240\u53D1\u9001\u8F93\u5165\u7684\u6765\u6E90\u4E0E\u54CD\u5E94\u6B63\u6587\uFF0C\u4E0D\u5224\u5B9A\u539F\u56E0\u5728\u54EA\u4E00\u65B9\u3002"
   },
   B2: { ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u652F\u6255\u3044\u3092\u4ED8\u3051\u3066\u3082 402 \u304C\u8FD4\u3063\u305F\u3002", en: "No transfer is confirmed on chain; a 402 came back even with payment.", zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u9644\u4E0A\u4ED8\u6B3E\u540E\u4ECD\u8FD4\u56DE 402\u3002" },
   B3: { ja: "\u30C1\u30A7\u30FC\u30F3\u4E0A\u3067\u9001\u91D1\u304C\u78BA\u5B9A\u3057\u3066\u3044\u306A\u3044\u3002\u5FDC\u7B54\u306F 5xx \u304B\u3001\u6642\u9593\u5207\u308C\u30FB\u63A5\u7D9A\u3067\u304D\u306A\u3044\u3002", en: "No transfer is confirmed on chain; the response was a 5xx, a timeout or no connection.", zh: "\u94FE\u4E0A\u672A\u786E\u8BA4\u8F6C\u8D26\uFF1B\u54CD\u5E94\u4E3A 5xx\u3001\u8D85\u65F6\u6216\u65E0\u6CD5\u8FDE\u63A5\u3002" },
@@ -480,6 +483,40 @@ var VERDICT_DEFINITION = {
 // src/mcp-index.ts
 var normHost = (h) => h.toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
 var normPath = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p) || "/";
+
+// src/kya/method.ts
+var KYA_METHOD = {
+  en: {
+    fields: {
+      pay_to: "The payTo addresses the host published in its 402 (daily free probe and weekly purchases, last 7 days), per network.",
+      sanctioned: "true if the payTo is on the Chainalysis sanctions oracle (Base payTos, checked on Ethereum mainnet) or the OFAC SDN list; false if checked and not listed; null if not checked. true makes the recommendation do_not_pay.",
+      cluster: "The group of hosts linked to this payTo (same payTo, a host publishing several payTos, the same funding source or sales destination) and the latest purchase verdicts of the group's listed endpoints.",
+      independent_senders_30d: "Wallets that sent USDC to the payTo in the last 30 days and never received USDC from it (circular flows removed). The Probe's own wallet is not counted.",
+      checked_at: "When the sanctions check last ran."
+    },
+    note: "The cluster is a map of connections, not evidence of fraud. Other KYA fields do not change the recommendation."
+  },
+  ja: {
+    fields: {
+      pay_to: "\u30DB\u30B9\u30C8\u304C 402 \u3067\u51FA\u3057\u305F payTo\uFF08\u6BCE\u65E5\u306E\u7121\u6599\u306E\u6E2C\u5B9A\u3068\u9031\u6B21\u8CFC\u5165\u306E\u76F4\u8FD17\u65E5\u5206\uFF09\u3002\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u3054\u3068\u3002",
+      sanctioned: "Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\uFF08Base \u306E payTo \u306F Ethereum mainnet \u3067\u7167\u5408\uFF09\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\u306B\u8F09\u3063\u3066\u3044\u308C\u3070 true\u3001\u7167\u5408\u3057\u3066\u8F09\u3063\u3066\u3044\u306A\u3051\u308C\u3070 false\u3001\u7167\u5408\u3057\u3066\u3044\u306A\u3051\u308C\u3070 null\u3002true \u306A\u3089\u63A8\u5968\u3092 do_not_pay \u306B\u3059\u308B\u3002",
+      cluster: "\u3053\u306E payTo \u3068\u3064\u306A\u304C\u308B\u30DB\u30B9\u30C8\u306E\u307E\u3068\u307E\u308A\uFF08\u540C\u3058 payTo\u3001\u8907\u6570\u306E payTo \u3092\u51FA\u3059\u30DB\u30B9\u30C8\u3001\u540C\u3058\u8CC7\u91D1\u5143\u30FB\u9001\u308A\u5148\uFF09\u3068\u3001\u307E\u3068\u307E\u308A\u306E\u5BFE\u8C61\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u306E\u76F4\u8FD1\u306E\u8CFC\u5165\u306E\u5224\u5B9A\u3002",
+      independent_senders_30d: "\u76F4\u8FD130\u65E5\u306B payTo \u3078 USDC \u3092\u9001\u3063\u305F\u30A6\u30A9\u30EC\u30C3\u30C8\u306E\u3046\u3061\u3001payTo \u304B\u3089 USDC \u3092\u53D7\u3051\u53D6\u3063\u305F\u3053\u3068\u306E\u306A\u3044\u3082\u306E\uFF08\u5FAA\u74B0\u3092\u9664\u3044\u305F\u6570\uFF09\u3002Probe \u306E\u30A6\u30A9\u30EC\u30C3\u30C8\u306F\u6570\u3048\u306A\u3044\u3002",
+      checked_at: "\u5236\u88C1\u306E\u7167\u5408\u3092\u6700\u5F8C\u306B\u884C\u3063\u305F\u65E5\u6642\u3002"
+    },
+    note: "\u307E\u3068\u307E\u308A\u306F\u3064\u306A\u304C\u308A\u3092\u793A\u3059\u5730\u56F3\u3067\u3001\u4E0D\u6B63\u306E\u8A3C\u62E0\u3067\u306F\u306A\u3044\u3002\u5236\u88C1\u4EE5\u5916\u306E KYA \u306E\u9805\u76EE\u306F\u63A8\u5968\u3092\u5909\u3048\u306A\u3044\u3002"
+  },
+  zh: {
+    fields: {
+      pay_to: "\u4E3B\u673A\u5728 402 \u4E2D\u516C\u5E03\u7684 payTo\uFF08\u6BCF\u65E5\u514D\u8D39\u63A2\u6D4B\u4E0E\u6BCF\u5468\u8D2D\u4E70\u7684\u6700\u8FD1 7 \u5929\uFF09\uFF0C\u6309\u7F51\u7EDC\u5217\u51FA\u3002",
+      sanctioned: "\u82E5 payTo \u5728 Chainalysis \u5236\u88C1\u9884\u8A00\u673A\uFF08Base \u7684 payTo \u5728 Ethereum \u4E3B\u7F51\u4E0A\u6838\u5BF9\uFF09\u6216 OFAC SDN \u540D\u5355\u4E0A\u5219\u4E3A true\uFF1B\u5DF2\u6838\u5BF9\u4E14\u4E0D\u5728\u540D\u5355\u4E0A\u4E3A false\uFF1B\u672A\u6838\u5BF9\u4E3A null\u3002\u4E3A true \u65F6\u63A8\u8350\u6539\u4E3A do_not_pay\u3002",
+      cluster: "\u4E0E\u8BE5 payTo \u76F8\u5173\u8054\u7684\u4E3B\u673A\u7FA4\uFF08\u540C\u4E00 payTo\u3001\u516C\u5E03\u591A\u4E2A payTo \u7684\u4E3B\u673A\u3001\u76F8\u540C\u7684\u8D44\u91D1\u6765\u6E90\u6216\u6536\u6B3E\u53BB\u5411\uFF09\uFF0C\u4EE5\u53CA\u8BE5\u7FA4\u4E2D\u540D\u5355\u7AEF\u70B9\u7684\u6700\u65B0\u8D2D\u4E70\u5224\u5B9A\u3002",
+      independent_senders_30d: "\u6700\u8FD1 30 \u5929\u5411 payTo \u53D1\u9001\u8FC7 USDC\u3001\u4E14\u4ECE\u672A\u4ECE\u8BE5 payTo \u6536\u5230\u8FC7 USDC \u7684\u94B1\u5305\u6570\uFF08\u5DF2\u6392\u9664\u5FAA\u73AF\u8D44\u91D1\uFF09\u3002\u4E0D\u8BA1\u5165 Probe \u81EA\u5DF1\u7684\u94B1\u5305\u3002",
+      checked_at: "\u6700\u8FD1\u4E00\u6B21\u5236\u88C1\u6838\u5BF9\u7684\u65F6\u95F4\u3002"
+    },
+    note: "\u5173\u8054\u7FA4\u662F\u663E\u793A\u5173\u8054\u5173\u7CFB\u7684\u5730\u56FE\uFF0C\u4E0D\u662F\u6B3A\u8BC8\u8BC1\u636E\u3002\u9664\u5236\u88C1\u5916\uFF0C\u5176\u4ED6 KYA \u5B57\u6BB5\u4E0D\u6539\u53D8\u63A8\u8350\u3002"
+  }
+};
 
 // src/mcp.ts
 var SITE = "https://probe.x402jp.com";
@@ -533,6 +570,14 @@ var REC_TEXT = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "\u6C7A\u6E08\u304C\u901A\u3089\u306A\u3044\u53EF\u80FD\u6027\uFF1A\u524D\u56DE\u306F\u9001\u91D1\u304C\u30C1\u30A7\u30FC\u30F3\u306B\u8F09\u3089\u306A\u304B\u3063\u305F\u3002", zh: "\u4ED8\u6B3E\u53EF\u80FD\u65E0\u6CD5\u5B8C\u6210\uFF1A\u4E0A\u6B21\u6CA1\u6709\u8F6C\u8D26\u4E0A\u94FE\u3002" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "\u8CFC\u5165\u8A18\u9332\u306A\u3057\uFF1AProbe \u306F\u3053\u306E\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u3092\u8CB7\u3063\u3066\u3044\u306A\u3044\uFF08\u307E\u305F\u306F\u652F\u6255\u3044\u524D\u306B\u6B62\u307E\u3063\u305F\uFF09\u3002", zh: "\u65E0\u8D2D\u4E70\u8BB0\u5F55\uFF1AProbe \u672A\u8D2D\u4E70\u8BE5\u7AEF\u70B9\uFF08\u6216\u5728\u4ED8\u6B3E\u524D\u505C\u6B62\uFF09\u3002" }
 };
+var NOT_MEASURED_TEXT = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "\u672A\u6E2C\u5B9A\uFF1AProbe\u5074\u3067\u8CFC\u5165\u3092\u8A66\u305B\u3066\u3044\u306A\u3044\u3002seller \u306E\u826F\u3057\u60AA\u3057\u3092\u793A\u3059\u3082\u306E\u3067\u306F\u306A\u3044\u3002",
+  zh: "\u672A\u6D4B\u91CF\uFF1AProbe \u4E00\u4FA7\u672A\u80FD\u5C1D\u8BD5\u8D2D\u4E70\u3002\u8FD9\u4E0D\u8BF4\u660E\u5356\u5BB6\u7684\u597D\u574F\u3002"
+};
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
+var lastJudged = (e) => e.history.filter((h) => h.verdict).at(-1)?.date ?? null;
+var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var RECS = ["pay_ok", "pay_ok_unverified", "caution", "do_not_pay", "may_not_settle", "unknown"];
 var REC_RULE = {
   pay_ok: "C3",
@@ -540,7 +585,7 @@ var REC_RULE = {
   caution: "C2, varies",
   do_not_pay: "C1",
   may_not_settle: "B1, B2, B3, B4",
-  unknown: "A1, A2, A3, no record"
+  unknown: "A1, A2, A3, not measured, no record"
 };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
@@ -555,7 +600,8 @@ function endpointView(e, lang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l.date, reason: l.reason } : null,
     evidence: l ? {
       amount_usd: l.evidence.amount_usd,
       network: l.evidence.network,
@@ -572,7 +618,46 @@ function endpointView(e, lang) {
     probe_page: pageUrl(e)
   };
 }
+var SANCTIONED_TEXT = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "\u6255\u308F\u306A\u3044\uFF1ApayTo \u306E\u30A2\u30C9\u30EC\u30B9\u304C\u5236\u88C1\u30EA\u30B9\u30C8\uFF08Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\uFF09\u306B\u8F09\u3063\u3066\u3044\u308B\u3002",
+  zh: "\u4E0D\u8981\u4ED8\u6B3E\uFF1ApayTo \u5730\u5740\u5728\u5236\u88C1\u540D\u5355\u4E0A\uFF08Chainalysis \u5236\u88C1\u9884\u8A00\u673A\u6216 OFAC SDN \u540D\u5355\uFF09\u3002"
+};
+function kyaView(index, host) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest ? e.latest.verdict ?? "not_measured" : "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n) => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at
+  };
+}
 function checkBeforePaying(index, raw, method, lang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay", recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+function checkBeforePayingBase(index, raw, method, lang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL \u3068\u3057\u3066\u8AAD\u3081\u307E\u305B\u3093", zh: "\u65E0\u6CD5\u8BC6\u522B\u4E3A URL" }[lang] };
   const m = match(index, t);
@@ -588,8 +673,8 @@ function checkBeforePaying(index, raw, method, lang) {
       url: e.url,
       method: e.method,
       badge: e.badge,
-      badge_label: label(e.badge, lang),
-      last_purchase: e.latest?.date ?? null,
+      badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang),
+      last_purchase: e.badge ? lastJudged(e) : null,
       probe_page: pageUrl(e)
     })),
     probe_page: pageUrl(null)
@@ -652,18 +737,19 @@ function listingStatus(index, t, e, now, lang) {
 function findVerified(index, a) {
   const q = a.query?.trim().toLowerCase();
   const ok = new Set(a.include_unverified ? ["C3", "C4"] : ["C3"]);
-  return index.endpoints.filter((e) => e.badge && ok.has(e.badge)).filter((e) => !q || [e.seller, e.name, e.url, e.host].some((s) => s && s.toLowerCase().includes(q))).filter((e) => !a.network || e.network === a.network).filter((e) => a.max_price == null || e.price_usd != null && e.price_usd <= a.max_price).sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url)).map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e) }));
+  return index.endpoints.filter((e) => e.badge && ok.has(e.badge)).filter((e) => !q || [e.seller, e.name, e.url, e.host].some((s) => s && s.toLowerCase().includes(q))).filter((e) => !a.network || e.network === a.network).filter((e) => a.max_price == null || e.price_usd != null && e.price_usd <= a.max_price).sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url)).map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: lastJudged(e), probe_page: pageUrl(e) }));
 }
 function methodology(index, lang) {
   return {
     criteria_version: index.criteria_version,
     criteria_versions: index.criteria?.versions ?? null,
     verdicts: VERDICTS.map((k) => ({ code: k, label: VERDICT_LABEL[k][lang], definition: VERDICT_DEFINITION[k][lang] })),
-    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count).", ja: "\u30D0\u30C3\u30B8\u306F\u76F4\u8FD13\u56DE\u306E\u9031\u6B21\u8CFC\u5165\u306E\u3046\u30612\u56DE\u4EE5\u4E0A\u4E00\u81F4\u3057\u305F\u5224\u5B9A\u3002\u4E00\u81F4\u3057\u306A\u3051\u308C\u3070 varies\u30023\u56DE\u672A\u6E80\u306A\u3089\u6700\u65B0\u306E\u5224\u5B9A\uFF08\u56DE\u6570\u3064\u304D\uFF09\u3002", zh: "\u5FBD\u7AE0\u4E3A\u6700\u8FD1\u4E09\u6B21\u6BCF\u5468\u8D2D\u4E70\u4E2D\u81F3\u5C11\u4E24\u6B21\u4E00\u81F4\u7684\u5224\u5B9A\uFF1B\u5426\u5219\u4E3A varies\u3002\u4E0D\u8DB3\u4E09\u6B21\u65F6\u4E3A\u6700\u65B0\u5224\u5B9A\uFF08\u9644\u6B21\u6570\uFF09\u3002" }[lang],
+    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count; while the latest one is not measured there is no badge.", ja: "\u30D0\u30C3\u30B8\u306F\u76F4\u8FD13\u56DE\u306E\u9031\u6B21\u8CFC\u5165\u306E\u3046\u30612\u56DE\u4EE5\u4E0A\u4E00\u81F4\u3057\u305F\u5224\u5B9A\u3002\u4E00\u81F4\u3057\u306A\u3051\u308C\u3070 varies\u30023\u56DE\u672A\u6E80\u306A\u3089\u6700\u65B0\u306E\u5224\u5B9A\uFF08\u56DE\u6570\u3064\u304D\uFF09\u3002\u6C7A\u6E08\u306E\u524D\u306B402\u304C\u8FD4\u3089\u306A\u304B\u3063\u305F\u8981\u6C42\u306F\u672A\u6E2C\u5B9A\u3068\u3057\u3001\u6570\u3048\u306A\u3044\u3002\u76F4\u8FD1\u304C\u672A\u6E2C\u5B9A\u306E\u9593\u306F\u30D0\u30C3\u30B8\u3092\u51FA\u3055\u306A\u3044\u3002", zh: "\u5FBD\u7AE0\u4E3A\u6700\u8FD1\u4E09\u6B21\u6BCF\u5468\u8D2D\u4E70\u4E2D\u81F3\u5C11\u4E24\u6B21\u4E00\u81F4\u7684\u5224\u5B9A\uFF1B\u5426\u5219\u4E3A varies\u3002\u4E0D\u8DB3\u4E09\u6B21\u65F6\u4E3A\u6700\u65B0\u5224\u5B9A\uFF08\u9644\u6B21\u6570\uFF09\u3002\u4ED8\u6B3E\u524D\u672A\u8FD4\u56DE 402 \u7684\u8BF7\u6C42\u89C6\u4E3A\u672A\u6D4B\u91CF\uFF0C\u4E0D\u8BA1\u5165\u3002\u6700\u8FD1\u4E00\u6B21\u672A\u6D4B\u91CF\u65F6\u4E0D\u663E\u793A\u5FBD\u7AE0\u3002" }[lang],
     recommendation_table: RECS.map((r) => ({ recommendation: r, from_badge: REC_RULE[r], meaning: REC_TEXT[r][lang] })),
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "\u6BCE\u9031\u6708\u66DC\u3001Probe \u306F\u81EA\u5206\u306E\u30A6\u30A9\u30EC\u30C3\u30C8\u3067\u5BFE\u8C61\u306E\u5404\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u30921\u56DE\u305A\u3064\u8CB7\u3046\u3002\u5BFE\u8C61\u306E\u4E00\u89A7\u306F\u6BCE\u67081\u65E5\u306B\u9078\u3073\u76F4\u3059\u3002", zh: "\u6BCF\u5468\u4E00 Probe \u7528\u81EA\u5DF1\u7684\u94B1\u5305\u5C06\u540D\u5355\u4E2D\u7684\u6BCF\u4E2A\u7AEF\u70B9\u5404\u8D2D\u4E70\u4E00\u6B21\u3002\u540D\u5355\u6BCF\u6708 1 \u65E5\u91CD\u65B0\u9009\u5B9A\u3002" }[lang],
     curation_date: index.curation?.generated_at?.slice(0, 10) ?? null,
+    kya: KYA_METHOD[lang],
     data_as_of: index.generated_at,
     page: `${SITE}/purchases`
   };

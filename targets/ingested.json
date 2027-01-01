@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T21:41:28.993Z",
+ "generated_at": "2026-12-28T20:16:59.706Z",
  "rows": [
   {
    "source": "agentpay",
@@ -25,7 +25,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -52,7 +52,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -79,7 +79,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -106,7 +106,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -133,7 +133,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -160,7 +160,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -187,7 +187,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -214,7 +214,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -241,7 +241,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -268,7 +268,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -295,7 +295,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -322,7 +322,7 @@
    },
    "legacy": true,
    "verdict": "C4",
-   "criteria_version": "v2",
+   "criteria_version": "v3",
    "verdict_reason": "no output shape kept in the record"
   },
   {
@@ -550,6 +550,58 @@
    "seller": "api.arkm.com",
    "wallet": "Rabby",
    "amount_usd": 0.2,
+   "result": "payment_settled",
+   "transfer": {
+    "confirmed": false,
+    "how": "tx not checked on chain"
+   },
+   "verdict": null,
+   "criteria_version": null,
+   "verdict_reason": "payment settled on chain (delivery not known from the chain)"
+  },
+  {
+   "source": "wallet-scan",
+   "endpoint": {
+    "method": null,
+    "url": null
+   },
+   "request": null,
+   "network": "base",
+   "tx": "0x8e0797aa2e43afc38b196c2973037245c5b6da1b3ff458a5f772093fd0bfd3a1",
+   "http_status": null,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-12-25T15:57:28Z",
+   "seller": "BlockRun — Agents spend money. We measure.",
+   "wallet": "Rabby",
+   "amount_usd": 0.031154,
+   "result": "payment_settled",
+   "transfer": {
+    "confirmed": false,
+    "how": "tx not checked on chain"
+   },
+   "verdict": null,
+   "criteria_version": null,
+   "verdict_reason": "payment settled on chain (delivery not known from the chain)"
+  },
+  {
+   "source": "wallet-scan",
+   "endpoint": {
+    "method": null,
+    "url": null
+   },
+   "request": null,
+   "network": "base",
+   "tx": "0x761c75b025930a408082995a99c7dcd4bf9f0f077da6725560370278c0b816d1",
+   "http_status": null,
+   "body_head": null,
+   "body_sha256": null,
+   "content_type": null,
+   "attempted_at": "2026-12-25T16:10:39Z",
+   "seller": "BlockRun — Agents spend money. We measure.",
+   "wallet": "Rabby",
+   "amount_usd": 0.031154,
    "result": "payment_settled",
    "transfer": {
     "confirmed": false,

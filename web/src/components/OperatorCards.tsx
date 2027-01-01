@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getJson } from "@/lib/data";
 import { type L, type Lang, fmtDate, useLang } from "@/lib/i18n";
 import { type Category, type Curated, EndpointDetail, type Item, categoryLabel } from "./CuratedSection";
-import { BADGE_NOTE, RESULT_GROUPS, VARIES } from "@/lib/results";
+import { BADGE_NOTE, MIXED, NOT_MEASURED, NOT_MEASURED_WHY, PARTIAL, RESULT_GROUPS, VARIES } from "@/lib/results";
 
 
 // The cards follow x402jp.com's "x402 Endpoint" section: logo, name and 1P/3P badge, host ·
@@ -13,9 +13,10 @@ import { BADGE_NOTE, RESULT_GROUPS, VARIES } from "@/lib/results";
 type Card = {
   operator: string; slug: string; name: string; party: "1P" | "3P"; via: string | null; host: string; domain: string | null; category: string | null;
   logo: string | null; logo_source: string; initials: string;
-  badge: string; badge_label: string; badge_runs?: number;
-  endpoints: number; bought: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
+  badge: string; badge_label: string; badge_runs?: number; network?: string | null;
+  endpoints: number; bought: number; delivered: number; as_described: number; price_min: number | null; tx: number | null; buyers: number | null;
   delivered_without_payment: number; not_bought_reason: string | null; not_bought_codes?: { code: string; price?: number }[];
+  pay_tos?: { network: "Base" | "Solana"; address: string }[];
   item_ids: string[];
 };
 type Data = Curated & { summary: { operators: number; endpoints: number; purchased_on: string | null }; cards: Card[] };
@@ -30,12 +31,14 @@ const STYLE = {
   grey: "border-white/20 bg-white/10 text-white/60",
 };
 const badgeStyle = (b: string) =>
-  b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : STYLE.grey;
+  b === "C3" ? STYLE.green : b === "C4" ? STYLE.teal : b === "C2" ? STYLE.amber : b === "C1" || b.startsWith("B") && b !== "B4" ? STYLE.red : b === "varies" ? STYLE.violet : b === "partial" ? STYLE.amber : b === "mixed" ? STYLE.teal : STYLE.grey;
 const NONE: L = RESULT_GROUPS.find((g) => g.key === "A")!.label;
+
+const untried = (c: Card) => !!c.not_bought_codes?.some((x) => x.code === "not_measured");
 
 /** The badge word: the verdict (code + label from the data), "varies", and "記録N回" under three runs. */
 function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
-  const base = c.badge === "varies" ? VARIES[lang] : c.badge === "none" ? NONE[lang] : categoryLabel(cats, c.badge, lang, c.badge_label);
+  const base = c.badge === "varies" ? VARIES[lang] : c.badge === "partial" ? PARTIAL[lang] : c.badge === "mixed" ? MIXED[lang] : c.badge === "none" ? (untried(c) ? NOT_MEASURED : NONE)[lang] : categoryLabel(cats, c.badge, lang, c.badge_label);
   const n = c.badge_runs ?? 0;
   const runs = c.badge !== "none" && n > 0 && n < 3 ? { ja: `（記録${n}回）`, en: ` (${n} run${n > 1 ? "s" : ""} on record)`, zh: `（记录 ${n} 次）` }[lang] : "";
   return base + runs;
@@ -43,17 +46,15 @@ function badgeText(c: Card, cats: Category[] | undefined, lang: Lang): string {
 
 function notBoughtText(c: Card, _cats: Category[] | undefined, lang: Lang): string {
   if (!c.not_bought_codes?.length) return NONE[lang];
+  if (untried(c)) return NOT_MEASURED_WHY[lang];
   if (c.not_bought_codes.every((x) => x.code === "not_yet")) return ({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" } as L)[lang];
   const price = c.not_bought_codes.find((x) => x.price !== undefined)?.price;
   return NONE[lang] + (price !== undefined ? (lang === "en" ? ` ($${price})` : `（$${price}）`) : "");
 }
 
-function countText(c: Card, lang: Lang): string {
-  const extra = c.delivered_without_payment
-    ? { ja: `＋送金なしで届いた${c.delivered_without_payment}件`, en: ` + ${c.delivered_without_payment} delivered without a transfer`, zh: `＋未转账即交付 ${c.delivered_without_payment} 个` }[lang]
-    : "";
-  return { ja: `${c.bought}件中${c.as_described}件`, en: `${c.as_described} of ${c.bought}`, zh: `${c.bought} 个中 ${c.as_described} 个` }[lang] + extra;
-}
+/** How many of the endpoints it was paid for delivered (as described or not). */
+const countText = (c: Card, lang: Lang) =>
+  ({ ja: `${c.bought}件中${c.delivered}件届いた`, en: `${c.delivered} of ${c.bought} delivered`, zh: `${c.bought} 个中 ${c.delivered} 个已交付` })[lang];
 
 const price = (p: number | null, lang: Lang) => (p === null ? "—" : p === 0 ? (lang === "zh" ? "免费" : "Free") : lang === "zh" ? `$${p} 起` : `From $${p}`);
 
@@ -68,7 +69,7 @@ function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: b
   const sub = c.party === "3P" && c.via ? `via ${c.via}` : dup ? c.host : (c.domain ?? c.host);
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]">
+      <button type="button" onClick={onOpen} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left sm:flex-nowrap transition-colors hover:bg-white/[0.04]">
         <Logo c={c} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-medium text-white">
@@ -78,15 +79,16 @@ function CardRow({ c, onOpen, dup, cats }: { c: Card; onOpen: () => void; dup: b
             ) : (
               <span className="rounded border border-white/20 bg-white/10 px-1 font-mono text-[10px] text-white/80">3P</span>
             )}
+            {dup && c.network && <span className="shrink-0 rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{c.network}</span>}
           </p>
           <p className="truncate text-xs text-white/45">
             {sub}
             {c.category ? ` · ${c.category}` : ""}
           </p>
         </div>
-        <div className="shrink-0 text-right">
+        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 pl-12 sm:block sm:w-auto sm:max-w-[18rem] sm:shrink-0 sm:pl-0 sm:text-right">
           <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(c.badge)}`}>{badgeText(c, cats, lang)}</span>
-          <p className="mt-1 text-[11px] text-white/45">
+          <p className="text-[11px] text-white/45 sm:mt-1">
             {c.bought ? countText(c, lang) : notBoughtText(c, cats, lang)}
             {c.bought ? ` · ${price(c.price_min, lang)}` : ""}
           </p>
@@ -113,16 +115,41 @@ function CardGrid({ cards, onOpen, cats }: { cards: Card[]; onOpen: (c: Card) =>
   );
 }
 
+/** The addresses its 402s asked to pay in the latest purchases, each with a link to its Arkham page. */
+function PayTos({ c }: { c: Card }) {
+  const { t } = useLang();
+  if (!c.pay_tos?.length) return null;
+  return (
+    <div className="mt-2 rounded-lg border bg-card/60 px-4 py-3 text-sm">
+      <h3 className="font-medium">{t({ ja: "KYA：代金の入金先", en: "KYA: who receives the payment", zh: "KYA：收款地址" })}</h3>
+      <ul className="mt-2 space-y-1.5">
+        {c.pay_tos.map((p) => (
+          <li key={`${p.network}|${p.address}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{p.network}</span>
+            <span className="font-mono text-xs" title={p.address}>
+              {p.address.slice(0, 6)}…{p.address.slice(-4)}
+            </span>
+            <a className="underline" href={`https://arkm.com/explorer/address/${p.address}`} target="_blank" rel="noreferrer">
+              {t({ ja: "Arkhamで見る", en: "View on Arkham", zh: "在 Arkham 查看" })}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function OperatorDialog({ card, items, categories, onClose }: { card: Card | null; items: Item[]; categories: Category[] | undefined; onClose: () => void }) {
   const { t, lang } = useLang();
   return (
     <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto [&>*]:min-w-0">
         {card && (
           <>
-            <DialogTitle className="flex items-center gap-3">
+            <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-6">
               <Logo c={card} />
               <span>{card.name}</span>
+              {card.network && <span className="rounded border border-white/20 bg-white/10 px-1 text-[10px] text-white/80">{card.network}</span>}
               <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeStyle(card.badge)}`}>{badgeText(card, categories, lang)}</span>
             </DialogTitle>
             <DialogDescription>
@@ -132,6 +159,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                 zh: `${card.host} · x402 Endpoint 的 tx ${card.tx?.toLocaleString() ?? "—"}、买家 ${card.buyers?.toLocaleString() ?? "—"} · 进入付款阶段的 ${card.bought} 个端点中，C3 已交付・与说明一致的有 ${card.as_described} 个`,
               })}
             </DialogDescription>
+            <PayTos c={card} />
             <div className="mt-2 space-y-3">
               {items.map((i) => (
                 <div key={i.id} className="rounded-lg border bg-card/60 px-4 py-3">
@@ -139,7 +167,7 @@ function OperatorDialog({ card, items, categories, onClose }: { card: Card | nul
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[11px] ${i.last?.category ? badgeStyle(i.last.category) : "border-white/20 text-white/70"}`}
                     >
-                      {categoryLabel(categories, i.last?.category, lang, t({ ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" }))}
+                      {categoryLabel(categories, i.last?.category, lang, t(i.last ? NOT_MEASURED : { ja: "まだ購入していない", en: "Not bought yet", zh: "尚未购买" }))}
                     </span>
                     <span className="break-all text-white/80">
                       {i.last?.request?.method ?? ""} {new URL(i.url).pathname}

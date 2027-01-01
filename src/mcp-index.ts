@@ -4,8 +4,9 @@
 // measured here: it is the same purchase log, judgeRow() and curated list the page is built from.
 import type { CuratedFile } from "./curated/curate.js";
 import { REASONS_EN, rulesFor } from "./curated/curate.js";
-import { judgeRow } from "./curated/publish.js";
+import { judgeRow, lastPerDay } from "./curated/publish.js";
 import { CRITERIA_VERSION, type ShapeMap, type Verdict, badgeFromRuns, fromProbeRow } from "./verdict.js";
+import type { KyaIndex } from "./kya/core.js";
 
 type Row = Record<string, any> & { ts: string; kind: string; host: string };
 
@@ -54,18 +55,13 @@ export const networkName = (n: string | null) => (n == null ? null : /^solana/i.
 export type IndexEndpoint = ReturnType<typeof endpointRow>;
 
 function endpointRow(i: CuratedFile["items"][number], rows: Row[], shapes?: ShapeMap) {
-  // One verdict per run date (a measured row wins over one that measured nothing), oldest first.
-  const perDate = new Map<string, { ts: string; row: Row; v: Verdict | null }>();
-  for (const r of rows) {
-    const v = judgeRow(r, shapes).verdict;
-    const d = r.ts.slice(0, 10);
-    const cur = perDate.get(d);
-    if (!cur || (v && (!cur.v || r.ts > cur.ts)) || (!v && !cur.v && r.ts > cur.ts)) perDate.set(d, { ts: r.ts, row: r, v });
-  }
-  const runs = [...perDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, x]) => x);
-  const measured = runs.filter((x) => x.v);
-  const last = measured.at(-1) ?? runs.at(-1) ?? null;
-  const b = badgeFromRuns(runs.map((x) => x.v));
+  // One verdict per run date, oldest first, counted as /purchases counts them. The latest run stands
+  // even when it measured nothing; earlier verdicts stay in the history.
+  const runs = lastPerDay(rows).sort((a, b) => a.ts.localeCompare(b.ts)).map((row) => ({ ts: row.ts, row, v: judgeRow(row, shapes).verdict }));
+  const last = runs.at(-1) ?? null;
+  const lastMeasured = runs.filter((x) => x.v).at(-1) ?? null;
+  // Like the cards on /purchases, no badge while the latest run is not measured.
+  const b = last && !last.v ? { badge: null, runs: 0 } : badgeFromRuns(runs.map((x) => x.v));
   const u = new URL(i.url);
   const r = last?.row;
   const j = r ? judgeRow(r, shapes) : null;
@@ -94,12 +90,12 @@ function endpointRow(i: CuratedFile["items"][number], rows: Row[], shapes?: Shap
     published: {
       bazaar_input: !!(i.bazaar?.input || i.bazaar?.inputSchema),
       bazaar_output: !!(i.bazaar?.output || i.bazaar?.outputSchema),
-      shape_known: !!shapes?.get(i.url) || !!(i.bazaar?.outputSchema),
+      shape_known: (lastMeasured && fromProbeRow(lastMeasured.row, shapes)?.shape_check?.published === true) || !!shapes?.get(i.url) || !!(i.bazaar?.outputSchema),
     },
   };
 }
 
-export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shapes?: ShapeMap; now: Date; criteria?: unknown }) {
+export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shapes?: ShapeMap; now: Date; criteria?: unknown; kya?: KyaIndex | null }) {
   const rows = a.records.filter((r) => r.kind === "paid" && r.pick === "curated" && !r.dry_run);
   const byId = new Map<string, Row[]>();
   for (const r of rows) (byId.get(String(r.curated_id)) ?? byId.set(String(r.curated_id), []).get(String(r.curated_id))!).push(r);
@@ -119,5 +115,6 @@ export function mcpIndex(a: { records: Row[]; curated: CuratedFile | null; shape
     curation: cur ? { generated_at: cur.generated_at, rules: { ja: rulesFor("ja"), en: rulesFor("en"), zh: rulesFor("zh") } } : null,
     endpoints,
     excluded,
+    kya: a.kya ?? null,
   };
 }

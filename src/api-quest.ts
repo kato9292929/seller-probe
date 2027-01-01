@@ -1,6 +1,6 @@
 // The quest implementation is bundled separately (api/_quest-impl.js) and loaded on first use, so a
 // dependency that fails to load on the platform answers with its error instead of an opaque 500.
-type Impl = { handleQuest(req: Request): Promise<Response> };
+type Impl = { handleQuest(req: Request): Promise<Response>; errorResponse(e: unknown): Response };
 let impl: Promise<Impl> | null = null;
 
 async function handle(req: Request): Promise<Response> {
@@ -18,8 +18,7 @@ async function handle(req: Request): Promise<Response> {
     return await m.handleQuest(req);
   } catch (e) {
     console.error("quest failed", e);
-    const detail = String((e as Error)?.message ?? e).slice(0, 200);
-    return Response.json({ error: "quest_error", detail }, { status: 500 });
+    return m.errorResponse(e);
   }
 }
 

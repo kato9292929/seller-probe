@@ -3,15 +3,19 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../config.js";
 import { LOG_DIR, SELF_CHECK_DIR, readRecords } from "../log.js";
-import { curatedReport, judgeRow } from "../curated/publish.js";
+import { curatedReport, judgeRow, lastPerDay } from "../curated/publish.js";
 import { mcpIndex } from "../mcp-index.js";
 import type { ShapeMap } from "../verdict.js";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { refreshRfqSnapshot, rfqForHost } from "../rfq.js";
 import { reportSummary } from "../reports.js";
 import { applyReconciliations, outcomeOf } from "../outcome.js";
+import { isProbeTimeout } from "../probe-fault.js";
 import { type Weights, scoreHosts } from "../score.js";
 import { latestTargets } from "../targets.js";
+import { runStatus } from "../run-status.js";
+import { kyaIndex } from "../kya/core.js";
+import { KYA_METHOD } from "../kya/method.js";
 
 const OUT = resolve(ROOT, process.env.PROBE_PUBLIC_DIR ?? "dist/data");
 const weights: Weights = JSON.parse(readFileSync(resolve(ROOT, "config/weights.json"), "utf8"));
@@ -33,6 +37,7 @@ const HISTORY_KEYS = [
 const pick = (r: Record<string, unknown>) => {
   const o = Object.fromEntries(HISTORY_KEYS.filter((k) => k in r).map((k) => [k, r[k]]));
   if (r.kind === "paid" && outcomeOf(r)) o.outcome = outcomeOf(r);
+  if (isProbeTimeout(r as any)) o.probe_fault = true; // shown in the history, not scored
   return o;
 };
 
@@ -98,9 +103,16 @@ function buyerView(host: string) {
 rmSync(resolve(OUT, "hosts"), { recursive: true, force: true });
 mkdirSync(resolve(OUT, "hosts"), { recursive: true });
 const generated_at = now.toISOString();
+// Grouped once: filtering every record again for each host made the build take 15+ minutes.
+const rowsOf = new Map<string, typeof records>();
+for (const r of records) {
+  if (r.kind !== "free" && r.kind !== "paid") continue;
+  const rows = rowsOf.get(r.host);
+  if (rows) rows.push(r);
+  else rowsOf.set(r.host, [r]);
+}
 for (const s of scores) {
-  const history = records
-    .filter((r) => r.host === s.host && (r.kind === "free" || r.kind === "paid"))
+  const history = (rowsOf.get(s.host) ?? [])
     .sort((a, b) => b.ts.localeCompare(a.ts))
     .slice(0, 60)
     .map(pick);
@@ -134,11 +146,14 @@ const curatedRecords = applyReconciliations(readRecords(LOG_DIR(), 400, now));
 // Every purchase ever made by the Probe, judged with the current criteria (v1 kept beside it), plus
 // the rows from records/purchases.jsonl (npm run wallet): /data/verdicts.json.
 const ingestedFile = resolve(ROOT, "targets/ingested.json");
+const bought = curatedRecords.filter((r: any) => r.kind === "paid" && !r.dry_run) as any[];
+const kept = new Set(lastPerDay(bought.filter((r) => r.pick === "curated")));
+const purchases = bought.filter((r) => r.pick !== "curated" || kept.has(r));
 writeFileSync(
   resolve(OUT, "verdicts.json"),
   JSON.stringify({
     generated_at: now.toISOString(), criteria,
-    probe: curatedRecords.filter((r: any) => r.kind === "paid" && !r.dry_run).map((r: any) => ({
+    probe: purchases.map((r: any) => ({
       ts: r.ts, host: r.host, url: r.request?.url ?? r.url, curated_id: r.curated_id ?? null, tx: r.tx ?? null, ...judgeRow(r, shapes),
     })),
     other: existsSync(ingestedFile) ? JSON.parse(readFileSync(ingestedFile, "utf8")).rows.map((r: any) => ({
@@ -162,10 +177,56 @@ writeFileSync(
 // What the MCP server, /api/v1/check and /badge read (the same records and list as above).
 writeFileSync(
   resolve(OUT, "mcp-index.json"),
-  JSON.stringify(mcpIndex({ records: curatedRecords as any, curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null, shapes, criteria, now })) + "\n",
+  JSON.stringify(mcpIndex({ records: curatedRecords as any, curated: existsSync(curatedFile) ? JSON.parse(readFileSync(curatedFile, "utf8")) : null, shapes, criteria, now, kya: kyaFromFiles() })) + "\n",
 );
+// What the KYA fields mean and how far the latest run got (the criteria page).
+writeFileSync(resolve(OUT, "kya.json"), JSON.stringify({ generated_at, method: KYA_METHOD, summary: kyaSummary() }) + "\n");
 // Successful wallet payments (npm run wallet): published as is; no failed attempt, no payer address.
 if (walletPayments) writeFileSync(resolve(OUT, "wallet-payments.json"), JSON.stringify(walletPayments) + "\n");
 if (existsSync(ingestedFile)) writeFileSync(resolve(OUT, "ingested.json"), readFileSync(ingestedFile, "utf8"));
 writeFileSync(resolve(OUT, "weights.json"), JSON.stringify(weights, null, 1) + "\n");
+// payTo KYA (kya/, npm run kya): the latest file of each kind.
+function kyaFromFiles() {
+  const dir = resolve(ROOT, "kya");
+  if (!existsSync(dir)) return null;
+  const names = readdirSync(dir).sort();
+  const last = (p: string) => {
+    const f = names.filter((n) => n.startsWith(p) && n.endsWith(".json")).at(-1);
+    return f ? JSON.parse(readFileSync(resolve(dir, f), "utf8")) : null;
+  };
+  const sanctions = last("sanctions-");
+  return kyaIndex({
+    index: existsSync(resolve(dir, "payto-index.json")) ? JSON.parse(readFileSync(resolve(dir, "payto-index.json"), "utf8")) : null,
+    deposits: last("deposits-")?.pay_tos ?? [],
+    sanctions: sanctions?.entries ?? [],
+    clusters: last("clusters-"),
+    checkedAt: sanctions?.checked_at ?? null,
+  });
+}
+function kyaSummary() {
+  const dir = resolve(ROOT, "kya");
+  if (!existsSync(dir)) return null;
+  const names = readdirSync(dir).sort();
+  const last = (p: string) => {
+    const f = names.filter((n) => n.startsWith(p) && n.endsWith(".json")).at(-1);
+    return f ? JSON.parse(readFileSync(resolve(dir, f), "utf8")) : null;
+  };
+  const idx = existsSync(resolve(dir, "payto-index.json")) ? JSON.parse(readFileSync(resolve(dir, "payto-index.json"), "utf8")) : null;
+  const dep = last("deposits-");
+  const san = last("sanctions-");
+  const cl = last("clusters-");
+  const multi = (cl?.clusters ?? []).filter((c: any) => c.pay_tos.length > 1 || c.n_hosts > 1);
+  return {
+    pay_tos: idx ? { base: idx.entries.filter((e: any) => e.network === "eip155:8453").length, solana: idx.entries.filter((e: any) => e.network !== "eip155:8453").length } : null,
+    with_deposits_30d: dep ? dep.pay_tos.filter((d: any) => d.deposits_30d > 0).length : null,
+    sanctioned: san?.sanctioned ?? null, sanctions_checked_at: san?.checked_at ?? null,
+    clusters: cl ? { groups: multi.length, largest_hosts: multi[0]?.n_hosts ?? 0, note: cl.note } : null,
+  };
+}
+// Last successful measurement (from the records) and failed scheduled runs (status/last-failure.json).
+const failureFile = resolve(ROOT, "status/last-failure.json");
+writeFileSync(
+  resolve(OUT, "status.json"),
+  JSON.stringify({ generated_at, ...runStatus(curatedRecords as any, existsSync(failureFile) ? JSON.parse(readFileSync(failureFile, "utf8")) : {}) }) + "\n",
+);
 console.log(`scored ${list.length} hosts (${list.filter((s) => s.coverage === "full").length} full, rest free_only) from ${records.length} records → ${OUT}`);

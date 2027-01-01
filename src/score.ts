@@ -1,5 +1,6 @@
 // §4 Score per host from the last `window_days` of measurements. Pure.
 import type { LogRecord } from "./log.js";
+import { isProbeTimeout } from "./probe-fault.js";
 import { type PaidOutcome, applyReconciliations, outcomeOf, rejectionText } from "./outcome.js";
 
 export type Weights = {
@@ -93,6 +94,8 @@ export function scoreHosts(records: LogRecord[], w: Weights, now = new Date()): 
     const isFree = r.kind === "free";
     // Dry-run rows never paid anything: they are not measurements.
     if (r.dry_run) continue;
+    // Timed out because of the Probe's own fault: not a measurement of the seller.
+    if (isProbeTimeout(r)) continue;
     const isPaid = r.kind === "paid" && !r.skipped;
     if (!isFree && !isPaid) continue;
     const g = by.get(r.host) ?? { free: [], paid: [], rejected: [], unsettled: [], invalid: [] };

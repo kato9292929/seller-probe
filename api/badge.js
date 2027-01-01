@@ -18,6 +18,9 @@ import { RECEIPT_HEADER, WELL_KNOWN_PATH, decodeReceipt, parseWellKnown, verifyR
 // src/check.ts
 var MAX_BODY = 256 * 1024;
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICT_LABEL = {
   A1: { ja: "\u4F7F\u3044\u65B9\u306E\u516C\u958B\u306A\u3057", en: "No published usage", zh: "\u672A\u516C\u5F00\u8C03\u7528\u65B9\u5F0F" },
@@ -72,6 +75,8 @@ function match(index, t) {
   const ep = t.scheme === "https" ? sameHost.find((e) => e.path === t.path && e.method === t.method) ?? null : null;
   return { kind: ep ? "endpoint" : sameHost.length ? "host_only" : "none", endpoint: ep, host_endpoints: sameHost };
 }
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
+var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
 var langSchema = z.enum(["en", "ja", "zh"]).default("en").describe("Language of labels and text: en (default), ja or zh. Codes A1\u2013C4 are the same in every language.");
@@ -81,7 +86,7 @@ function badgeSvg(index, raw, method) {
   const t = raw ? targetOf(raw, method ?? "GET") : null;
   const e = t ? match(index, t).endpoint : null;
   const code = e?.badge ?? null;
-  const value = code && e?.latest ? `${label(code, "en")} \xB7 ${e.latest.date}` : "Not checked yet";
+  const value = code && e?.latest ? `${label(code, "en")} \xB7 ${e.latest.date}` : e && notMeasured(e) ? NOT_MEASURED.en : "Not checked yet";
   const color = BADGE_COLOR[code ? code.startsWith("A") ? "A" : code.startsWith("B") ? "B" : code : "none"] ?? BADGE_COLOR.none;
   const left = "Seller Probe";
   const w = (s) => Math.round(s.length * 6.4 + 12);

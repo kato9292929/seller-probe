@@ -229,7 +229,7 @@ var bareGet = async (url) => {
   }
   return { status: res.status, header: (h2) => res.headers.get(h2), body: Buffer.concat(chunks).toString("utf8") };
 };
-var item = (id, label2, status, detail, fix = null) => ({ id, label: label2, status, detail, fix });
+var item = (id, label2, status2, detail, fix = null) => ({ id, label: label2, status: status2, detail, fix });
 function v2Layout(p, lang = "ja") {
   if (p.spec_version !== "v2") return null;
   const doc = p.raw;
@@ -424,6 +424,9 @@ async function checkSeller(url, deps = {}) {
   return { url: url.toString(), host, checked_at: (/* @__PURE__ */ new Date()).toISOString(), items };
 }
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICT_LABEL = {
   A1: { ja: "\u4F7F\u3044\u65B9\u306E\u516C\u958B\u306A\u3057", en: "No published usage", zh: "\u672A\u516C\u5F00\u8C03\u7528\u65B9\u5F0F" },
@@ -494,6 +497,14 @@ var REC_TEXT = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "\u6C7A\u6E08\u304C\u901A\u3089\u306A\u3044\u53EF\u80FD\u6027\uFF1A\u524D\u56DE\u306F\u9001\u91D1\u304C\u30C1\u30A7\u30FC\u30F3\u306B\u8F09\u3089\u306A\u304B\u3063\u305F\u3002", zh: "\u4ED8\u6B3E\u53EF\u80FD\u65E0\u6CD5\u5B8C\u6210\uFF1A\u4E0A\u6B21\u6CA1\u6709\u8F6C\u8D26\u4E0A\u94FE\u3002" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "\u8CFC\u5165\u8A18\u9332\u306A\u3057\uFF1AProbe \u306F\u3053\u306E\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u3092\u8CB7\u3063\u3066\u3044\u306A\u3044\uFF08\u307E\u305F\u306F\u652F\u6255\u3044\u524D\u306B\u6B62\u307E\u3063\u305F\uFF09\u3002", zh: "\u65E0\u8D2D\u4E70\u8BB0\u5F55\uFF1AProbe \u672A\u8D2D\u4E70\u8BE5\u7AEF\u70B9\uFF08\u6216\u5728\u4ED8\u6B3E\u524D\u505C\u6B62\uFF09\u3002" }
 };
+var NOT_MEASURED_TEXT = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "\u672A\u6E2C\u5B9A\uFF1AProbe\u5074\u3067\u8CFC\u5165\u3092\u8A66\u305B\u3066\u3044\u306A\u3044\u3002seller \u306E\u826F\u3057\u60AA\u3057\u3092\u793A\u3059\u3082\u306E\u3067\u306F\u306A\u3044\u3002",
+  zh: "\u672A\u6D4B\u91CF\uFF1AProbe \u4E00\u4FA7\u672A\u80FD\u5C1D\u8BD5\u8D2D\u4E70\u3002\u8FD9\u4E0D\u8BF4\u660E\u5356\u5BB6\u7684\u597D\u574F\u3002"
+};
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
+var lastJudged = (e) => e.history.filter((h2) => h2.verdict).at(-1)?.date ?? null;
+var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
 function endpointView(e, lang) {
@@ -507,7 +518,8 @@ function endpointView(e, lang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l.date, reason: l.reason } : null,
     evidence: l ? {
       amount_usd: l.evidence.amount_usd,
       network: l.evidence.network,
@@ -524,7 +536,46 @@ function endpointView(e, lang) {
     probe_page: pageUrl(e)
   };
 }
+var SANCTIONED_TEXT = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "\u6255\u308F\u306A\u3044\uFF1ApayTo \u306E\u30A2\u30C9\u30EC\u30B9\u304C\u5236\u88C1\u30EA\u30B9\u30C8\uFF08Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\uFF09\u306B\u8F09\u3063\u3066\u3044\u308B\u3002",
+  zh: "\u4E0D\u8981\u4ED8\u6B3E\uFF1ApayTo \u5730\u5740\u5728\u5236\u88C1\u540D\u5355\u4E0A\uFF08Chainalysis \u5236\u88C1\u9884\u8A00\u673A\u6216 OFAC SDN \u540D\u5355\uFF09\u3002"
+};
+function kyaView(index, host) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest ? e.latest.verdict ?? "not_measured" : "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n) => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at
+  };
+}
 function checkBeforePaying(index, raw, method, lang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay", recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+function checkBeforePayingBase(index, raw, method, lang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL \u3068\u3057\u3066\u8AAD\u3081\u307E\u305B\u3093", zh: "\u65E0\u6CD5\u8BC6\u522B\u4E3A URL" }[lang] };
   const m = match(index, t);
@@ -540,8 +591,8 @@ function checkBeforePaying(index, raw, method, lang) {
       url: e.url,
       method: e.method,
       badge: e.badge,
-      badge_label: label(e.badge, lang),
-      last_purchase: e.latest?.date ?? null,
+      badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang),
+      last_purchase: e.badge ? lastJudged(e) : null,
       probe_page: pageUrl(e)
     })),
     probe_page: pageUrl(null)
@@ -604,7 +655,7 @@ function listingStatus(index, t, e, now, lang) {
 function findVerified(index, a) {
   const q = a.query?.trim().toLowerCase();
   const ok = new Set(a.include_unverified ? ["C3", "C4"] : ["C3"]);
-  return index.endpoints.filter((e) => e.badge && ok.has(e.badge)).filter((e) => !q || [e.seller, e.name, e.url, e.host].some((s) => s && s.toLowerCase().includes(q))).filter((e) => !a.network || e.network === a.network).filter((e) => a.max_price == null || e.price_usd != null && e.price_usd <= a.max_price).sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url)).map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e) }));
+  return index.endpoints.filter((e) => e.badge && ok.has(e.badge)).filter((e) => !q || [e.seller, e.name, e.url, e.host].some((s) => s && s.toLowerCase().includes(q))).filter((e) => !a.network || e.network === a.network).filter((e) => a.max_price == null || e.price_usd != null && e.price_usd <= a.max_price).sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url)).map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: lastJudged(e), probe_page: pageUrl(e) }));
 }
 async function runLive(url, origin, lang, live) {
   const probeRecord = async (h2) => {
@@ -676,6 +727,8 @@ var K = {
   dayPoints: (day, addr) => `q:pts:${day}:${lower(addr)}`,
   week: (week) => `q:lb:${week}`,
   stats: (day, f) => `q:st:${day}:${f}`,
+  /** Free-run balance (USDC base units) still unspent in a participant's agent wallet. */
+  freeLeft: (addr) => `q:freeleft:${lower(addr)}`,
   payers: (day) => `q:payers:${day}`,
   days: "q:days"
 };
@@ -684,17 +737,25 @@ async function recordPayment(s, p, cap, now = new Date(p.ts)) {
   const owner = await s.get(K.agentOwner(payer));
   const source = owner ? "agent" : "external";
   const to = owner ?? payer;
-  if (!await s.set(K.pay(p.tx), { ...p, payer, points_to: to, source }, { nx: true, ex: 400 * DAY })) return { counted: false, duplicate: true, points_to: to, source };
+  if (!await s.set(K.pay(p.tx), { ...p, payer, points_to: to, source }, { nx: true, ex: 400 * DAY })) return { counted: false, duplicate: true, points_to: to, source, funded: "self" };
+  let funded = "self";
+  if (owner) {
+    const amt = Number(p.amount) || 0;
+    const left = await s.incrby(K.freeLeft(owner), -amt, 400 * DAY);
+    if (left >= 0 && amt > 0) funded = "free";
+    else await s.incrby(K.freeLeft(owner), amt, 400 * DAY);
+  }
   const day = dayOf(now);
-  await s.lpush(K.recent, { ...p, payer, points_to: to, source }, 500);
+  await s.lpush(K.recent, { ...p, payer, points_to: to, source, funded }, 500);
   await s.incrby(K.stats(day, "total"), 1, 400 * DAY);
   await s.incrby(K.stats(day, source), 1, 400 * DAY);
+  await s.incrby(K.stats(day, funded), 1, 400 * DAY);
   await s.sadd(K.payers(day), payer, 400 * DAY);
   await s.zincrby(K.days, 0, day);
   const n = await s.incrby(K.dayPoints(day, to), 1, 3 * DAY);
   const counted = n <= cap;
   if (counted) await s.zincrby(K.week(weekOf(now)), 1, to, 120 * DAY);
-  return { counted, duplicate: false, points_to: to, source };
+  return { counted, duplicate: false, points_to: to, source, funded };
 }
 var shortAddr = (a) => `${a.slice(0, 6)}\u2026${a.slice(-4)}`;
 async function leaderboard(s, now = /* @__PURE__ */ new Date(), n = 50) {
@@ -717,7 +778,9 @@ async function stats(s, now = /* @__PURE__ */ new Date(), days = 30) {
       payments: total,
       payers: total ? await s.scard(K.payers(day)) : 0,
       from_agents: Number(await s.get(K.stats(day, "agent"))) || 0,
-      from_external: Number(await s.get(K.stats(day, "external"))) || 0
+      from_external: Number(await s.get(K.stats(day, "external"))) || 0,
+      free_funded: Number(await s.get(K.stats(day, "free"))) || 0,
+      self_funded: Number(await s.get(K.stats(day, "self"))) || 0
     });
   }
   return out;
@@ -757,7 +820,7 @@ function adapter(req) {
     getBody: async () => void 0
   };
 }
-var json = (status, body, headers = {}) => new Response(JSON.stringify(body ?? {}), { status, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-expose-headers": "payment-required, payment-response, x-payment-response", ...headers } });
+var json = (status2, body, headers = {}) => new Response(JSON.stringify(body ?? {}), { status: status2, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-expose-headers": "payment-required, payment-response, x-payment-response", ...headers } });
 function paidRoute(a) {
   let http3 = null;
   let init = null;
@@ -789,7 +852,7 @@ function paidRoute(a) {
         amount: String(result.paymentRequirements?.amount ?? a.cfg.priceAtomic),
         tx: settled.transaction,
         network: settled.network,
-        ts: (/* @__PURE__ */ new Date()).toISOString()
+        ts: (a.now?.() ?? /* @__PURE__ */ new Date()).toISOString()
       }, a.cfg.dailyPointCap).catch(() => null);
       if (rec) a.onRecorded?.(rec);
     }
@@ -850,6 +913,42 @@ import { x402Client } from "@x402/core/client";
 import { registerExactEvmScheme as registerExactEvmScheme2 } from "@x402/evm/exact/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { createPublicClient, encodeFunctionData, erc20Abi, http, parseSignature } from "viem";
+
+// src/quest/cdp-error.ts
+var status = (e) => e?.name === "APIError" ? e.statusCode : void 0;
+var failures = /* @__PURE__ */ new WeakMap();
+async function classify2(e, evm, name) {
+  if (e?.cause?.name === "InvalidWalletSecretFormatError") return { code: "wallet_secret_format" };
+  if (e?.name === "UserInputValidationError") return { code: "api_key_format" };
+  if (e?.name === "UnknownError" && /^Failed to generate Ed25519 JWT/.test(e.cause?.message ?? "")) return { code: "api_key_format" };
+  if (e?.name === "NetworkError") return { code: "cdp_network" };
+  if (status(e) === 401) {
+    const read = await evm.getAccount({ name }).then(() => 200, status);
+    if (read === 404) return { code: "wallet_secret_rejected" };
+    if (read === 401) return { code: "api_key_rejected" };
+  }
+  return {
+    code: "cdp_other",
+    ...typeof e?.statusCode === "number" ? { statusCode: e.statusCode } : {},
+    ...typeof e?.errorType === "string" ? { errorType: e.errorType } : {},
+    ...typeof e?.correlationId === "string" ? { correlationId: e.correlationId } : {}
+  };
+}
+async function getOrCreateAccount(evm, name) {
+  try {
+    return await evm.getOrCreateAccount({ name });
+  } catch (e) {
+    if (e && typeof e === "object") failures.set(e, await classify2(e, evm, name));
+    throw e;
+  }
+}
+function errorResponse(e) {
+  const cdp = e && typeof e === "object" ? failures.get(e) : void 0;
+  if (cdp) return Response.json({ error: "quest_error", ...cdp }, { status: 500 });
+  return Response.json({ error: "quest_error", detail: String(e?.message ?? e).slice(0, 200) }, { status: 500 });
+}
+
+// src/quest/wallets.ts
 var agentName = (participant) => `q-${createHash("sha256").update(participant.toLowerCase()).digest("hex").slice(0, 32)}`;
 var OPERATOR_NAME = "quest-operator";
 var TWA_ABI = [{
@@ -895,7 +994,7 @@ function cdpWallets(cfg) {
   let cdp = null;
   const c = () => cdp ??= new CdpClient();
   const pub = createPublicClient({ transport: http(process.env.QUEST_RPC_URL || cfg.net.rpc) });
-  const acct = async (name) => await c().evm.getOrCreateAccount({ name });
+  const acct = async (name) => await getOrCreateAccount(c().evm, name);
   return {
     agent: (p) => acct(agentName(p)),
     operator: () => acct(OPERATOR_NAME),
@@ -962,6 +1061,11 @@ function shareImage(v) {
 }
 
 // src/quest/api.ts
+async function statsBody(s, now) {
+  const days = await stats(s, now);
+  const sum = (k) => days.reduce((n, d) => n + d[k], 0);
+  return { totals_30d: { payments: sum("payments"), from_agents: sum("from_agents"), from_external: sum("from_external"), free_funded: sum("free_funded"), self_funded: sum("self_funded") }, days };
+}
 var langOf = (v) => v === "ja" || v === "zh" ? v : "en";
 var DAY2 = 86400;
 var MAX_RUNS = 100;
@@ -1078,7 +1182,7 @@ function questHandler(d) {
     if (!canSettle()) return json(503, { error: "quest_not_configured", message: "CDP keys are not set" });
     server ??= resourceServerFor(facilitatorFor(cfg));
     let h2 = routes.get(`${op}|${originOf(req)}`);
-    if (!h2) routes.set(`${op}|${originOf(req)}`, h2 = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare }));
+    if (!h2) routes.set(`${op}|${originOf(req)}`, h2 = paidRoute({ cfg, server, store: d.store, rc: routeConfig(cfg, resource(req, op), desc, shape), prepare, now }));
     return h2(req);
   };
   const verdict = paid("verdict", "Seller Probe verdict for an x402 endpoint before you pay it: recommendation, latest verdict, badge over the last three weekly purchases, evidence tx and the input the Probe sent.", VERDICT_SHAPE, verdictPrepare);
@@ -1143,14 +1247,18 @@ function questHandler(d) {
       await d.store.del(`q:free:${addr}`);
       return { granted: false, reason: "daily_cap_reached" };
     }
+    let operator;
     try {
-      const tx = await d.wallets.sendUsdc(await d.wallets.operator(), agent.address, amount);
+      const op = await d.wallets.operator();
+      operator = op.address;
+      const tx = await d.wallets.sendUsdc(op, agent.address, amount);
       await d.store.set(`q:free:${addr}`, { at: now().toISOString(), tx, amount: amount.toString() });
+      await d.store.set(K.freeLeft(addr), Number(amount), { ex: 400 * DAY2 });
       return { granted: true, runs: cfg.freeRuns, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` };
     } catch (e) {
       await d.store.incrby(capKey, -Number(amount));
       await d.store.del(`q:free:${addr}`);
-      return { granted: false, reason: "transfer_failed", message: e.message.slice(0, 200) };
+      return { granted: false, reason: "transfer_failed", message: e.message.slice(0, 200), operator };
     }
   }
   async function me(req) {
@@ -1267,6 +1375,7 @@ function questHandler(d) {
     const bal = await d.wallets.balance(agent.address);
     if (bal <= 0n) return json(400, { error: "empty", message: "Nothing to withdraw" });
     const tx = await d.wallets.withdraw(agent, getAddress(addr), bal);
+    await d.store.del(K.freeLeft(addr));
     return json(200, { amount_usdc: Number(bal) / 1e6, to: addr, tx, explorer_url: `${cfg.net.explorer}/tx/${tx}` });
   }
   async function info(req) {
@@ -1311,7 +1420,7 @@ function questHandler(d) {
       case "leaderboard":
         return d.store ? json(200, { ...await leaderboard(d.store, now()), note: "Prizes go only to addresses that joined by signing in (joined: true)." }, { "cache-control": "public, max-age=30" }) : needStore();
       case "stats":
-        return d.store ? json(200, { days: await stats(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts." }, { "cache-control": "public, max-age=60" }) : needStore();
+        return d.store ? json(200, { ...await statsBody(d.store, now()), note: "Quest payments only; not part of Seller Probe's purchase records or verdicts. free_funded: paid from the free runs the Probe funded; self_funded: paid with the participant's or external payer's own USDC." }, { "cache-control": "public, max-age=60" }) : needStore();
       default:
         return json(404, { error: "not_found" });
     }
@@ -1344,6 +1453,7 @@ async function handleQuest(req) {
 }
 export {
   SITE,
+  errorResponse,
   handleQuest,
   questHandler,
   sessionCookie,

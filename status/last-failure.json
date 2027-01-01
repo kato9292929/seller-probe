@@ -1,0 +1,10 @@
+{
+ "paid-probe": {
+  "failed_at": "2026-12-28T13:47:48.722Z",
+  "run_url": "https://github.com/kato9292929/seller-probe/actions/runs/52307138388"
+ },
+ "curate": {
+  "failed_at": "2027-01-01T09:55:23.903Z",
+  "run_url": "https://github.com/kato9292929/seller-probe/actions/runs/53122130867"
+ }
+}

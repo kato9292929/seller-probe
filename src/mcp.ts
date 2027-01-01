@@ -11,6 +11,8 @@ import { type CheckLang, type ProbeRecord, checkSeller, rateLimit, validateTarge
 import type { IndexEndpoint } from "./mcp-index.js";
 import { normHost, normPath } from "./mcp-index.js";
 import { VERDICTS, VERDICT_DEFINITION, VERDICT_LABEL, type Verdict } from "./verdict.js";
+import type { KyaIndex } from "./kya/core.js";
+import { KYA_METHOD } from "./kya/method.js";
 
 export const SITE = "https://probe.x402jp.com";
 export const SERVER_NAME = "io.github.kato9292929/seller-probe";
@@ -20,6 +22,7 @@ type Index = {
   curation: { generated_at: string; rules: Record<CheckLang, string[]> } | null;
   endpoints: IndexEndpoint[];
   excluded: Record<string, { scope: string; url: string | null; reason: string; reason_label: string; detail: string | null }[]>;
+  kya?: KyaIndex | null;
 };
 
 // ---------------------------------------------------------------- data
@@ -85,9 +88,19 @@ const REC_TEXT: Record<Recommendation, Record<CheckLang, string>> = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "決済が通らない可能性：前回は送金がチェーンに載らなかった。", zh: "付款可能无法完成：上次没有转账上链。" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "購入記録なし：Probe はこのエンドポイントを買っていない（または支払い前に止まった）。", zh: "无购买记录：Probe 未购买该端点（或在付款前停止）。" },
 };
+/** The Probe asked, but could not try a purchase (the request got no 402): says nothing about the seller. */
+const NOT_MEASURED_TEXT: Record<CheckLang, string> = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "未測定：Probe側で購入を試せていない。seller の良し悪しを示すものではない。",
+  zh: "未测量：Probe 一侧未能尝试购买。这不说明卖家的好坏。",
+};
+const notMeasured = (e: IndexEndpoint) => !!e.latest && !e.latest.verdict;
+/** The last purchase that got a verdict. */
+const lastJudged = (e: IndexEndpoint) => e.history.filter((h) => h.verdict).at(-1)?.date ?? null;
+const NOT_MEASURED: Record<CheckLang, string> = { en: "Not measured", ja: "未測定", zh: "未测量" };
 const RECS: Recommendation[] = ["pay_ok", "pay_ok_unverified", "caution", "do_not_pay", "may_not_settle", "unknown"];
 const REC_RULE: Record<Recommendation, string> = {
-  pay_ok: "C3", pay_ok_unverified: "C4", caution: "C2, varies", do_not_pay: "C1", may_not_settle: "B1, B2, B3, B4", unknown: "A1, A2, A3, no record",
+  pay_ok: "C3", pay_ok_unverified: "C4", caution: "C2, varies", do_not_pay: "C1", may_not_settle: "B1, B2, B3, B4", unknown: "A1, A2, A3, not measured, no record",
 };
 
 const label = (v: Verdict | "varies" | null | undefined, lang: CheckLang) =>
@@ -101,7 +114,8 @@ function endpointView(e: IndexEndpoint, lang: CheckLang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l!.date, reason: l!.reason } : null,
     evidence: l
       ? {
           amount_usd: l.evidence.amount_usd, network: l.evidence.network, tx: l.evidence.tx, explorer_url: l.evidence.explorer_url,
@@ -115,8 +129,52 @@ function endpointView(e: IndexEndpoint, lang: CheckLang) {
   };
 }
 
+const SANCTIONED_TEXT: Record<CheckLang, string> = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "払わない：payTo のアドレスが制裁リスト（Chainalysis の制裁オラクルか OFAC の SDN リスト）に載っている。",
+  zh: "不要付款：payTo 地址在制裁名单上（Chainalysis 制裁预言机或 OFAC SDN 名单）。",
+};
+
+/** The payTo KYA for a host (null when the free probe has never seen it publish a payTo). */
+export function kyaView(index: Index, host: string) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts: Record<string, number> | null = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest ? (e.latest.verdict ?? "not_measured") : "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n): n is number => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at,
+  };
+}
+
 /** check_seller_before_paying (and GET /api/v1/check). */
 export function checkBeforePaying(index: Index, raw: string, method: string | undefined, lang: CheckLang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  // Only a sanctions hit changes the recommendation; the rest of the KYA is information.
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay" as Recommendation, recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+
+function checkBeforePayingBase(index: Index, raw: string, method: string | undefined, lang: CheckLang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL として読めません", zh: "无法识别为 URL" }[lang] };
   const m = match(index, t);
@@ -129,7 +187,7 @@ export function checkBeforePaying(index: Index, raw: string, method: string | un
   return {
     ...base, recommendation: "unknown" as Recommendation, recommendation_text: REC_TEXT.unknown[lang], note,
     same_host_endpoints: m.host_endpoints.map((e) => ({
-      url: e.url, method: e.method, badge: e.badge, badge_label: label(e.badge, lang), last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e),
+      url: e.url, method: e.method, badge: e.badge, badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang), last_purchase: e.badge ? lastJudged(e) : null, probe_page: pageUrl(e),
     })),
     probe_page: pageUrl(null),
   };
@@ -197,7 +255,7 @@ export function findVerified(index: Index, a: { query?: string; network?: string
     .filter((e) => !a.network || e.network === a.network)
     .filter((e) => a.max_price == null || (e.price_usd != null && e.price_usd <= a.max_price))
     .sort((x, y) => (x.price_usd ?? Infinity) - (y.price_usd ?? Infinity) || x.url.localeCompare(y.url))
-    .map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: e.latest?.date ?? null, probe_page: pageUrl(e) }));
+    .map((e) => ({ seller: e.seller, method: e.method, path: e.path, url: e.url, price_usd: e.price_usd, network: e.network, badge: e.badge, last_purchase: lastJudged(e), probe_page: pageUrl(e) }));
 }
 
 export function methodology(index: Index, lang: CheckLang) {
@@ -205,11 +263,12 @@ export function methodology(index: Index, lang: CheckLang) {
     criteria_version: index.criteria_version,
     criteria_versions: index.criteria?.versions ?? null,
     verdicts: VERDICTS.map((k) => ({ code: k, label: VERDICT_LABEL[k][lang], definition: VERDICT_DEFINITION[k][lang] })),
-    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count).", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。" }[lang],
+    badge: { en: "The badge is the verdict that two of the last three weekly purchases agree on; otherwise 'varies'. With fewer than three purchases, the latest one (with the count). Requests that got no 402 before any payment are not measured and do not count; while the latest one is not measured there is no badge.", ja: "バッジは直近3回の週次購入のうち2回以上一致した判定。一致しなければ varies。3回未満なら最新の判定（回数つき）。決済の前に402が返らなかった要求は未測定とし、数えない。直近が未測定の間はバッジを出さない。", zh: "徽章为最近三次每周购买中至少两次一致的判定；否则为 varies。不足三次时为最新判定（附次数）。付款前未返回 402 的请求视为未测量，不计入。最近一次未测量时不显示徽章。" }[lang],
     recommendation_table: RECS.map((r) => ({ recommendation: r, from_badge: REC_RULE[r], meaning: REC_TEXT[r][lang] })),
     selection_rules: index.curation?.rules[lang] ?? [],
     cadence: { en: "Every Monday the Probe buys each listed endpoint once with its own wallet. The list itself is chosen again on the 1st of each month.", ja: "毎週月曜、Probe は自分のウォレットで対象の各エンドポイントを1回ずつ買う。対象の一覧は毎月1日に選び直す。", zh: "每周一 Probe 用自己的钱包将名单中的每个端点各购买一次。名单每月 1 日重新选定。" }[lang],
     curation_date: index.curation?.generated_at?.slice(0, 10) ?? null,
+    kya: KYA_METHOD[lang],
     data_as_of: index.generated_at,
     page: `${SITE}/purchases`,
   };
@@ -219,6 +278,8 @@ export function methodology(index: Index, lang: CheckLang) {
 
 type LiveReport = Awaited<ReturnType<typeof checkSeller>>;
 type LiveRefused = { refused: string; retry_after_seconds?: number };
+
+
 const liveSeen = new Map<string, number>();
 
 /** Whether a live check may run now: https, a public host, once per host per minute. Counts the check when it may. */
@@ -407,7 +468,7 @@ export function badgeSvg(index: Index, raw: string | null, method: string | null
   const t = raw ? targetOf(raw, method ?? "GET") : null;
   const e = t ? match(index, t).endpoint : null;
   const code = e?.badge ?? null;
-  const value = code && e?.latest ? `${label(code, "en")} · ${e.latest.date}` : "Not checked yet";
+  const value = code && e?.latest ? `${label(code, "en")} · ${e.latest.date}` : e && notMeasured(e) ? NOT_MEASURED.en : "Not checked yet";
   const color = BADGE_COLOR[code ? (code.startsWith("A") ? "A" : code.startsWith("B") ? "B" : code) : "none"] ?? BADGE_COLOR.none;
   const left = "Seller Probe";
   const w = (s: string) => Math.round(s.length * 6.4 + 12);

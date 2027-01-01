@@ -62,6 +62,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/updates/kya",
+      "destination": "/updates/kya/index.html"
+    },
+    {
       "source": "/scores",
       "destination": "/data/scores.json"
     },

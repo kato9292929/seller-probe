@@ -18,6 +18,9 @@ import { RECEIPT_HEADER, WELL_KNOWN_PATH, decodeReceipt, parseWellKnown, verifyR
 // src/check.ts
 var MAX_BODY = 256 * 1024;
 
+// src/kya/core.ts
+var ZERO_ADDRESS = "0x" + "0".repeat(40);
+
 // src/verdict.ts
 var VERDICT_LABEL = {
   A1: { ja: "\u4F7F\u3044\u65B9\u306E\u516C\u958B\u306A\u3057", en: "No published usage", zh: "\u672A\u516C\u5F00\u8C03\u7528\u65B9\u5F0F" },
@@ -88,6 +91,14 @@ var REC_TEXT = {
   may_not_settle: { en: "The payment may not go through: no transfer reached the chain last time.", ja: "\u6C7A\u6E08\u304C\u901A\u3089\u306A\u3044\u53EF\u80FD\u6027\uFF1A\u524D\u56DE\u306F\u9001\u91D1\u304C\u30C1\u30A7\u30FC\u30F3\u306B\u8F09\u3089\u306A\u304B\u3063\u305F\u3002", zh: "\u4ED8\u6B3E\u53EF\u80FD\u65E0\u6CD5\u5B8C\u6210\uFF1A\u4E0A\u6B21\u6CA1\u6709\u8F6C\u8D26\u4E0A\u94FE\u3002" },
   unknown: { en: "No purchase record: the Probe has not bought this endpoint (or stopped before paying).", ja: "\u8CFC\u5165\u8A18\u9332\u306A\u3057\uFF1AProbe \u306F\u3053\u306E\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u3092\u8CB7\u3063\u3066\u3044\u306A\u3044\uFF08\u307E\u305F\u306F\u652F\u6255\u3044\u524D\u306B\u6B62\u307E\u3063\u305F\uFF09\u3002", zh: "\u65E0\u8D2D\u4E70\u8BB0\u5F55\uFF1AProbe \u672A\u8D2D\u4E70\u8BE5\u7AEF\u70B9\uFF08\u6216\u5728\u4ED8\u6B3E\u524D\u505C\u6B62\uFF09\u3002" }
 };
+var NOT_MEASURED_TEXT = {
+  en: "Not measured: the Probe could not try the purchase on its side. This says nothing about the seller.",
+  ja: "\u672A\u6E2C\u5B9A\uFF1AProbe\u5074\u3067\u8CFC\u5165\u3092\u8A66\u305B\u3066\u3044\u306A\u3044\u3002seller \u306E\u826F\u3057\u60AA\u3057\u3092\u793A\u3059\u3082\u306E\u3067\u306F\u306A\u3044\u3002",
+  zh: "\u672A\u6D4B\u91CF\uFF1AProbe \u4E00\u4FA7\u672A\u80FD\u5C1D\u8BD5\u8D2D\u4E70\u3002\u8FD9\u4E0D\u8BF4\u660E\u5356\u5BB6\u7684\u597D\u574F\u3002"
+};
+var notMeasured = (e) => !!e.latest && !e.latest.verdict;
+var lastJudged = (e) => e.history.filter((h) => h.verdict).at(-1)?.date ?? null;
+var NOT_MEASURED = { en: "Not measured", ja: "\u672A\u6E2C\u5B9A", zh: "\u672A\u6D4B\u91CF" };
 var label = (v, lang) => v == null ? null : v === "varies" ? { en: "Varies across the last three purchases", ja: "\u76F4\u8FD13\u56DE\u3067\u7D50\u679C\u304C\u5206\u304B\u308C\u308B", zh: "\u6700\u8FD1\u4E09\u6B21\u7ED3\u679C\u4E0D\u4E00" }[lang] : VERDICT_LABEL[v][lang];
 var pageUrl = (e) => e ? `${SITE}/purchases#ep-${e.id}` : `${SITE}/purchases`;
 function endpointView(e, lang) {
@@ -101,7 +112,8 @@ function endpointView(e, lang) {
     latest_verdict: l?.verdict ? { code: l.verdict, label: label(l.verdict, lang), date: l.date, reason: l.reason } : null,
     badge: e.badge ? { code: e.badge, label: label(e.badge, lang), purchases_counted: e.badge_runs } : null,
     recommendation: recommend(e.badge),
-    recommendation_text: REC_TEXT[recommend(e.badge)][lang],
+    recommendation_text: notMeasured(e) ? NOT_MEASURED_TEXT[lang] : REC_TEXT[recommend(e.badge)][lang],
+    not_measured: notMeasured(e) ? { date: l.date, reason: l.reason } : null,
     evidence: l ? {
       amount_usd: l.evidence.amount_usd,
       network: l.evidence.network,
@@ -118,7 +130,46 @@ function endpointView(e, lang) {
     probe_page: pageUrl(e)
   };
 }
+var SANCTIONED_TEXT = {
+  en: "Do not pay: the payTo address is on a sanctions list (Chainalysis sanctions oracle or the OFAC SDN list).",
+  ja: "\u6255\u308F\u306A\u3044\uFF1ApayTo \u306E\u30A2\u30C9\u30EC\u30B9\u304C\u5236\u88C1\u30EA\u30B9\u30C8\uFF08Chainalysis \u306E\u5236\u88C1\u30AA\u30E9\u30AF\u30EB\u304B OFAC \u306E SDN \u30EA\u30B9\u30C8\uFF09\u306B\u8F09\u3063\u3066\u3044\u308B\u3002",
+  zh: "\u4E0D\u8981\u4ED8\u6B3E\uFF1ApayTo \u5730\u5740\u5728\u5236\u88C1\u540D\u5355\u4E0A\uFF08Chainalysis \u5236\u88C1\u9884\u8A00\u673A\u6216 OFAC SDN \u540D\u5355\uFF09\u3002"
+};
+function kyaView(index, host) {
+  const k = index.kya;
+  const keys = k?.hosts[host];
+  if (!k || !keys?.length) return null;
+  const pts = keys.map((x) => k.pay_tos[x]).filter(Boolean);
+  const cid = pts.map((p) => p.cluster).find(Boolean) ?? null;
+  const c = cid ? k.clusters[cid] : null;
+  let verdicts = null;
+  if (c) {
+    const hs = new Set(c.hosts);
+    verdicts = {};
+    for (const e of index.endpoints) {
+      if (!hs.has(normHost(new URL(e.url).host))) continue;
+      const v = e.latest ? e.latest.verdict ?? "not_measured" : "no_purchase";
+      verdicts[v] = (verdicts[v] ?? 0) + 1;
+    }
+  }
+  const sanctioned = pts.some((p) => p.sanctioned === true) ? true : pts.length && pts.every((p) => p.sanctioned === false) ? false : null;
+  const ind = pts.map((p) => p.independent_senders_30d).filter((n) => n != null);
+  return {
+    pay_to: pts.map((p) => ({ network: p.network, address: p.pay_to })),
+    sanctioned,
+    cluster: c ? { id: cid, hosts: c.n_hosts, verdicts } : null,
+    independent_senders_30d: ind.length ? ind.reduce((a, b) => a + b, 0) : null,
+    checked_at: k.checked_at
+  };
+}
 function checkBeforePaying(index, raw, method, lang) {
+  const r = checkBeforePayingBase(index, raw, method, lang);
+  if ("error" in r) return r;
+  const kya = kyaView(index, normHost(new URL(r.query.url).host));
+  if (kya?.sanctioned === true) return { ...r, recommendation: "do_not_pay", recommendation_text: SANCTIONED_TEXT[lang], kya };
+  return { ...r, kya };
+}
+function checkBeforePayingBase(index, raw, method, lang) {
   const t = targetOf(raw, method);
   if (!t) return { error: { en: "Not a readable URL", ja: "URL \u3068\u3057\u3066\u8AAD\u3081\u307E\u305B\u3093", zh: "\u65E0\u6CD5\u8BC6\u522B\u4E3A URL" }[lang] };
   const m = match(index, t);
@@ -134,8 +185,8 @@ function checkBeforePaying(index, raw, method, lang) {
       url: e.url,
       method: e.method,
       badge: e.badge,
-      badge_label: label(e.badge, lang),
-      last_purchase: e.latest?.date ?? null,
+      badge_label: notMeasured(e) ? NOT_MEASURED[lang] : label(e.badge, lang),
+      last_purchase: e.badge ? lastJudged(e) : null,
       probe_page: pageUrl(e)
     })),
     probe_page: pageUrl(null)

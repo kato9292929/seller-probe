@@ -5,16 +5,16 @@ import { test } from "node:test";
 // README cites these file:line locations for the $0.05 per-call cap. If code moves,
 // this fails so the README is updated with it.
 const REFS: [string, number, string][] = [
-  ["src/config.ts", 37, "perCall: 50_000n"],
-  ["src/config.ts", 39, "perWeek: 25_000_000n"],
-  ["src/config.ts", 41, "catalogMaxPriceUsd: 0.05"],
+  ["src/config.ts", 40, "perCall: 50_000n"],
+  ["src/config.ts", 42, "perWeek: 25_000_000n"],
+  ["src/config.ts", 44, "catalogMaxPriceUsd: 0.05"],
   ["src/pay.ts", 24, 'maxAmountPerPayment: "$0.05"'],
   ["src/pay.ts", 56, "BigInt(a.amount) > LIMITS.perCall"],
-  ["src/budget.ts", 30, "amount > LIMITS.perCall"],
-  ["src/budget.ts", 31, "spent + amount > LIMITS.perWeek"],
-  ["src/probe-paid.ts", 120, "refuseReason(a, ctx.payer.address)"],
-  ["src/probe-paid.ts", 134, "assertWithinBudget(amount, ctx.tracker ? ctx.tracker.spent : spentLast7Days())"],
-  ["src/probe-paid.ts", 146, "signFor(ctx.payer, parsed, a)"],
+  ["src/budget.ts", 41, "amount > LIMITS.perCall"],
+  ["src/budget.ts", 42, "spent + amount > LIMITS.perWeek"],
+  ["src/probe-paid.ts", 140, "refuseReason(a, ctx.payer.address)"],
+  ["src/probe-paid.ts", 154, "assertWithinBudget(amount, ctx.tracker ? ctx.tracker.spent : spentLast7Days())"],
+  ["src/probe-paid.ts", 166, "signFor(ctx.payer, parsed, a)"],
 ];
 
 const root = new URL("../", import.meta.url);

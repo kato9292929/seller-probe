@@ -55,12 +55,16 @@ function Board({ rows, t }: { rows: Row[]; t: (l: L) => string }) {
   );
 }
 
+type Totals = { payments: number; from_agents: number; from_external: number; free_funded: number; self_funded: number };
+
 export function LeaderboardPage() {
   const { t } = useLang();
   const [b, setB] = useState<Board | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tot, setTot] = useState<Totals | null>(null);
   useEffect(() => {
     fetch("/quest/api/leaderboard").then(async (r) => (r.ok ? setB(await r.json()) : setErr(`HTTP ${r.status}`)), (e) => setErr(String(e)));
+    fetch("/quest/api/stats").then(async (r) => r.ok && setTot((await r.json()).totals_30d), () => {});
   }, []);
   return (
     <>
@@ -75,6 +79,15 @@ export function LeaderboardPage() {
           </SectionTitle>
         </div>
         {err && <p className="text-sm text-bad">{err}</p>}
+        {tot && (
+          <p className="mb-8 text-sm text-muted-foreground">
+            {t({
+              ja: `直近30日の Quest の決済 ${tot.payments} 件：無料分（Probe が資金を入れた分）${tot.free_funded} 件、参加者・外部の支払い者の自分の資金 ${tot.self_funded} 件。`,
+              en: `Quest payments, last 30 days: ${tot.payments} — ${tot.free_funded} paid from the free runs the Probe funded, ${tot.self_funded} paid with the payer's own USDC.`,
+              zh: `最近 30 天的 Quest 付款 ${tot.payments} 笔：免费额度（由 Probe 出资）${tot.free_funded} 笔，参与者或外部付款方自有资金 ${tot.self_funded} 笔。`,
+            })}
+          </p>
+        )}
         {b && (
           <div className="grid gap-10 sm:grid-cols-2">
             <section>

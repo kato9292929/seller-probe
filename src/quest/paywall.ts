@@ -55,7 +55,7 @@ export const json = (status: number, body: unknown, headers: Record<string, stri
 export type Prepared = { refuse: Response } | { commit: () => Promise<unknown> };
 
 /** One paid route. `prepare` checks the input before anything is settled. */
-export function paidRoute(a: { cfg: QuestConfig; server: x402ResourceServer; store: Store | null; rc: RouteConfig; prepare: (req: Request) => Promise<Prepared>; onRecorded?: (r: Recorded) => void }) {
+export function paidRoute(a: { cfg: QuestConfig; server: x402ResourceServer; store: Store | null; rc: RouteConfig; prepare: (req: Request) => Promise<Prepared>; onRecorded?: (r: Recorded) => void; now?: () => Date }) {
   let http: x402HTTPResourceServer | null = null;
   let init: Promise<void> | null = null;
   return async (req: Request): Promise<Response> => {
@@ -82,7 +82,7 @@ export function paidRoute(a: { cfg: QuestConfig; server: x402ResourceServer; sto
     if (!settled.success) return json(503, { error: "settlement_failed", reason: settled.errorReason ?? null, message: "Not charged. Retry shortly." }, { "retry-after": "30" });
     if (a.store && settled.payer && settled.transaction) {
       const rec = await recordPayment(a.store, {
-        payer: settled.payer, path: ad.getPath(), amount: String(result.paymentRequirements?.amount ?? a.cfg.priceAtomic), tx: settled.transaction, network: settled.network, ts: new Date().toISOString(),
+        payer: settled.payer, path: ad.getPath(), amount: String(result.paymentRequirements?.amount ?? a.cfg.priceAtomic), tx: settled.transaction, network: settled.network, ts: (a.now?.() ?? new Date()).toISOString(),
       }, a.cfg.dailyPointCap).catch(() => null);
       if (rec) a.onRecorded?.(rec);
     }
