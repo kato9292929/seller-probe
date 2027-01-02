@@ -1,12 +1,6 @@
 {
- "changed_at": "2027-01-01T11:39:34.001Z",
+ "changed_at": "2027-01-02T10:34:47.201Z",
  "anomalies": [
-  {
-   "kind": "free_timeouts",
-   "date": "2027-01-01",
-   "count": 4434,
-   "detail": "2027-01-01のタイムアウトは37672件のうち4434件（11.8%）。"
-  },
   {
    "kind": "paid_refused_twice",
    "date": "2026-12-28",
