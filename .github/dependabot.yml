@@ -1,0 +1,20 @@
+# Once a week, pull requests that update the npm packages. None of them is merged automatically.
+# Wednesday: well after the purchase and the KYA of Monday.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "10:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    groups:
+      # What signs and settles payments moves together: the x402 packages pin each other's versions.
+      payments:
+        patterns: ["@x402/*", "@solana/kit", "viem", "@payai/facilitator", "@coinbase/cdp-sdk"]
+      # The rest in one pull request; a major version gets its own.
+      others:
+        patterns: ["*"]
+        update-types: [minor, patch]
